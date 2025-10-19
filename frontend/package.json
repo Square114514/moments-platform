@@ -1,0 +1,9 @@
+{
+  "name": "frontend-env-check",
+  "private": true,
+  "description": "Env gate only. No scaffold yet.",
+  "engines": { "node": ">=20.19 <21", "npm": ">=10" },
+  "scripts": {
+    "env:check": "node ../scripts/verify_env.js"
+  }
+}
