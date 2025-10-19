@@ -40,6 +40,15 @@ npm run env:check
 - 安装方式：在 `frontend/` 目录执行 `npm ci`（严格按锁文件安装）。
 - 版本校验：在 `frontend/` 目录执行 `npm run vue:check`，确保安装版本均为 `3.3.x`。
 
+## 构建工具版本（Vite 5.x）
+- 依赖固定：`frontend/package.json` 在 `devDependencies` 与 `overrides` 中声明 `vite: ^5.0.0`，统一大版本为 5。
+- 安装方式：在 `frontend/` 目录执行 `npm ci`。
+- 版本校验：在 `frontend/` 目录执行 `npm run vite:check`，确保安装版本为 5.x。
+
+## 后端框架版本（Springboot 3.5.6）
+- 在 `backend/` 目录下已搭建好基本框架，直接使用即可。 
+
+
 ## 常见问题
 - 不使用 `mvnw`：团队统一使用系统 Maven 3.9+，请每位同学按本机环境安装并配置 PATH。
 - Node 版本不匹配：执行 `nvm use` 以切到 `.nvmrc` 版本；如未安装对应版本，先 `nvm install`。
