@@ -35,6 +35,11 @@ npm run env:check
 
 脚本将检查 Node/npm、JDK、以及系统 `mvn`（要求 3.9+）。
 
+## 前端框架版本（Vue 3.3）
+- 依赖固定：`frontend/package.json` 将 `vue` 与 `@vue/compiler-sfc` 锁定为 `~3.3.0`，并通过 `overrides` 统一整个依赖树的次版本。
+- 安装方式：在 `frontend/` 目录执行 `npm ci`（严格按锁文件安装）。
+- 版本校验：在 `frontend/` 目录执行 `npm run vue:check`，确保安装版本均为 `3.3.x`。
+
 ## 常见问题
 - 不使用 `mvnw`：团队统一使用系统 Maven 3.9+，请每位同学按本机环境安装并配置 PATH。
 - Node 版本不匹配：执行 `nvm use` 以切到 `.nvmrc` 版本；如未安装对应版本，先 `nvm install`。

@@ -4,6 +4,15 @@
   "description": "Env gate only. No scaffold yet.",
   "engines": { "node": ">=20.19 <21", "npm": ">=10" },
   "scripts": {
-    "env:check": "node ../scripts/verify_env.js"
+    "env:check": "node ../scripts/verify_env.js",
+    "vue:check": "node ../scripts/vue_check.js"
+  },
+  "dependencies": {
+    "vue": "~3.3.0",
+    "@vue/compiler-sfc": "~3.3.0"
+  },
+  "overrides": {
+    "vue": "~3.3.0",
+    "@vue/compiler-sfc": "~3.3.0"
   }
 }
