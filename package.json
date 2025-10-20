@@ -1,9 +1,9 @@
 {
   "name": "repo-env-guard",
   "private": true,
-  "description": "Unified environment check for the whole repo",
   "engines": { "node": ">=20.19 <21", "npm": ">=10" },
   "scripts": {
-    "env:check": "node scripts/verify_env.js"
+    "env:check": "node scripts/verify_env.js",
+    "preinstall": "node scripts/verify_env.js"
   }
 }
