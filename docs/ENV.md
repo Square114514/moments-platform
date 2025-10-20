@@ -34,5 +34,5 @@ npm run env:check
 脚本将检查 Node/npm版本、检测Java/Maven可用性。
 
 ### 后端
-只需要成功运行起`PingController`。
+只需要成功运行起`HealthController`。
 

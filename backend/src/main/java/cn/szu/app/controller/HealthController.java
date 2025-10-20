@@ -11,7 +11,7 @@ public class HealthController {
         return Map.of("message", "pong");
     }
 
-    // 可选：演示 POST 回显
+    // 演示 POST 回显
     @PostMapping("/echo")
     public Map<String, String> echo(@RequestBody Map<String, String> body) {
         return Map.of("youSaid", body.getOrDefault("text", ""));
