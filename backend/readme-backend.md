@@ -17,6 +17,16 @@
 - 配置目录：`backend/pom.xml`。
 - 说明：宽松版本管理，要求Java 17+, Maven 3.9+。
 
+## 快速运行
+
+`IEAD` 提供了运行的可视化操作，可直接直接点击三角形按钮运行。
+
+或者切换到 `backend/` 目录下，使用：
+
+```bash
+mvn spring-boot:run
+```
+
 ## 跨域联调
 
 为配合前端做跨域联调，`Controller` 映射避免使用前缀 `/api`。

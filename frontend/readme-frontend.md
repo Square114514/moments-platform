@@ -18,6 +18,14 @@ npm ci
 npm run dev
 ```
 
+## 快速运行
+
+在环境搭建好后，切换到 `frontend/` 目录，使用如下命令运行：
+
+```bash
+npm run dev
+```
+
 ## 跨域联调
 
 - 配置目录：`frontend/vite.config.js`
