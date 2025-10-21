@@ -52,6 +52,7 @@ mvn spring-boot:run
 ```
 
 - 健康检查：访问 `GET http://localhost:8080/health/ping` 应返回 `{"message":"pong"}`。
+- 代理联调：配合前端做代理联调，使用纯路径，避免使用 `/api/ping` 等带 `/api` 前缀的路径。
 - 版本约束：`backend/pom.xml` 中 `maven-enforcer-plugin` 要求 Java 17+ 与 Maven 3.9+。
 
 ## 常见问题排查
