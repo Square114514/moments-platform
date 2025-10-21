@@ -60,7 +60,7 @@
                             <rules>
                                 <!-- 要求 Java 17+ -->
                                 <requireJavaVersion><version>[17,)</version></requireJavaVersion>
-                                <!-- 要求 Maven 3.9+（由 mvnw 提供） -->
+                                <!-- 要求 Maven 3.9+ -->
                                 <requireMavenVersion><version>[3.9,)</version></requireMavenVersion>
                             </rules>
                             <fail>true</fail>
