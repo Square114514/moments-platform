@@ -1,5 +1,13 @@
+# 服务器基本配置
 server:
   port: 8080
 spring:
   application:
     name: app
+
+# springdoc配置
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /docs

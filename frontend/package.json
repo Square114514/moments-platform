@@ -9,6 +9,7 @@
   },
   "scripts": {
     "preinstall": "node ../scripts/verify_env.js",
+    "env:check": "node ../scripts/verify_env.js",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

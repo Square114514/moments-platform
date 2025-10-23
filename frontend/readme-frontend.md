@@ -32,3 +32,8 @@ npm run dev
 - 说明：已将后端地址 `localhost:8080` 代理到 `/api`，所有请求请走 `/api`。
   - 示例：`/api/health/ping` 会被代理为 `http//:localhost:8080/health/ping`。
   - 示例：请求时，使用 `fetch('/api/health/ping').then(...)`。
+
+## API 与 文档
+我们使用 `Springdoc` 管理`API`，若后端进程启动，访问：
+- `localhost:5173/docs`: 可视化`UI`界面
+- `localhost:5173/api-docs`: 返回`API`的`JSON`数据
