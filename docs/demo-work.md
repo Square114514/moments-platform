@@ -4,7 +4,7 @@
 
 ### 配置与接口对接
 
-完成开发任务前，请仔细阅览：[user-demo-temp.md](./api\user-demo-temp.md)
+完成开发任务前，请仔细阅览：[user-demo-temp.md](./api/user-demo-temp.md)
 
 前后端**数据传输对象(DTO)** 请对齐，否则一律不给通过
 
