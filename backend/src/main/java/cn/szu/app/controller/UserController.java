@@ -2,8 +2,16 @@ package cn.szu.app.controller;
 
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.model.dto.UserCreateDTO;
+import cn.szu.app.model.dto.UserRespDTO;
+import cn.szu.app.model.dto.UserUpdateDTO;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+
+/**
+ * 所有返回体，使用 cn.szu.app.common 包下的ApiResponse 与 ErrorCode
+ */
 
 @RestController
 @RequestMapping("/admin/users")
@@ -13,16 +21,9 @@ public class UserController {
   // private final UserService userService;
   // public UserController(UserService userService) { this.userService = userService; }
 
-  @PostMapping
-  public <T> ApiResponse<T> create(@Valid @RequestBody UserCreateDTO dto) {
-    // TODO: 调用 userService.create(dto) -> 返回主键 ID
-    // TODO: 返回统一响应：return ApiResponse.ok(id);
-    return null; // 占位返回
-  }
-
   @GetMapping
-  public <T> ApiResponse<T> getUserList(@Valid @RequestHeader int page, @Valid @RequestHeader int size) {
-    // TODO: 返回用户列表
+  public ApiResponse<IPage<UserRespDTO>> getUserList(@RequestParam int page, @RequestParam int pageSize, @RequestParam(required = false) String keyword) {
+    // 返回用户列表(分页数据)
     return null;
   }
 
@@ -30,6 +31,26 @@ public class UserController {
   public <T> ApiResponse<T> getUserById(@Valid @PathVariable Long id) {
     // TODO: 调用 userService.getById(id) -> 返回 UserRespDTO
     // TODO: 返回统一响应：return ApiResponse.ok(dto);
-    return null; // 占位返回
+    return null;
   }
+
+  @PostMapping
+  public <T> ApiResponse<T> create(@Valid @RequestBody UserCreateDTO dto) {
+    // TODO: 调用 userService.create(dto) -> 返回主键 ID
+    // TODO: 返回统一响应：return ApiResponse.ok(id);
+    return null;
+  }
+
+  @PutMapping("/{id}")
+  public <T> ApiResponse<T> update(@Valid @PathVariable Long id, @Valid @RequestBody UserUpdateDTO dto) {
+    // TODO: 补全更新用户数据方法
+    return null;
+  }
+
+  @DeleteMapping("/{id}")
+  public <T> ApiResponse<T> delete(@Valid @PathVariable Long id) {
+    // TODO: 补全删除用户数据方法
+    return null;
+  }
+
 }

@@ -25,8 +25,8 @@ public final class UserConverter {
     r.setId(e.getId());
     r.setNickname(e.getNickname());
     r.setAvatarUrl(e.getAvatarUrl());
-    r.setCreatedAt(e.getCreateTime());
-    r.setUpdatedAt(e.getUpdateTime());
+    r.setCreatedAt(e.getCreatedAt());
+    r.setUpdatedAt(e.getUpdatedAt());
     return r;
   }
 }

@@ -17,10 +17,10 @@ public class AppUserEntity {
   private String avatarUrl;
 
   @TableField(fill = FieldFill.INSERT)
-  private LocalDateTime createTime;
+  private LocalDateTime createdAt;
 
   @TableField(fill = FieldFill.INSERT_UPDATE)
-  private LocalDateTime updateTime;
+  private LocalDateTime updatedAt;
 
   // TODO: 如启用逻辑删除，可在本字段上添加 @TableLogic 注解
   // 约定：0=未删除，1=已删除；并在建表时设置默认值

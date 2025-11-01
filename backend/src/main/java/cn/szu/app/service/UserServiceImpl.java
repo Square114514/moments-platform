@@ -26,7 +26,7 @@ public class UserServiceImpl implements UserService {
 
   @Override
   public UserRespDTO update(UserUpdateDTO dto) {
-    // TODO: 1) 根据 dto.getId() 查询实体，不存在则抛出业务异常（可结合 ErrorCode）
+    // TODO: 1) 根据 dto.getId() 查询实体，不存在则抛出业务异常（结合 ErrorCode）
     // TODO: 2) 使用 UserConverter.mergeUpdate(entity, dto) 合并更新字段
     // TODO: 3) 调用 updateById(entity)；如使用乐观锁，确保有 @Version 字段
     // TODO: 4) 返回 UserConverter.toResp(entity)
