@@ -3,6 +3,7 @@
 ## 环境要求
 
 确保你的开发环境已经统一到：
+
 - Node.js 20.19.0  
 - npm 10+
 
@@ -34,6 +35,8 @@ npm run dev
   - 示例：请求时，使用 `fetch('/api/health/ping').then(...)`。
 
 ## API 与 文档
+
 我们使用 `Springdoc` 管理`API`，若后端进程启动，访问：
+
 - `localhost:5173/docs`: 可视化`UI`界面
 - `localhost:5173/api-docs`: 返回`API`的`JSON`数据
