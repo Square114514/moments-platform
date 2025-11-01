@@ -4,6 +4,21 @@ server:
 spring:
   application:
     name: app
+  datasource:
+    url: jdbc:mysql://localhost:3306/app_database?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jackson:
+    time-zone: Asia/Shanghai
+
+mybatis-plus:
+  configuration:
+    # sql打印到控制台
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 # springdoc配置
 springdoc:

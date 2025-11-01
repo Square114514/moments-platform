@@ -5,6 +5,9 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   plugins: [vue()],
   server: {
+    port: 5173,
+    host: "localhost",
+
     // 注意：
     // - /api 会匹配到含 /api 前缀的所有请求
     // - /api-docs会被 /api 匹配，因此需要将具体的放在前，模糊的放在后

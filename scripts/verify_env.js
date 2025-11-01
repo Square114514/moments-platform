@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const { execSync } = require('child_process');
+const path = require('path');
 
 // 要求：Node >=20.19 且 <21；npm >=10
 const REQ_NODE = { minMaj: 20, minMin: 19, maxMaj: 20 };
@@ -52,6 +53,24 @@ function infoJava() {
 }
 
 try {
+  // 仅在安装生命周期（preinstall）且位于仓库根目录时阻止安装
+  const lifecycle = String(process.env.npm_lifecycle_event || '').trim();
+  const repoRoot = path.resolve(__dirname, '..');
+  const cwd = process.cwd();
+
+  if (lifecycle === 'preinstall' && cwd === repoRoot && !process.env.SKIP_ROOT_GUARD) {
+    const msg = [
+      '禁止在仓库根目录执行 npm install。',
+      '请在指定子目录执行，例如:',
+      '  - cd frontend && npm install',
+      '  - 或 npm --prefix frontend install',
+      '',
+      '如需临时绕过（不推荐），可设置环境变量：',
+      '  SKIP_ROOT_GUARD=1 npm install'
+    ].join('\n');
+    throw new Error(msg);
+  }
+
   checkNode();
   checkNpm();
   infoJava();
