@@ -1,0 +1,21 @@
+/** 
+ * @fileoverview 权限管理相关理由配置
+ * @author 陈思宇
+ * @date 2025-10-27
+ * @lastModifiedBy 陈思宇
+ * @lastModifiedDate 2025-11-01 11:07:00
+ */
+import User from '../../views/authorization/User.vue';
+
+export default [
+  {
+    path: '/authorization',
+    children: [
+      {
+        path: 'user',
+        name: 'user',
+        component: User
+      }
+    ]
+  }
+];
