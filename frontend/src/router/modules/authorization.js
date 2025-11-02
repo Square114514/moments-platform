@@ -14,8 +14,8 @@ export default [
       {
         path: 'user',
         name: 'user',
-        component: User
-      }
-    ]
-  }
+        component: User,
+      },
+    ],
+  },
 ];

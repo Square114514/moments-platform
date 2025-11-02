@@ -6,10 +6,16 @@
   * @LastEditTime: 2025-11-01 10:15:00 
 -->
 <template>
-    <div class="user-menu">
-        <img :src="store.state.user.avatarUrl" class="user-avatar" alt=""></img>
-        <h3 class="user-name">{{ store.state.user.userName }}</h3>
-    </div>
+  <div class="user-menu">
+    <img
+      :src="store.state.user.avatarUrl"
+      class="user-avatar"
+      alt=""
+    >
+    <h3 class="user-name">
+      {{ store.state.user.userName }}
+    </h3>
+  </div>
 </template>
 
 <script setup>

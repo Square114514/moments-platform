@@ -7,7 +7,7 @@
 // 用法：import { get, post, put, del, FAKE_DB } from '../api/fakeApi.js';
 
 export const config = {
-  delay: 150 // 模拟网络延迟(ms)
+  delay: 150, // 模拟网络延迟(ms)
 };
 
 // 数据区：可手动维护/追加，字段与后端 DTO 对齐
@@ -18,17 +18,17 @@ export const FAKE_DB = {
       nickname: 'Tom',
       avatarUrl: 'https://example.com/avatar/tom.png',
       createdAt: '2024-01-01T12:00:00Z',
-      updatedAt: '2024-01-02T12:00:00Z'
+      updatedAt: '2024-01-02T12:00:00Z',
     },
     {
       id: 2,
       nickname: 'Alice',
       avatarUrl: 'https://example.com/avatar/alice.png',
       createdAt: '2024-01-03T12:00:00Z',
-      updatedAt: '2024-01-04T12:00:00Z'
-    }
+      updatedAt: '2024-01-04T12:00:00Z',
+    },
   ],
-  _seq: 3 // 自增ID游标
+  _seq: 3, // 自增ID游标
 };
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -61,9 +61,9 @@ function paginateUsers(users, { page = 1, pageSize = 10, keyword = '' } = {}) {
 
   const filtered = kw
     ? users.filter(u =>
-        (u.nickname || '').toLowerCase().includes(kw) ||
-        (u.avatarUrl || '').toLowerCase().includes(kw)
-      )
+      (u.nickname || '').toLowerCase().includes(kw) ||
+        (u.avatarUrl || '').toLowerCase().includes(kw),
+    )
     : users;
 
   const start = (p - 1) * ps;
@@ -76,7 +76,7 @@ function paginateUsers(users, { page = 1, pageSize = 10, keyword = '' } = {}) {
     total,
     size: ps,
     current: p,
-    pages
+    pages,
   };
 }
 
@@ -104,7 +104,7 @@ async function handlePost(path, body) {
       nickname: body?.nickname ?? `User ${id}`,
       avatarUrl: body?.avatarUrl ?? `https://example.com/avatar/user_${id}.png`,
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
     };
     FAKE_DB.users.push(user);
     return ok(id); // 与后端规范示例一致：返回主键ID
@@ -128,7 +128,7 @@ async function handlePut(path, body) {
       // 仅允许与 UserUpdateDTO 对齐的字段
       ...(body?.nickname !== undefined ? { nickname: body.nickname } : {}),
       ...(body?.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl } : {}),
-      updatedAt: now
+      updatedAt: now,
     };
     return ok(null);
   }

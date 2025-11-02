@@ -15,13 +15,13 @@ export default [
       {
         path: 'analysis',
         name: 'analysis',
-        component: Analysis
+        component: Analysis,
       },
       {
         path: 'workplace',
         name: 'workplace',
-        component: Workplace
-      }
-    ]
-  }
+        component: Workplace,
+      },
+    ],
+  },
 ];

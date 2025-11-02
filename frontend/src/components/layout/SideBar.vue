@@ -6,13 +6,15 @@
   * @LastEditTime: 2025-11-01 9:51:00 
 -->
 <template>
-  <div class="SideBar" :class="{isExpandSideBar}">
-    
+  <div
+    class="SideBar"
+    :class="{isExpandSideBar}"
+  >
     <AppBrand />
 
     <DropDown 
       :nav="'首页'" 
-      :subNav="[
+      :sub-nav="[
         {
           subNavName:'分析页',
           routeName:'analysis',
@@ -22,19 +24,18 @@
           routeName:'workplace'
         }
       ]"
-      :iconType="'shouye'">
-    </DropDown>
+      :icon-type="'shouye'"
+    />
     <DropDown 
       :nav="'权限管理'" 
-      :subNav="[
+      :sub-nav="[
         {
           subNavName:'用户管理',
           routeName:'user'
         }
       ]"
-      :iconType="'quanxianguanli'">
-    </DropDown>
-
+      :icon-type="'quanxianguanli'"
+    />
   </div>
 </template>
 

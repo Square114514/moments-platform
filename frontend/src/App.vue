@@ -30,7 +30,7 @@ provide('isExpandSideBar', isExpandSideBar);
 
   <div class="navbar-and-content">
     <NavBar />
-    <router-view></router-view>
+    <router-view />
   </div>
 </template>
 

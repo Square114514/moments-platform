@@ -8,9 +8,10 @@
 
 相关说明文档如下：
 
-- 前端环境配置：参阅 [frontend/readme-frontend.md](frontend/readme-frontend.md)
-- 后端环境配置：参阅 [backend/readme-backend.md](backend/readme-backend.md)
-- 更详细的环境说明：参阅 [/docs/ENV.md](./docs/ENV.md)
+- 前端环境配置快速开始：参阅 [frontend/readme-frontend.md](frontend/readme-frontend.md)
+- 前端工具与依赖：[前端依与工具配置说明](docs/dev-guidelines/前端依与工具配置说明.md)
+- 后端环境配置快速开始：参阅 [backend/readme-backend.md](backend/readme-backend.md)
+- 环境约束说明：参阅 [/docs/ENV.md](./docs/ENV.md)
 - 其他说明文档：参阅 `docs/`
 
 ## 注意点
@@ -21,4 +22,4 @@
 - 前后端开发的同学，开发中若发现依赖缺失，不要自主安装，而是在群内讨论提出，或者提出Issue，后续统一更新
 - 提交PR，所有开发人员务必参阅[PR提交指南](docs/dev-guidelines/PR提交指南.md)
 
-> 注：最新文档更新在 `/docs/ENV.md` 与 `/README.md`(本文档)，请多加留心这两个文档！
+> 注：最新文档更新在 `/README.md`(本文档)，其它文档可能已经过时。

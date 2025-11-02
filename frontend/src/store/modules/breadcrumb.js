@@ -12,7 +12,7 @@ export default {
   namespaced: true, 
 
   state: () => ({
-    pathArr: []
+    pathArr: [],
   }),
 
   mutations: {
@@ -26,6 +26,6 @@ export default {
 
       state.pathArr = arr.map(str => routeMap.get(str));
 
-    }
-  }
+    },
+  },
 };

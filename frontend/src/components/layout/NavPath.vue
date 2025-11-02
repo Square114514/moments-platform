@@ -6,12 +6,12 @@
  * @LastEditTime: 2025-11-01 10:14:00
 -->
 <template>
-    <span 
-        v-for="(value,index) in store.state.breadcrumb.pathArr" 
-        :key="index"
-    >
-        /&nbsp;{{ value }}
-    </span>
+  <span 
+    v-for="(value,index) in store.state.breadcrumb.pathArr" 
+    :key="index"
+  >
+    /&nbsp;{{ value }}
+  </span>
 </template>
 
 <script setup>

@@ -6,27 +6,49 @@
   * @LastEditTime: 2025-11-01 10:42:00 
 -->
 <template>
-  <div class="nav" :class="{expanded,isExpandSideBar:!isExpandSideBar}">
-    <div class="nav-box" 
-         @click="expandSubNav"  
-         @mouseenter="showSubNav" 
-         @mouseleave="hideSubNav" 
-         :class="{highlight}"> 
-      <svg class='icon' aria-hidden="true">
-        <use :xlink:href="'#icon-'+iconType"></use>
+  <div
+    class="nav"
+    :class="{expanded,isExpandSideBar:!isExpandSideBar}"
+  >
+    <div
+      class="nav-box" 
+      :class="{highlight}"  
+      @click="expandSubNav" 
+      @mouseenter="showSubNav" 
+      @mouseleave="hideSubNav"
+    > 
+      <svg
+        class="icon"
+        aria-hidden="true"
+      >
+        <use :xlink:href="'#icon-'+iconType" />
       </svg>
-      <h2 class="nav-title" v-show="isExpandSideBar">{{ nav }}</h2>
+      <h2
+        v-show="isExpandSideBar"
+        class="nav-title"
+      >
+        {{ nav }}
+      </h2>
     </div>
 
-    <ul class="sub-nav-list" 
-        :class="{isExpandSideBar:!isExpandSideBar}"  
-        @mouseenter="showSubNav"  
-        @mouseleave="hideSubNav"  
-        v-show="isShow">
-      <li v-for="(value,index) in subNav" :key="index">
-        <router-link class="sub-nav"
-                    active-class="active"  
-                    :to="{name:value.routeName}">{{ value.subNavName }}</router-link>
+    <ul
+      v-show="isShow" 
+      class="sub-nav-list"  
+      :class="{isExpandSideBar:!isExpandSideBar}"  
+      @mouseenter="showSubNav"  
+      @mouseleave="hideSubNav"
+    >
+      <li
+        v-for="(value,index) in subNav"
+        :key="index"
+      >
+        <router-link
+          class="sub-nav"
+          active-class="active"  
+          :to="{name:value.routeName}"
+        >
+          {{ value.subNavName }}
+        </router-link>
       </li>
     </ul>
   </div>
@@ -55,10 +77,10 @@ const route = useRoute();
 const props = defineProps({
   subNav: { type: Array }, 
   nav: { type: String, required: true }, 
-  iconType: { type: String, required:true}
+  iconType: { type: String, required:true },
 });
 
-const expanded = ref(false)
+const expanded = ref(false);
 
 /**
  * @description 切换子导航展开/收起
@@ -89,9 +111,9 @@ function checkNavHighlight(){
     highlight.value = false;
 }
 
-watch(()=>route.name, () => checkNavHighlight(), {immediate:true});
+watch(()=>route.name, () => checkNavHighlight(), { immediate:true });
 
-watch(isExpandSideBar, () => checkNavHighlight(), {immediate:true});
+watch(isExpandSideBar, () => checkNavHighlight(), { immediate:true });
 
 let isShow = ref(true);
 let timer = null;
@@ -117,7 +139,7 @@ function hideSubNav(){
   if(!isExpandSideBar.value){
     if(timer) clearTimeout(timer); 
     timer = setTimeout(() => {
-        isShow.value = false;
+      isShow.value = false;
     }, 100);
   }
 }

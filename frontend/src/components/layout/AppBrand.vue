@@ -7,8 +7,17 @@
 -->
 <template>
   <div class="app-brand">
-      <img src="../../assets/images/logo.png" class="logo" alt=""/>
-      <h3 class="brand" v-show="isExpandSideBar">后台管理系统</h3>
+    <img
+      src="../../assets/images/logo.png"
+      class="logo"
+      alt=""
+    >
+    <h3
+      v-show="isExpandSideBar"
+      class="brand"
+    >
+      后台管理系统
+    </h3>
   </div>
 </template>
 

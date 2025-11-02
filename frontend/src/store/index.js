@@ -12,6 +12,6 @@ import breadcrumb from './modules/breadcrumb';
 export default createStore({
   modules: {
     user, 
-    breadcrumb 
-  }
+    breadcrumb, 
+  },
 });

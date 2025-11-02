@@ -45,10 +45,9 @@ type/<模块>-<简述>[-<日期8位>][-#<issue>]
 * 示例：
   * 功能：`feat/登录-表单检验`
   * 修复：`fix/注册-重复提交-#12`
-  * 杂项：`chore/统一更新配置-2025.1.1`
+  * 杂项：`chore/统一更新配置-2025-1-1`
 
 > 方括号代表可选，分支命名通常只需要`type/<模块>-<简述>`即可；issue请引用issue号，不要复制issue内容
-
 
 * **一个需求/缺陷 = 一个分支 = 一个 PR**（尽量 ≤ **300 行** 变更）。
 
@@ -183,8 +182,6 @@ git add <文件1> <文件2>
 git commit -m "merge: resolve conflicts with main"
 ```
 
-> **不要使用 **``。如果搞乱了，立即在群里说“需要协助”，避免进一步破坏。
-
 ---
 
 ## 8. 审阅结果与后续操作
@@ -294,4 +291,3 @@ git stash pop
 git switch main && git pull origin main
 git branch -d feat/登录页 && git fetch -p
 ```
-

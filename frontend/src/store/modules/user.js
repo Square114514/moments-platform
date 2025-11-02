@@ -11,7 +11,7 @@ export default {
 
   state: () => ({
     userName: '用户114514',
-    avatarUrl: 'https://i.pravatar.cc/150?img=1'
+    avatarUrl: 'https://i.pravatar.cc/150?img=1',
   }),
 
   mutations: {
@@ -25,6 +25,6 @@ export default {
     updateUser(state, user) {
       state.userName = user.userName;
       state.avatarUrl = user.avatarUrl;
-    }
-  }
+    },
+  },
 };

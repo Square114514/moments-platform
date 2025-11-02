@@ -6,19 +6,25 @@
  * @LastEditTime: 2025-11-01 10:10:00
 -->
 <template>
-    <div class="nav-bar">
-        <div class="expand-side-bar-button" @click="expandSideBar">
-            <svg class="expand-side-bar-icon" aria-hidden="true">
-                <use xlink:href="#icon-zhankai3"></use>
-            </svg>
-        </div>
-
-        <div class="nav-path">
-            <NavPath/>
-        </div>
-
-        <UserMenu/>
+  <div class="nav-bar">
+    <div
+      class="expand-side-bar-button"
+      @click="expandSideBar"
+    >
+      <svg
+        class="expand-side-bar-icon"
+        aria-hidden="true"
+      >
+        <use xlink:href="#icon-zhankai3" />
+      </svg>
     </div>
+
+    <div class="nav-path">
+      <NavPath />
+    </div>
+
+    <UserMenu />
+  </div>
 </template>
 
 <script setup>
@@ -38,7 +44,7 @@ let isExpandSideBar = inject('isExpandSideBar');
  * @returns {void} 无返回值
  */
 function expandSideBar(){
-    isExpandSideBar.value = !isExpandSideBar.value;
+  isExpandSideBar.value = !isExpandSideBar.value;
 }
 </script>
 

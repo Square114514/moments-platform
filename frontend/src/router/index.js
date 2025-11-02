@@ -13,15 +13,15 @@ import store from '../store';
 const routes = [
   {
     path:'/',
-    redirect:'/home/Analysis'
+    redirect:'/home/Analysis',
   },
   ...homeRoutes,
-  ...authRoutes
+  ...authRoutes,
 ];
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
 });
 
 router.beforeEach((to, from, next) => {
