@@ -9,6 +9,67 @@ permissions:
   pull-requests: read
 
 jobs:
+  guard-protected-files:
+    name: Guard Protected Files
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            protected:
+              # 保护基本配置文件
+              - '/package.json'
+              - '/package-lock.json'
+              - '/backend/pom.xml'
+              - '/frontend/package.json'
+              - '/frontend/package-lock.json'
+              - '.github/workflows/**'
+
+      - name: Enforce policy
+        if: steps.filter.outputs.protected == 'true'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          PR_LABELS: ${{ github.event_name == 'pull_request' && join(github.event.pull_request.labels.*.name, ' ') || '' }}
+          PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+          PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
+        run: |
+          echo "Protected paths changed."
+
+          if [[ "$EVENT_NAME" == "pull_request" && -n "$PR_BASE_SHA" && -n "$PR_HEAD_SHA" ]]; then
+            RANGE="$PR_BASE_SHA..$PR_HEAD_SHA"
+          elif [[ "$EVENT_NAME" == "push" && -n "$BEFORE" ]]; then
+            RANGE="$BEFORE..$SHA"
+          else
+            RANGE="$SHA"
+          fi
+
+          ALLOW=false
+
+          if git log --pretty=%B $RANGE | grep -qi '\[allow-protected-change\]'; then
+            echo "Bypass via commit message."
+            ALLOW=true
+          fi
+
+          if [[ "$PR_LABELS" == *"allow-protected-change"* ]]; then
+            echo "Bypass via PR label."
+            ALLOW=true
+          fi
+
+          if [[ "$ALLOW" != "true" ]]; then
+            echo "::error::Protected files changed. Add PR label 'allow-protected-change' or include '[allow-protected-change]' in any commit message to proceed."
+            exit 1
+          fi
+
   changes:
     name: Detect Changes
     runs-on: ubuntu-latest
@@ -31,7 +92,7 @@ jobs:
 
   backend:
     name: Backend (Maven)
-    needs: changes
+    needs: [guard-protected-files, changes]
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -50,7 +111,7 @@ jobs:
 
   frontend:
     name: Frontend (Node)
-    needs: changes
+    needs: [guard-protected-files, changes]
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     defaults:
