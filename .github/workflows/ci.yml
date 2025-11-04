@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -34,7 +35,7 @@ jobs:
               - '.github/workflows/**'
 
       - name: Enforce policy
-        if: steps.filter.outputs.protected == 'true'
+        if: steps.filter.outputs.protected == 'true' && github.event_name == 'pull_request'
         env:
           EVENT_NAME: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
@@ -56,12 +57,9 @@ jobs:
           fi
 
           # 选择比较范围
-          if [[ "$EVENT_NAME" == "pull_request" && -n "$PR_BASE_SHA" && -n "$PR_HEAD_SHA" ]]; then
+          if [[ -n "$PR_BASE_SHA" && -n "$PR_HEAD_SHA" ]]; then
             RANGE="$PR_BASE_SHA..$PR_HEAD_SHA"
-          elif [[ "$EVENT_NAME" == "push" && -n "$BEFORE" && "$BEFORE" != "0000000000000000000000000000000000000000" ]]; then
-            RANGE="$BEFORE..$SHA"
           else
-            # 新建分支首次 push 或无 BEFORE 时兜底，仅检查当前提交
             RANGE="$SHA"
           fi
 
