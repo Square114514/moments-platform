@@ -25,12 +25,12 @@ jobs:
         with:
           filters: |
             protected:
-              # 保护基本配置文件
-              - '/package.json'
-              - '/package-lock.json'
-              - '/backend/pom.xml'
-              - '/frontend/package.json'
-              - '/frontend/package-lock.json'
+              # 保护基本配置文件（相对仓库根目录）
+              - 'package.json'
+              - 'package-lock.json'
+              - 'backend/pom.xml'
+              - 'frontend/package.json'
+              - 'frontend/package-lock.json'
               - '.github/workflows/**'
 
       - name: Enforce policy
@@ -42,24 +42,38 @@ jobs:
           PR_LABELS: ${{ github.event_name == 'pull_request' && join(github.event.pull_request.labels.*.name, ' ') || '' }}
           PR_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
           PR_HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
+          BASE_REF: ${{ github.event_name == 'pull_request' && github.base_ref || '' }}
         run: |
           echo "Protected paths changed."
 
+          # 确保在 PR 场景下能访问到 base 提交（含 fork PR）
+          if [[ -n "$PR_BASE_SHA" ]]; then
+            git fetch --no-tags --prune --depth=1 origin "$PR_BASE_SHA" || true
+            # 兜底再拉一下 base 分支引用
+            if ! git cat-file -e "$PR_BASE_SHA^{commit}" 2>/dev/null; then
+              [[ -n "$BASE_REF" ]] && git fetch --no-tags --prune --depth=50 origin "refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF" || true
+            fi
+          fi
+
+          # 选择比较范围
           if [[ "$EVENT_NAME" == "pull_request" && -n "$PR_BASE_SHA" && -n "$PR_HEAD_SHA" ]]; then
             RANGE="$PR_BASE_SHA..$PR_HEAD_SHA"
-          elif [[ "$EVENT_NAME" == "push" && -n "$BEFORE" ]]; then
+          elif [[ "$EVENT_NAME" == "push" && -n "$BEFORE" && "$BEFORE" != "0000000000000000000000000000000000000000" ]]; then
             RANGE="$BEFORE..$SHA"
           else
+            # 新建分支首次 push 或无 BEFORE 时兜底，仅检查当前提交
             RANGE="$SHA"
           fi
 
           ALLOW=false
 
+          # 允许方式 A：commit message 含标记
           if git log --pretty=%B $RANGE | grep -qi '\[allow-protected-change\]'; then
             echo "Bypass via commit message."
             ALLOW=true
           fi
 
+          # 允许方式 B：PR 标签
           if [[ "$PR_LABELS" == *"allow-protected-change"* ]]; then
             echo "Bypass via PR label."
             ALLOW=true
