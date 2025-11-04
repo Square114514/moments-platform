@@ -9,14 +9,14 @@
 相关说明文档如下：
 
 - 前端环境配置快速开始：参阅 [frontend/readme-frontend.md](frontend/readme-frontend.md)
-- 前端工具与依赖：[前端依与工具配置说明](docs/dev-guidelines/前端依与工具配置说明.md)
+- 前端工具与依赖：参阅 [前端依赖与工具配置说明](docs/dev-guidelines/前端依赖与工具配置说明.md)
 - 后端环境配置快速开始：参阅 [backend/readme-backend.md](backend/readme-backend.md)
 - 环境约束说明：参阅 [/docs/ENV.md](./docs/ENV.md)
 - 其他说明文档：参阅 `docs/`
 
 ## 注意点
 
-下面将列举关于框架的要点，对应内容在 `frontend/readme-frontend` 和 `backend/readme-backend` 会提及，详情见 `/docs/ENV.md`：
+下面将列举一些重要信息，请重点关注：
 
 - 前端代理 `/api`, 后端保持原始路径，避免重复前缀 `/api`。
 - 前后端开发的同学，开发中若发现依赖缺失，不要自主安装，而是在群内讨论提出，或者提出Issue，后续统一更新
