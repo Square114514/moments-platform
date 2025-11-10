@@ -15,18 +15,32 @@ export const FAKE_DB = {
   users: [
     {
       id: 1,
-      nickname: 'Tom',
-      avatarUrl: 'https://example.com/avatar/tom.png',
+      nickname: 'Edith',
+      avatarUrl: 'https://example.com/avatar/edith.png',
       createdAt: '2024-01-01T12:00:00Z',
       updatedAt: '2024-01-02T12:00:00Z',
     },
     {
       id: 2,
-      nickname: 'Alice',
-      avatarUrl: 'https://example.com/avatar/alice.png',
+      nickname: 'Puthie',
+      avatarUrl: 'https://example.com/avatar/puthie.png',
       createdAt: '2024-01-03T12:00:00Z',
       updatedAt: '2024-01-04T12:00:00Z',
     },
+    {
+      id: 3,
+      nickname: 'Cupcakke',
+      avatarUrl: 'https://example.com/avatar/cupcakke.png',
+      createdAt: '2025-12-13T12:00:00Z',
+      updatedAt: '2025-12-14T12:00:00Z',
+    },
+    {
+      id: 13,
+      nickname: '尖椒炸猪排',
+      avatarUrl: 'https://example.com/avatar/bus.png',
+      createdAt: '2024-01-05T12:00:00Z',
+      updatedAt: '2024-01-06T12:00:00Z',
+    }, 
   ],
   _seq: 3, // 自增ID游标
 };
