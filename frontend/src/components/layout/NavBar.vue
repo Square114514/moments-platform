@@ -45,6 +45,7 @@ let isExpandSideBar = inject('isExpandSideBar');
  */
 function expandSideBar(){
   isExpandSideBar.value = !isExpandSideBar.value;
+  window.dispatchEvent(new Event('resize'));
 }
 </script>
 
@@ -52,9 +53,10 @@ function expandSideBar(){
 .nav-bar{
     background-color: #fff;
     height: 50px;
-    position: relative;
     display: flex;
     align-items: center;
+    position: fixed;
+    top:0;
 }
 
 .expand-side-bar-button{

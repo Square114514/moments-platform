@@ -23,8 +23,6 @@
 
 <script setup>
 import { inject } from 'vue';
-import { useStore } from 'vuex';
-const store = useStore();
 /**
  * @type {import('vue').Ref<boolean>}
  * 从父组件App.vue注入的响应式变量，用于控制侧边栏的展开/收起

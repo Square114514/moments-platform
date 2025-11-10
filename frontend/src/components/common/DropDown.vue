@@ -3,7 +3,7 @@
   * @Author: 陈思宇
   * @Date: 2025-10-27 11:30:00
   * @LastEditors: 陈思宇
-  * @LastEditTime: 2025-11-01 10:42:00 
+  * @LastEditTime: 2025-11-10 19:57:00 
 -->
 <template>
   <div
@@ -17,12 +17,15 @@
       @mouseenter="showSubNav" 
       @mouseleave="hideSubNav"
     > 
-      <svg
+      <el-icon 
+        color="#fff" 
+        :size="22" 
         class="icon"
-        aria-hidden="true"
       >
-        <use :xlink:href="'#icon-'+iconType" />
-      </svg>
+        <component 
+          :is="iconComponent" 
+        />
+      </el-icon>
       <h2
         v-show="isExpandSideBar"
         class="nav-title"
@@ -80,6 +83,7 @@ const props = defineProps({
   iconType: { type: String, required:true },
 });
 
+const iconComponent=ref(props.iconType);
 const expanded = ref(false);
 
 /**
@@ -180,7 +184,7 @@ watch(isExpandSideBar, ()=>{
 }
 
 .sub-nav.active{
-  background-color: #409eff;
+  background-color: #00bcd4;
 }
 
 .nav-title,.sub-nav{
@@ -188,7 +192,7 @@ watch(isExpandSideBar, ()=>{
 }
 
 .nav-box.highlight{
-  background-color: #409eff;
+  background-color: #00bcd4;
 }
 
 .nav-box,.sub-nav{

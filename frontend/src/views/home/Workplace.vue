@@ -1,4 +1,4 @@
 <template>
-  工作台
+  <div></div>
 </template>
 <script></script>

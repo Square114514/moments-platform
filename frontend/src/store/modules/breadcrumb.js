@@ -23,9 +23,7 @@ export default {
      */
     changePath(state, path) {
       const arr = path.split('/').slice(1);
-
       state.pathArr = arr.map(str => routeMap.get(str));
-
     },
   },
 };

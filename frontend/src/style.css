@@ -32,7 +32,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background-color: blanchedalmond;
+  background-color: #dedede;
 }
 
 h1 {
@@ -53,6 +53,7 @@ button{
 
 html,body{
   height: 100%;
+  overflow:hidden;
 }
 @media (prefers-color-scheme: light) {
   :root {

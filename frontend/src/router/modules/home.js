@@ -3,9 +3,9 @@
  * @author 陈思宇
  * @date 2025-10-27
  * @lastModifiedBy 陈思宇
- * @lastModifiedDate 2025-11-01 11:07:00
+ * @lastModifiedDate 2025-11-06 14:40:00
  */
-import Analysis from '../../views/home/Analysis.vue';
+import Analysis from '../../views/home/Analysis/index.vue';
 import Workplace from '../../views/home/Workplace.vue';
 
 export default [

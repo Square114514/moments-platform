@@ -13,7 +13,7 @@ import store from '../store';
 const routes = [
   {
     path:'/',
-    redirect:'/home/Analysis',
+    redirect:'/home/analysis',
   },
   ...homeRoutes,
   ...authRoutes,

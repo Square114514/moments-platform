@@ -3,7 +3,7 @@
   * @Author: 陈思宇
   * @Date: 2025-10-27 11:30:00
   * @LastEditors: 陈思宇
-  * @LastEditTime: 2025-11-01 9:51:00 
+  * @LastEditTime: 2025-11-10 9:58:00 
 -->
 <template>
   <div
@@ -24,7 +24,7 @@
           routeName:'workplace'
         }
       ]"
-      :icon-type="'shouye'"
+      :icon-type="'HomeFilled'"
     />
     <DropDown 
       :nav="'权限管理'" 
@@ -34,7 +34,7 @@
           routeName:'user'
         }
       ]"
-      :icon-type="'quanxianguanli'"
+      :icon-type="'Lock'"
     />
   </div>
 </template>
@@ -58,7 +58,10 @@ let isExpandSideBar = inject('isExpandSideBar');
 
 .SideBar{
   width: 64px;
-  background-color: #222;
+  background-color: #303030;
   height: 100%;
+  position:fixed;
+  top:0;
+  z-index: 100;
 }
 </style>
