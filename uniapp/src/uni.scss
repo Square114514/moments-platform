@@ -1,0 +1,23 @@
+$primary-color: #42b983;
+$secondary-color: #35495e;
+$font-family: 'Helvetica Neue', Arial, sans-serif;
+
+body {
+    margin: 0;
+    font-family: $font-family;
+    background-color: $primary-color;
+    color: $secondary-color;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    color: $secondary-color;
+}
+
+a {
+    color: $primary-color;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}

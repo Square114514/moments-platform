@@ -31,6 +31,8 @@ jobs:
               - 'backend/pom.xml'
               - 'frontend/package.json'
               - 'frontend/package-lock.json'
+              - 'uniapp/package.json'
+              - 'uniapp/package-lock.json'
               - '.github/workflows/**'
 
       - name: Enforce policy
@@ -90,6 +92,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      uniapp: ${{ steps.filter.outputs.uniapp }}
     steps:
       - uses: actions/checkout@v4
       - id: filter
@@ -100,6 +103,8 @@ jobs:
               - 'backend/**'
             frontend:
               - 'frontend/**'
+            uniapp:
+              - 'uniapp/**'
 
   backend:
     name: Backend (Maven)
@@ -147,13 +152,65 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Use default Node 18
+      - name: Use default Node 20.19
         if: hashFiles('.nvmrc') == '' && hashFiles('frontend/.nvmrc') == ''
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 20.19.0
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Lint
+        run: npm run -s lint --if-present
+
+      - name: Test
+        run: npm run -s test --if-present
+
+      - name: Build
+        run: npm run -s build
+
+  uniapp:
+    name: UniApp (Node)
+    needs: [guard-protected-files, changes]
+    if: needs.changes.outputs.uniapp == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: uniapp
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node from uniapp/.nvmrc
+        if: hashFiles('uniapp/.nvmrc') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: uniapp/.nvmrc
+          cache: npm
+          cache-dependency-path: uniapp/package-lock.json
+
+      - name: Use Node from .nvmrc
+        if: hashFiles('.nvmrc') != '' && hashFiles('uniapp/.nvmrc') == ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: uniapp/package-lock.json
+
+      - name: Use default Node 20.19
+        if: hashFiles('.nvmrc') == '' && hashFiles('uniapp/.nvmrc') == ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.0
+          cache: npm
+          cache-dependency-path: uniapp/package-lock.json
 
       - name: Install dependencies
         run: |
