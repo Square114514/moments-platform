@@ -232,9 +232,9 @@ git push
 ### 9.1 PR 标题（建议）
 
 ```
-feat(login): 表单校验与后端联调
-fix(register): 处理重复提交引起的 500
-refactor(api): 抽离请求封装，去除重复代码
+feat: login-表单校验与后端联调
+fix: register-处理重复提交引起的 500
+refactor: api-抽离请求封装，去除重复代码
 ```
 
 ### 9.2 PR 描述模板
