@@ -1,13 +1,17 @@
 package cn.szu.app.handler;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler  {
 
-    // TODO: 添加对应注解
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public String handleException(Exception e) {
-        // TODO: 捕获所有异常，统一返回: e.getClass().getSimpleName() + " - " + e.getMessage();
-        return null;
+        // 统一返回：异常简单类名 - 异常信息
+        return e.getClass().getSimpleName() + " - " + (e.getMessage() == null ? "" : e.getMessage());
     }
 }
