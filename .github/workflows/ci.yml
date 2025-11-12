@@ -28,11 +28,14 @@ jobs:
               # 保护基本配置文件（相对仓库根目录）
               - 'package.json'
               - 'package-lock.json'
-              - 'backend/pom.xml'
-              - 'frontend/package.json'
-              - 'frontend/package-lock.json'
-              - 'uniapp/package.json'
-              - 'uniapp/package-lock.json'
+              - 'eslint.config.base.mjs'
+              - '.npmrc'
+              - '.nvmrc'
+              - 'api-server/pom.xml'
+              - 'admin-web/package.json'
+              - 'admin-web/package-lock.json'
+              - 'mp-wechat/package.json'
+              - 'mp-wechat/package-lock.json'
               - '.github/workflows/**'
 
       - name: Enforce policy
@@ -90,26 +93,26 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      backend: ${{ steps.filter.outputs.backend }}
-      frontend: ${{ steps.filter.outputs.frontend }}
-      uniapp: ${{ steps.filter.outputs.uniapp }}
+      api_server: ${{ steps.filter.outputs.api_server }}
+      admin_web: ${{ steps.filter.outputs.admin_web }}
+      mp_wechat: ${{ steps.filter.outputs.mp_wechat }}
     steps:
       - uses: actions/checkout@v4
       - id: filter
         uses: dorny/paths-filter@v3
         with:
           filters: |
-            backend:
-              - 'backend/**'
-            frontend:
-              - 'frontend/**'
-            uniapp:
-              - 'uniapp/**'
+            api_server:
+              - 'api-server/**'
+            admin_web:
+              - 'admin-web/**'
+            mp_wechat:
+              - 'mp-wechat/**'
 
-  backend:
-    name: Backend (Maven)
+  api-server:
+    name: api-server (Maven)
     needs: [guard-protected-files, changes]
-    if: needs.changes.outputs.backend == 'true'
+    if: needs.changes.outputs.api_server == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -122,43 +125,43 @@ jobs:
           cache: maven
 
       - name: Build and verify
-        working-directory: backend
+        working-directory: api-server
         run: mvn -B -ntp clean verify
 
-  frontend:
-    name: Frontend (Node)
+  admin-web:
+    name: admin-web (Node)
     needs: [guard-protected-files, changes]
-    if: needs.changes.outputs.frontend == 'true'
+    if: needs.changes.outputs.admin_web == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend
+        working-directory: admin-web
     steps:
       - uses: actions/checkout@v4
 
-      - name: Use Node from frontend/.nvmrc
-        if: hashFiles('frontend/.nvmrc') != ''
+      - name: Use Node from admin-web/.nvmrc
+        if: hashFiles('admin-web/.nvmrc') != ''
         uses: actions/setup-node@v4
         with:
-          node-version-file: frontend/.nvmrc
+          node-version-file: admin-web/.nvmrc
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: admin-web/package-lock.json
 
       - name: Use Node from .nvmrc
-        if: hashFiles('.nvmrc') != '' && hashFiles('frontend/.nvmrc') == ''
+        if: hashFiles('.nvmrc') != '' && hashFiles('admin-web/.nvmrc') == ''
         uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: admin-web/package-lock.json
 
       - name: Use default Node 20.19
-        if: hashFiles('.nvmrc') == '' && hashFiles('frontend/.nvmrc') == ''
+        if: hashFiles('.nvmrc') == '' && hashFiles('admin-web/.nvmrc') == ''
         uses: actions/setup-node@v4
         with:
           node-version: 20.19.0
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: admin-web/package-lock.json
 
       - name: Install dependencies
         run: |
@@ -177,40 +180,40 @@ jobs:
       - name: Build
         run: npm run -s build
 
-  uniapp:
-    name: UniApp (Node)
+  mp-wechat:
+    name: mp-wechat (Node)
     needs: [guard-protected-files, changes]
-    if: needs.changes.outputs.uniapp == 'true'
+    if: needs.changes.outputs.mp_wechat == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: uniapp
+        working-directory: mp-wechat
     steps:
       - uses: actions/checkout@v4
 
-      - name: Use Node from uniapp/.nvmrc
-        if: hashFiles('uniapp/.nvmrc') != ''
+      - name: Use Node from mp-wechat/.nvmrc
+        if: hashFiles('mp-wechat/.nvmrc') != ''
         uses: actions/setup-node@v4
         with:
-          node-version-file: uniapp/.nvmrc
+          node-version-file: mp-wechat/.nvmrc
           cache: npm
-          cache-dependency-path: uniapp/package-lock.json
+          cache-dependency-path: mp-wechat/package-lock.json
 
       - name: Use Node from .nvmrc
-        if: hashFiles('.nvmrc') != '' && hashFiles('uniapp/.nvmrc') == ''
+        if: hashFiles('.nvmrc') != '' && hashFiles('mp-wechat/.nvmrc') == ''
         uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: uniapp/package-lock.json
+          cache-dependency-path: mp-wechat/package-lock.json
 
       - name: Use default Node 20.19
-        if: hashFiles('.nvmrc') == '' && hashFiles('uniapp/.nvmrc') == ''
+        if: hashFiles('.nvmrc') == '' && hashFiles('mp-wechat/.nvmrc') == ''
         uses: actions/setup-node@v4
         with:
           node-version: 20.19.0
           cache: npm
-          cache-dependency-path: uniapp/package-lock.json
+          cache-dependency-path: mp-wechat/package-lock.json
 
       - name: Install dependencies
         run: |
