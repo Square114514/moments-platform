@@ -78,7 +78,7 @@ const route = useRoute();
  * @type {DropDownProps}
  */
 const props = defineProps({
-  subNav: { type: Array }, 
+  subNav: { type: Array, default: null }, 
   nav: { type: String, required: true }, 
   iconType: { type: String, required:true },
 });

@@ -3,25 +3,25 @@
   * @Author: 陈思宇
   * @Date: 2025-10-27 11:30:00
   * @LastEditors: 陈思宇
-  * @LastEditTime: 2025-11-01 10:15:00 
+  * @LastEditTime: 2025-11-20 15:01:00 
 -->
 <template>
   <div class="user-menu">
     <img
-      :src="store.state.user.avatarUrl"
+      :src="user.avatarUrl"
       class="user-avatar"
       alt=""
     >
     <h3 class="user-name">
-      {{ store.state.user.userName }}
+      {{ user.userName }}
     </h3>
   </div>
 </template>
 
 <script setup>
-import { useStore } from 'vuex';
+import { useUserStore } from '../../store/modules/user';
 
-const store = useStore();
+const user = useUserStore();
 </script>
 
 <style>

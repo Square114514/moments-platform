@@ -9,8 +9,7 @@
   <div 
     ref="chartRef" 
     class="chart"
-  >
-  </div>
+  />
 </template>
 <script setup>
 import { defineProps, ref, onMounted } from 'vue';

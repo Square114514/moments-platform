@@ -2,7 +2,7 @@
 import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
-import store from './store';          // 暂时保留 Vuex
+import { createPinia } from 'pinia';
 import ElementPlus from 'element-plus';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 
@@ -14,6 +14,6 @@ Object.keys(ElementPlusIconsVue).forEach(key => {
   app.component(key, ElementPlusIconsVue[key]);
 });
 app.use(router);
-app.use(store);
+app.use(createPinia());
 app.use(ElementPlus, { locale: zhCn, size: 'default' });
 app.mount('#app');

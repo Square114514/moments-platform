@@ -8,7 +8,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import homeRoutes from './modules/home';
 import authRoutes from './modules/authorization';
-import store from '../store';
+import { useBreadCrumbStore } from '../store/modules/breadcrumb';
 
 const routes = [
   {
@@ -25,8 +25,9 @@ const router = createRouter({
 });
 
 router.beforeEach((to, from, next) => {
+  const breadcrumb = useBreadCrumbStore();
   if (to.path !== '/') {
-    store.commit('breadcrumb/changePath', to.path);
+    breadcrumb.changePath(to.path);
   }
   next();
 });
