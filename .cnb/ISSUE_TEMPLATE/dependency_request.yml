@@ -1,0 +1,33 @@
+name: Dependency Request
+description: 请求添加、更新或删除项目依赖
+title: "[Dependency] "
+labels: ["dependency"]
+body:
+  - type: input
+    id: package
+    attributes:
+      label: 依赖名称
+      placeholder: "例如：spring-boot-starter-web"
+  - type: input
+    id: version
+    attributes:
+      label: 版本号
+      placeholder: "例如：3.2.0"
+  - type: dropdown
+    id: action
+    attributes:
+      label: 操作类型
+      options:
+        - 添加
+        - 更新
+        - 移除
+  - type: textarea
+    id: reason
+    attributes:
+      label: 说明理由
+      description: 为什么需要这个依赖？是否会影响现有功能？
+  - type: textarea
+    id: test
+    attributes:
+      label: 测试计划
+      description: 是否已经验证兼容性？提供测试方式或结果。
