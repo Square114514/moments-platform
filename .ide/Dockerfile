@@ -41,9 +41,6 @@ ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 ENV PATH="$JAVA_HOME/bin:${PATH}"
 
 # GitHub Codespaces 风格 Bash 提示符
-RUN cat << 'EOF' >> /root/.bashrc
-
-# GitHub Codespaces 风格 Bash 提示符
 RUN printf '%s\n' \
   '' \
   '# --- GitHub Codespaces Style Git Prompt ---' \
