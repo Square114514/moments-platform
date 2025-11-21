@@ -8,6 +8,7 @@ RUN apt-get update && apt-get install -y \
     curl wget git unzip \
     build-essential \
     openjdk-17-jdk \
+    bash-completion \
   && rm -rf /var/lib/apt/lists/*
 
 # 安装 Maven 3.9.11（官方推荐方式）
@@ -38,3 +39,23 @@ ENV LANGUAGE C.UTF-8
 # JAVA_HOME路径
 ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 ENV PATH="$JAVA_HOME/bin:${PATH}"
+
+# GitHub Codespaces 风格 Bash 提示符
+RUN cat << 'EOF' >> /root/.bashrc
+
+# GitHub Codespaces 风格 Bash 提示符
+RUN printf '%s\n' \
+  '' \
+  '# --- GitHub Codespaces Style Git Prompt ---' \
+  '' \
+  'if [ -f /usr/share/bash-completion/bash_completion ]; then' \
+  '    . /usr/share/bash-completion/bash_completion' \
+  'fi' \
+  '' \
+  'parse_git_branch() {' \
+  '  git rev-parse --abbrev-ref HEAD 2>/dev/null' \
+  '}' \
+  '' \
+  'PS1="\[\e[32m\]\u@\h \[\e[34m\]\w\[\e[33m\]\$(if git rev-parse --git-dir > /dev/null 2>&1; then echo \" (\$(parse_git_branch))\"; fi)\[\e[0m\]\$ "' \
+  'export PS1' >> /root/.bashrc
+
