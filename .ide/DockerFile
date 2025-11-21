@@ -1,0 +1,28 @@
+# .ide/Dockerfile
+
+# 用 node 官方镜像，已经带 node + npm
+FROM node:20
+
+# 基础工具 + Java + Maven
+RUN apt-get update && apt-get install -y \
+    curl wget git unzip \
+    build-essential \
+    openjdk-17-jdk \
+    maven \
+  && rm -rf /var/lib/apt/lists/*
+
+# 安装 code-server（云端 VSCode）
+RUN curl -fsSL https://code-server.dev/install.sh | sh \
+  && code-server --install-extension cnbcool.cnb-welcome \
+  && code-server --install-extension redhat.vscode-yaml \
+  && code-server --install-extension dbaeumer.vscode-eslint \
+  && code-server --install-extension vscjava.vscode-java-pack \
+  && echo done
+
+# 中文环境
+ENV LANG C.UTF-8
+ENV LANGUAGE C.UTF-8
+
+# JAVA_HOME路径
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+ENV PATH="$JAVA_HOME/bin:${PATH}"

@@ -1,0 +1,10 @@
+# .cnb.yml
+$:
+  vscode:
+    - runner:
+        cpus: 8 
+      docker:
+        # 根据.ide/Dockerfile 构建开发环境镜像
+        build: .ide/Dockerfile
+      services:
+        - vscode       # 开启 code-server / Web IDE
