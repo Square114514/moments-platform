@@ -2,9 +2,79 @@
 $:
   vscode:
     - runner:
-        cpus: 8 
+        cpus: 4
       docker:
         # 根据 .ide/Dockerfile 构建开发环境镜像
         build: .ide/Dockerfile
       services:
         - vscode       # 开启 code-server / Web IDE
+
+main:
+  pull_request:
+    # api-server (Maven)
+    - name: api-server
+      docker:
+        image: maven:3.9.9-eclipse-temurin-17
+      ifModify:
+        - "api-server/**"
+      stages:
+        - name: mvn verify
+          script: |
+            cd api-server
+            mvn -B -ntp clean verify
+
+    # admin-web (Node)
+    - name: admin-web
+      docker:
+        image: node:20
+      ifModify:
+        - "admin-web/**"
+      stages:
+        - name: npm install
+          script: |
+            cd admin-web
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
+        - name: lint
+          script: |
+            cd admin-web
+            npm run -s lint --if-present
+        - name: test
+          script: |
+            cd admin-web
+            npm run -s test --if-present
+        - name: build
+          script: |
+            cd admin-web
+            npm run -s build
+
+    # mp-wechat (Node)
+    - name: mp-wechat
+      docker:
+        image: node:20
+      ifModify:
+        - "mp-wechat/**"
+      stages:
+        - name: npm install
+          script: |
+            cd mp-wechat
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
+        - name: lint
+          script: |
+            cd mp-wechat
+            npm run -s lint --if-present
+        - name: test
+          script: |
+            cd mp-wechat
+            npm run -s test --if-present
+        - name: build
+          script: |
+            cd mp-wechat
+            npm run -s build
