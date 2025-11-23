@@ -1,10 +1,10 @@
 <template>
   <view class="index">
-    <text class="title">
-      欢迎来到Uniapp应用首页
-    </text>
     <button @click="navigateToDetails">
       查看详情
+    </button>
+    <button @click="navigateToPost">
+      发布动态
     </button>
   </view>
 </template>
@@ -20,6 +20,11 @@ export default {
     navigateToDetails() {
       uni.navigateTo({
         url: '/pages/details/details',
+      });
+    },
+    navigateToPost() {
+      uni.navigateTo({
+        url: '/pages/post/post',
       });
     },
   },
