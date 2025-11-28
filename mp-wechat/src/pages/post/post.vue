@@ -46,7 +46,10 @@
     </uni-list>
 
     <!-- 标签预览 -->
-    <view v-if="tags.length" class="tag-wrap">
+    <view 
+      v-if="tags.length" 
+      class="tag-wrap"
+    >
       <uni-tag
         v-for="(tag, i) in tags"
         :key="tag + i"
@@ -60,18 +63,32 @@
 
     <!-- 操作按钮 -->
     <view class="btn-wrap">
-      <button class="btn draft" @click="handleSaveDraft">
+      <button 
+        class="btn draft" 
+        @click="handleSaveDraft"
+      >
         保存草稿
       </button>
-      <button class="btn publish" @click="handlePublish">
+      <button 
+        class="btn publish" 
+        @click="handlePublish"
+      >
         发布动态
       </button>
     </view>
 
     <!-- 可见范围 Popup -->
-    <uni-popup ref="visibilityPopup" type="bottom" :mask-click="true">
+    <uni-popup 
+      ref="visibilityPopup" 
+      type="bottom" 
+      :mask-click="true"
+    >
       <view class="popup-box">
-        <view class="popup-title">选择可见范围</view>
+        <view 
+          class="popup-title" 
+        >
+          选择可见范围
+        </view>
         <view
           v-for="(item, idx) in visibilityOptions"
           :key="idx"
@@ -81,16 +98,25 @@
         >
           {{ item }}
         </view>
-        <view class="popup-cancel" @click="closeVisibilityPopup">
+        <view 
+          class="popup-cancel" 
+          @click="closeVisibilityPopup"
+        >
           取消
         </view>
       </view>
     </uni-popup>
 
     <!-- 可见天数 Popup -->
-    <uni-popup ref="daysPopup" type="bottom" :mask-click="true">
+    <uni-popup 
+      ref="daysPopup" 
+      type="bottom" 
+      :mask-click="true"
+    >
       <view class="popup-box">
-        <view class="popup-title">选择可见天数</view>
+        <view class="popup-title">
+          选择可见天数
+        </view>
         <view
           v-for="(d, idx) in daysOptions"
           :key="idx"
@@ -100,14 +126,25 @@
         >
           {{ d }}
         </view>
-        <view class="popup-cancel" @click="closeDaysPopup">取消</view>
+        <view 
+          class="popup-cancel" 
+          @click="closeDaysPopup"
+        >
+          取消
+        </view>
       </view>
     </uni-popup>
 
     <!-- 添加标签 Popup -->
-    <uni-popup ref="tagPopup" type="center" :mask-click="true">
+    <uni-popup 
+      ref="tagPopup" 
+      type="center" 
+      :mask-click="true"
+    >
       <view class="tag-popup">
-        <view class="tag-popup-title">添加标签</view>
+        <view class="tag-popup-title">
+          添加标签
+        </view>
         <uni-easyinput
           v-model="newTag"
           placeholder="输入标签，例如：#校园生活"
@@ -116,8 +153,8 @@
         <view class="tag-actions">
           <button 
             class="tag-add-btn" 
-            @click="addTag"
             :disabled="!newTag.trim()"
+            @click="addTag"
           >
             添加
           </button>
