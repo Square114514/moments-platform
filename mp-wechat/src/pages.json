@@ -11,6 +11,14 @@
     {
       "path": "pages/post/post",
       "style": { "navigationBarTitleText": "发表" }
+    },
+    {
+      "path": "pages/message/message", 
+      "style": { "navigationBarTitleText": "消息" }
+    },
+    {
+      "path": "pages/profile/profile", 
+      "style": { "navigationBarTitleText": "我的" }
     }
   ],
   "easycom": {
@@ -20,3 +28,4 @@
 		}
 	}
 }
+
