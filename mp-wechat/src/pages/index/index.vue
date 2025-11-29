@@ -1,53 +1,44 @@
 <template>
-  <Layout ref="layoutRef">
-    <view class="index">
-      <uni-card 
-        title="朋友圈动态" 
-        class="welcome-card"
+  <view class="index">
+    <uni-card 
+      title="朋友圈动态" 
+      class="welcome-card"
+    >
+      <text class="welcome-text">
+        欢迎来到朋友圈
+      </text>
+    </uni-card>
+    
+    <view class="button-group">
+      <button 
+        class="action-btn" 
+        @click="navigateToDetails"
       >
-        <text class="welcome-text">
-          欢迎来到朋友圈
-        </text>
-      </uni-card>
-      
-      <view class="button-group">
-        <button 
-          class="action-btn" 
-          @click="navigateToDetails"
-        >
-          <uni-icons 
-            type="info" 
-            size="20" 
-            color="#fff" 
-          />
-          查看详情
-        </button>
-        <button 
-          class="action-btn" 
-          @click="navigateToPost"
-        >
-          <uni-icons
-            type="plus" 
-            size="20" 
-            color="#fff" 
-          />
-          发布动态
-        </button>
-      </view>
+        <uni-icons 
+          type="info" 
+          size="20" 
+          color="#fff" 
+        />
+        查看详情
+      </button>
+      <button 
+        class="action-btn" 
+        @click="navigateToPost"
+      >
+        <uni-icons
+          type="plus" 
+          size="20" 
+          color="#fff" 
+        />
+        发布动态
+      </button>
     </view>
-  </Layout>
+  </view>
+  <NavBar />
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import Layout from '@/components/Layout.vue';
-
-const layoutRef = ref(null);
-
-onMounted(() => {
-  // 可以在这里更新消息角标
-  layoutRef.value?.updateBadge('/pages/message/message', 3);
-});
+import NavBar from '../../components/NavBar.vue';
 
 const navigateToDetails = () => {
   uni.navigateTo({
@@ -79,7 +70,6 @@ const navigateToPost = () => {
 .button-group {
   display: flex;
   gap: 20rpx;
-  margin-bottom: 40rpx;
 }
 
 .action-btn {
@@ -88,37 +78,10 @@ const navigateToPost = () => {
   align-items: center;
   justify-content: center;
   gap: 10rpx;
-  background-color: #007AFF;
+  background-color: #66CCFF;
   color: white;
   border: none;
   border-radius: 12rpx;
-  padding: 20rpx;
-  font-size: 28rpx;
-}
-
-.dynamic-list {
-  display: flex;
-  flex-direction: column;
-  gap: 20rpx;
-}
-
-.dynamic-card {
-  border-radius: 16rpx;
-}
-
-.action-bar {
-  display: flex;
-  gap: 40rpx;
-  margin-top: 20rpx;
-  padding-top: 20rpx;
-  border-top: 1rpx solid #f0f0f0;
-}
-
-.action-item {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  color: #666;
-  font-size: 24rpx;
+  font-size: rpx;
 }
 </style>

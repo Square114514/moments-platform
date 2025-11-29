@@ -37,6 +37,6 @@ export default {
 }
 .title { font-size: 20px; font-weight: 600; }
 .content { color: #666; }
-button { padding: 8px 16px; background: #007aff; color: #fff; border: none; border-radius: 4px; }
+button { padding: 8px 16px; background: #66CCFF; color: #fff; border: none; border-radius: 4px; }
 </style>
 

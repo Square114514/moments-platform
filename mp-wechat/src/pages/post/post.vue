@@ -196,11 +196,9 @@ const newTag = ref('');
 
 /* 事件处理：图片 */
 const onSelectImg = (e) => {
-  console.log('选择图片:', e);
 };
 
 const onDeleteImg = (e) => {
-  console.log('删除图片:', e);
 };
 
 /* 打开 popup 的方法 */
@@ -362,7 +360,7 @@ const handleSaveDraft = () => {
 }
 
 .btn.publish {
-  background: #1a73e8;
+  background: #66CCFF;
   color: #fff;
 }
 
@@ -413,7 +411,7 @@ const handleSaveDraft = () => {
   margin-top: 20rpx;
 }
 
-/* 标签弹窗样式 */
+/* 标签弹窗 */
 .tag-popup {
   background: white;
   padding: 40rpx;

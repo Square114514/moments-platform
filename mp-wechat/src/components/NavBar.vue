@@ -1,3 +1,8 @@
+<!-- 
+ * @FileDescription: 底部导航栏组件
+ * @Author: 陈睿
+ * @Usage: 使用的页面导入即可
+-->
 <template>
   <view class="nav-bar">
     <view class="tabbar-content">
@@ -24,13 +29,18 @@
         </view>
         
         <!-- 普通项 -->
-        <view v-else class="normal-item">
+        <view 
+          v-else 
+          class="normal-item"
+        >
           <uni-icons 
             :type="item.icon" 
             size="24" 
-            :color="currentPage === item.pagePath ? '#007AFF' : '#666'" 
+            :color="currentPage === item.pagePath ? '#66CCFF' : '#666'" 
           />
-          <text class="tab-text">{{ item.text }}</text>
+          <text class="tab-text">
+            {{ item.text }}
+          </text>
           <uni-badge 
             v-if="item.badge && item.badge > 0" 
             :text="item.badge > 99 ? '99+' : item.badge" 
@@ -45,7 +55,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted } from 'vue';
 
 // 要添加按钮在这增加即可
 const tabList = ref([
@@ -69,11 +79,6 @@ const tabList = ref([
 
 const emit = defineEmits(['tabChange', 'specialAction']);
 const currentPage = ref('');
-
-// 计算普通导航项的数量（排除特殊按钮）
-const normalTabCount = computed(() => {
-  return tabList.value.filter(item => !item.isSpecial).length;
-});
 
 onMounted(() => {
   updateCurrentPage();
@@ -129,8 +134,8 @@ defineExpose({ updateBadge, updateCurrentPage });
   background: #fff;
   border-top: 1rpx solid #f0f0f0;
   z-index: 999;
-  height: 100rpx;
-  /* 安全区域适配 */
+  
+  /* 安全区域 */
   padding-bottom: constant(safe-area-inset-bottom);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -152,7 +157,7 @@ defineExpose({ updateBadge, updateCurrentPage });
   flex: 1;
 }
 
-/* 特殊按钮项的特殊处理 */
+/* 特殊按钮 */
 .tabbar-item.special-item {
   flex: 0 0 auto;
   width: 120rpx;
@@ -175,7 +180,7 @@ defineExpose({ updateBadge, updateCurrentPage });
 }
 
 .tabbar-item.active .tab-text {
-  color: #007AFF;
+  color: #66CCFF;
   font-weight: 500;
 }
 
@@ -184,7 +189,7 @@ defineExpose({ updateBadge, updateCurrentPage });
   width: 80rpx;
   height: 80rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #007AFF, #5E9EFF);
+  background: linear-gradient(135deg, #66CCFF, #5E9EFF);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -209,7 +214,7 @@ defineExpose({ updateBadge, updateCurrentPage });
   transform: translateX(-50%);
   width: 60rpx;
   height: 4rpx;
-  background: #007AFF;
+  background: #66CCFF;
   border-radius: 0 0 4rpx 4rpx;
 }
 

@@ -1,12 +1,10 @@
 <template>
-  <Layout ref="layoutRef">
-    Message
-  </Layout>
+  message
+  <NavBar />
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import Layout from '@/components/Layout.vue';
+import NavBar from '../../components/NavBar.vue';
 
 </script>
 
