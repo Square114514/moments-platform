@@ -2,8 +2,8 @@
  * @fileoverview Vue Router配置文件，初始化理由，配置路由守卫
  * @author 陈思宇
  * @date 2025-10-27 11:30:00
- * @lastModifiedBy 陈思宇
- * @lastModifiedDate 2025-11-01 11:09:00
+ * @lastModifiedBy 廖晓阳
+ * @lastModifiedDate 2025-11-25 12:18:00
  */
 import { createRouter, createWebHistory } from 'vue-router';
 import homeRoutes from './modules/home';
@@ -15,8 +15,18 @@ const routes = [
     path:'/',
     redirect:'/home/analysis',
   },
+  
+  //仅用于测试，后续可删除
+  {
+    path: '/test',
+    name: 'Test',
+    component: () => import('../api-utils/test.vue'),
+  },
+  //end
+
   ...homeRoutes,
   ...authRoutes,
+
 ];
 
 const router = createRouter({

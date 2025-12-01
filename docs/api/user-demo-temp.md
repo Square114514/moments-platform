@@ -30,8 +30,9 @@
   - `pageSize` 整数
   - `keyword` 可选，按昵称/头像地址包含匹配
 - 成功响应示例：
-```json
-{
+  
+  ```json
+  {
   "code": 0,
   "msg": "OK",
   "data": {
@@ -49,15 +50,16 @@
     "current": 1,
     "pages": 1
   }
-}
-```
+  }
+  ```
 
 ### 获取详情
 
 - 方法与路径：`GET /api/admin/users/{id}`
 - 成功响应示例：
-```json
-{
+  
+  ```json
+  {
   "code": 0,
   "msg": "OK",
   "data": {
@@ -67,48 +69,53 @@
     "createdAt": "2024-01-01T12:00:00Z",
     "updatedAt": "2024-01-02T12:00:00Z"
   }
-}
-```
+  }
+  ```
 
 ### 新增用户
 
 - 方法与路径：`POST /api/admin/users`
 - 请求体（UserCreateDTO）：
-```json
-{
+  
+  ```json
+  {
   "nickname": "Tom",
   "avatarUrl": "https://example.com/avatar/tom.png"
-}
-```
+  }
+  ```
 - 成功响应（返回新建主键 ID）：
-```json
-{ "code": 0, "msg": "OK", "data": 2 }
-```
+  
+  ```json
+  { "code": 0, "msg": "OK", "data": 2 }
+  ```
 
 ### 更新用户
 
 - 方法与路径：`PUT /api/admin/users/{id}`
 - 请求体（UserUpdateDTO）：
-```json
-{
+  
+  ```json
+  {
   "id": 1,
   "nickname": "Tommy",
   "avatarUrl": "https://example.com/avatar/tommy.png"
-}
-```
+  }
+  ```
 - 约束：当 Body 携带 `id` 且与路径 `{id}` 不一致时，返回参数错误：`{ "code": 400, "msg": "ID_MISMATCH", "data": null }`
 - 成功响应：
-```json
-{ "code": 0, "msg": "OK", "data": null }
-```
+  
+  ```json
+  { "code": 0, "msg": "OK", "data": null }
+  ```
 
 ### 删除用户
 
 - 方法与路径：`DELETE /api/admin/users/{id}`
 - 成功响应：
-```json
-{ "code": 0, "msg": "OK", "data": null }
-```
+  
+  ```json
+  { "code": 0, "msg": "OK", "data": null }
+  ```
 
 ## 错误与返回码
 
@@ -124,4 +131,3 @@
   - 创建入参：`backend/src/main/java/cn/szu/app/model/dto/UserCreateDTO.java`
   - 更新入参：`backend/src/main/java/cn/szu/app/model/dto/UserUpdateDTO.java`
   - 响应项：`backend/src/main/java/cn/szu/app/model/dto/UserRespDTO.java`
-
