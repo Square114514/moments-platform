@@ -4,7 +4,7 @@
  * @Usage: 使用的页面导入即可
 -->
 <template>
-  <view class="nav-bar">
+  <view class="tab-bar">
     <view class="tabbar-content">
       <view
         v-for="(item, index) in tabList"
@@ -126,7 +126,7 @@ defineExpose({ updateBadge, updateCurrentPage });
 </script>
 
 <style scoped>
-.nav-bar {
+.tab-bar {
   position: fixed;
   bottom: 0;
   left: 0;
