@@ -1,0 +1,30 @@
+package cn.szu.app.model.dto;
+
+import lombok.Data;
+
+import java.util.List;
+
+/**
+ * 单条动态的详情数据
+ */
+@Data
+public class BlogDetailDTO {
+
+  /** 动态 ID */
+  private Long blogId;
+
+  /** 文本内容 */
+  private String content;
+
+  /** 图片 URL 列表，空数组表示无图片 */
+  private List<String> images;
+
+  /** 作者信息 */
+  private AuthorDTO author;
+
+  /** 评论总数 */
+  private Integer commentCount;
+
+  /** 发布时间，字符串即可，前后端约定格式 */
+  private String publishTime;
+}
