@@ -34,7 +34,7 @@ public class UserServiceImpl implements UserService {
     LambdaQueryWrapper<AppUserEntity> query = new LambdaQueryWrapper<>();
     query.eq(AppUserEntity::getNickname, dto.getNickname());
     if (appUserMapper.selectCount(query) > 0) {
-        throw new IllegalArgumentException(ErrorCode.DUPLICATE_NICKNAME.getMsg());
+//        throw new IllegalArgumentException(ErrorCode.DUPLICATE_NICKNAME.getMsg());
     }
     // 使用 UserConverter.toCreateEntity(dto) -> insert -> 返回主键 ID
     AppUserEntity entity = UserConverter.toCreateEntity(dto);
@@ -49,7 +49,7 @@ public class UserServiceImpl implements UserService {
     // 根据 dto.getId() 查询实体，不存在则抛出业务异常（结合 ErrorCode）
     AppUserEntity entity = appUserMapper.selectById(dto.getId());
     if (entity == null) {
-        throw new IllegalArgumentException(ErrorCode.USER_NOT_FOUND.getMsg());
+//        throw new IllegalArgumentException(ErrorCode.USER_NOT_FOUND.getMsg());
     }
     // 使用 UserConverter.mergeUpdate(entity, dto) 合并更新字段
     UserConverter.mergeUpdate(entity, dto);
@@ -98,7 +98,7 @@ public class UserServiceImpl implements UserService {
     // 若启用 @TableLogic，可直接 deleteById(id) 触发逻辑删除
     AppUserEntity entity = appUserMapper.selectById(id);
     if (entity == null) {
-        throw new IllegalArgumentException(ErrorCode.USER_NOT_FOUND.getMsg());
+//        throw new IllegalArgumentException(ErrorCode.USER_NOT_FOUND.getMsg());
     }
     appUserMapper.deleteById(id);
     // 否则可改为更新 deleted=1；注意幂等性与不存在场景处理

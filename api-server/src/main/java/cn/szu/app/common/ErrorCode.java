@@ -4,19 +4,28 @@ import lombok.Getter;
 
 @Getter
 public enum ErrorCode {
-  OK(0, "OK"),
-  BAD_REQUEST(400, "参数错误"),
-  UNAUTHORIZED(401, "未登录或已过期"),
-  FORBIDDEN(403, "没有权限"),
-  NOT_FOUND(404, "资源不存在"),
-  SERVER_ERROR(500, "服务器开小差"),
 
-  // 业务类
-  USER_NOT_FOUND(1001, "用户不存在"),
-  USER_DISABLED(1002, "用户已禁用"),
-  DUPLICATE_NICKNAME(1003, "昵称已存在");
+  OK(0, "OK"),
+
+  // 通用/认证
+  PARAM_INVALID(1001, "参数不合法"),
+  UNAUTHORIZED(1002, "未登录或登录已过期（token 无效 / 未提供）"),
+
+  // 账号与注册登录
+  //登录
+  ACCOUNT_PASSWORD_ERROR(1003, "账号或密码错误"),
+  ACCOUNT_DISABLED(1004, "账号已被禁用"),
+  ACCOUNT_NOT_FOUND(1005, "账号不存在"),
+
+  // 注册
+  ACCOUNT_EXISTS(1006, "账号已存在"),
+  PHONE_EXISTS(1007, "手机号已被绑定");
 
   private final int code;
   private final String msg;
-  ErrorCode(int code, String msg) { this.code = code; this.msg = msg; }
+
+  ErrorCode(int code, String msg) {
+    this.code = code;
+    this.msg = msg;
+  }
 }
