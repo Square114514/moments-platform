@@ -19,7 +19,9 @@ public enum ErrorCode {
 
   // 注册
   ACCOUNT_EXISTS(1006, "账号已存在"),
-  PHONE_EXISTS(1007, "手机号已被绑定");
+  PHONE_EXISTS(1007, "手机号已被绑定"),
+
+  SERVER_ERROR(1500, "Internal Server Error");
 
   private final int code;
   private final String msg;

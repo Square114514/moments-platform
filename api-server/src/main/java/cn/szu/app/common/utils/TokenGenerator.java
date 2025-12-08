@@ -12,7 +12,6 @@ import java.util.UUID;
 
 @Component
 public class TokenGenerator {
-
   /**
    * @return token(唯一标识uuid)
    */

@@ -18,12 +18,19 @@ public class ApiResponse<T> {
   public static <T> ApiResponse<T> ok(T data) {
     return new ApiResponse<>(0, "OK", data);
   }
+
   public static <T> ApiResponse<T> ok() {
     return new ApiResponse<>(0, "OK", null);
   }
+
+  public static <T> ApiResponse<T> fail(ErrorCode errorCode) {
+    return new ApiResponse<>(errorCode.getCode(), errorCode.getMsg(), null);
+  }
+
   public static <T> ApiResponse<T> fail(int code, String msg) {
     return new ApiResponse<>(code, msg, null);
   }
+
   public static <T> ApiResponse<T> fail(int code, String msg, T data) {
     return new ApiResponse<>(code, msg, data);
   }

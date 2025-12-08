@@ -26,3 +26,13 @@ springdoc:
     path: /api-docs
   swagger-ui:
     path: /docs
+
+logging:
+  file:
+    name: logs/app.log
+  logback:
+    rollingpolicy:
+      file-name-pattern: logs/app.%d{yyyy-MM-dd}.%i.log.gz
+      max-file-size: 10MB
+      max-history: 14
+
