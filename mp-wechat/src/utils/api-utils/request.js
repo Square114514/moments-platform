@@ -8,7 +8,7 @@ async function handleRequest(method, path, promise) {
     // 增强日志：包含方法、路径、HTTP 状态、响应体与原始配置，便于定位问题
     const status = err?.response?.status;
     const respData = err?.response?.data;
-    // eslint-disable-next-line no-console
+     
     console.error(`[Request error] [${method.toUpperCase()} ${path}]`, {
       message: err?.message,
       status,

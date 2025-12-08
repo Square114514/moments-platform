@@ -25,7 +25,12 @@
     "@dcloudio/uni-mp-weixin": "3.0.0-4080520251106001",
     "@dcloudio/uni-ui": "^1.5.11",
     "uni-ui": "^1.0.0",
-    "vue": "3.4.21"
+    "vue": "3.4.21",
+    
+    "axios": "~1.6.7",
+    "dayjs": "~1.11.10",
+    "echarts": "^5.4.3"
+  
   },
   "devDependencies": {
     "@dcloudio/uni-cli-shared": "3.0.0-4080520251106001",
