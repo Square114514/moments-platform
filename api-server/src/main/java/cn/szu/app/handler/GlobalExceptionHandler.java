@@ -4,8 +4,10 @@ import cn.szu.app.common.ApiResponse;
 import cn.szu.app.common.ErrorCode;
 import cn.szu.app.common.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @Slf4j
 @RestControllerAdvice
@@ -26,5 +28,17 @@ public class GlobalExceptionHandler  {
       log.error("Unhandled exception", e);
       return  ApiResponse.fail(ErrorCode.SERVER_ERROR);
     }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ApiResponse<Void> handleMaxSize(MaxUploadSizeExceededException e) {
+      return ApiResponse.fail(ErrorCode.PARAM_INVALID.getCode(), "上传文件超过大小限制");
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ApiResponse<Void> handleMethodArgumentNotValid(MethodArgumentNotValidException e) {
+      String msg = e.getBindingResult().getFieldError().getDefaultMessage();
+      return ApiResponse.fail(ErrorCode.PARAM_INVALID.getCode(), msg);
+    }
+
 
 }
