@@ -1,0 +1,53 @@
+package cn.szu.app.controller;
+
+import cn.szu.app.common.ApiResponse;
+import cn.szu.app.model.dto.UserLoginRequestDTO;
+import cn.szu.app.model.dto.UserLoginResponseDTO;
+import cn.szu.app.model.dto.UserRegisterRequestDTO;
+import cn.szu.app.model.dto.UserRegisterResponseDTO;
+import cn.szu.app.service.AuthService;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 认证控制器
+ * 
+ * 处理用户注册和登录请求
+ */
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final AuthService authService;
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
+
+    /**
+     * 用户注册
+     * 
+     * @param req 注册请求DTO
+     * @return 统一响应格式，包含注册成功的用户信息
+     */
+    @PostMapping("/register")
+    public ApiResponse<UserRegisterResponseDTO> register(
+            @Valid @RequestBody UserRegisterRequestDTO req) {
+        UserRegisterResponseDTO result = authService.register(req);
+        return ApiResponse.ok(result);
+    }
+
+    /**
+     * 用户登录
+     * 
+     * @param req 登录请求DTO
+     * @return 统一响应格式，包含token和用户信息
+     */
+    @PostMapping("/login")
+    public ApiResponse<UserLoginResponseDTO> login(
+            @Valid @RequestBody UserLoginRequestDTO req) {
+
+        UserLoginResponseDTO result = authService.login(req);
+        return ApiResponse.ok(result);
+    }
+}

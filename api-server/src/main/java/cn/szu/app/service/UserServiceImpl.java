@@ -9,7 +9,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
-import cn.szu.app.common.ErrorCode;
 import cn.szu.app.mapper.AppUserMapper;
 import cn.szu.app.model.converter.UserConverter;
 import cn.szu.app.model.dto.UserCreateDTO;
