@@ -11,7 +11,7 @@ public interface AuthService {
      * @param requestDTO 注册请求数据
      * @return 注册成功返回的用户信息
      */
-    UserRegisterResponseDTO register(UserRegisterRequestDTO requesetDTO);
+    UserRegisterResponseDTO register(UserRegisterRequestDTO requestDTO);
 
     /**
      * 用户登录
