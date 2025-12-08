@@ -20,7 +20,8 @@ const routes = [
   {
     path: '/test',
     name: 'Test',
-    component: () => import('../api-utils/test.vue'),
+    // 用途: api-utils 测试页面（开发调试专用），生产可删除 
+    component: () => import('../utils/api-utils/test.vue'),
   },
   //end
 

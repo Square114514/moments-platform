@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'localhost:8080';
+const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
 const defaultTimeout = Number(import.meta.env.VITE_API_TIMEOUT) || 10000;// ms
 
 const axiosInstance = axios.create({
