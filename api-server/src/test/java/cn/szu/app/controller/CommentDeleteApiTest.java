@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 class CommentDeleteApiTest {
 
   @Autowired
@@ -48,6 +48,6 @@ class CommentDeleteApiTest {
           .header("Authorization", MOCK_TOKEN)
       )
       .andExpect(status().isOk())
-      .andExpect(jsonPath("$.code").value(ErrorCode.BAD_REQUEST.getCode()));
+      .andExpect(jsonPath("$.code").value(ErrorCode.PARAM_INVALID.getCode()));
   }
 }

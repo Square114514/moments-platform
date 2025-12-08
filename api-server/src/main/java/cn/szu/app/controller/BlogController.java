@@ -14,11 +14,14 @@ public class BlogController {
   private final BlogService blogService;
   private final CommentService commentService;
 
-  public BlogController(BlogService blogService,CommentService commentService) {
+  public BlogController(BlogService blogService, CommentService commentService) {
     this.blogService = blogService;
     this.commentService = commentService;
   }
 
+  /**
+   * 获取朋友圈看板
+   */
   @GetMapping("/blogs")
   public ApiResponse<BlogBoardPageDTO> getBlogBoard(
     @RequestParam int page,
@@ -28,7 +31,7 @@ public class BlogController {
     // 1. 参数校验：page>=1, 1<=size<=100
     if (page < 1 || size < 1 || size > 100) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "page 必须 >= 1 且 1 <= size <= 100"
       );
     }
@@ -36,7 +39,7 @@ public class BlogController {
     // 2. sort 目前只支持 time
     if (!"time".equals(sort)) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "排序方式暂只支持 time"
       );
     }
@@ -48,72 +51,59 @@ public class BlogController {
     return ApiResponse.ok(data);
   }
 
+  /**
+   * 获取我的动态列表
+   */
   @GetMapping("/my/blogs")
   public ApiResponse<MyBlogPageDTO> getMyBlogs(
-    @RequestHeader(value = "Authorization", required = false) String authorization,
+    @RequestAttribute("currUserId") Long currUserId,
     @RequestParam(required = false, defaultValue = "1") int page,
     @RequestParam(required = false, defaultValue = "10") int size,
     @RequestParam(required = false, defaultValue = "time") String sort) {
 
-    // 1. 校验是否登录（简单判断有无 Authorization 头；将来可以换成真正的鉴权）
-    if (authorization == null || authorization.isBlank()) {
-      return ApiResponse.fail(
-        ErrorCode.UNAUTHORIZED.getCode(),
-        ErrorCode.UNAUTHORIZED.getMsg()
-      );
-    }
-
-    // 2. 参数校验
+    // 1. 参数校验
     if (page < 1 || size < 1 || size > 100) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "page 必须 >= 1 且 1 <= size <= 100"
       );
     }
     if (!"time".equals(sort)) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "排序方式暂只支持 time"
       );
     }
 
-    // 3. TODO：从 token 里解析出 userId，这里先写死 1L
-    Long currentUserId = 1L;
+    // 2. 直接用拦截器塞进来的 currUserId
+    MyBlogPageDTO data = blogService.getMyBlogs(currUserId, page, size, sort);
 
-    // 4. 调用服务层
-    MyBlogPageDTO data = blogService.getMyBlogs(currentUserId, page, size, sort);
-
-    // 5. 返回成功
+    // 3. 返回成功
     return ApiResponse.ok(data);
   }
 
+  /**
+   * 在指定动态下发表评论
+   */
   @PostMapping("/blogs/{blogId}/comments")
   public ApiResponse<CommentDTO> addComment(
-    @RequestHeader(value = "Authorization", required = false) String authorization,
+    @RequestAttribute("currUserId") Long currUserId,
     @PathVariable("blogId") Long blogId,
     @RequestBody CommentCreateRequest request
   ) {
 
-    // 1. 校验登录
-    if (authorization == null || authorization.isBlank()) {
-      return ApiResponse.fail(
-        ErrorCode.UNAUTHORIZED.getCode(),
-        ErrorCode.UNAUTHORIZED.getMsg()
-      );
-    }
-
-    // 2. 校验 blogId
+    // 1. 校验 blogId
     if (blogId == null || blogId <= 0) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "blogId 不合法"
       );
     }
 
-    // 3. 校验内容
+    // 2. 校验内容
     if (request.getContent() == null || request.getContent().trim().isEmpty()) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "评论内容不能为空"
       );
     }
@@ -122,21 +112,22 @@ public class BlogController {
     if (parentId == null) parentId = 0L;
     if (parentId < 0) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "parentId 不合法"
       );
     }
 
-    // 4. TODO：从 token 解析当前用户 ID，这里先写死 1L
-    Long currentUserId = 1L;
+    // 3. 直接用 currUserId
+    CommentDTO dto = commentService.addComment(blogId, currUserId, request.getContent(), parentId);
 
-    // 5. 调用服务层
-    CommentDTO dto = commentService.addComment(blogId, currentUserId, request.getContent(), parentId);
-
-    // 6. 返回成功
+    // 4. 返回成功
     return ApiResponse.ok(dto);
   }
 
+
+  /**
+   * 获取某条动态的评论列表
+   */
   @GetMapping("/blogs/{blogId}/comments")
   public ApiResponse<CommentPageDTO> getCommentsByBlogId(
     @PathVariable("blogId") Long blogId,
@@ -146,7 +137,7 @@ public class BlogController {
     // 1. blogId 校验
     if (blogId == null || blogId <= 0) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "blogId 不合法"
       );
     }
@@ -154,7 +145,7 @@ public class BlogController {
     // 2. 分页参数校验：page>=1, 1<=size<=100
     if (page < 1 || size < 1 || size > 100) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "page 必须 >= 1 且 1 <= size <= 100"
       );
     }
@@ -166,44 +157,36 @@ public class BlogController {
     return ApiResponse.ok(data);
   }
 
+  /**
+   * 删除评论（仅限本人）
+   */
   @DeleteMapping("/comments/{commentId}")
   public ApiResponse<Void> deleteComment(
-    @RequestHeader(value = "Authorization", required = false) String authorization,
+    @RequestAttribute("currUserId") Long currUserId,
     @PathVariable("commentId") Long commentId
   ) {
 
-    // 1. 检查是否登录
-    if (authorization == null || authorization.isBlank()) {
-      return ApiResponse.fail(
-        ErrorCode.UNAUTHORIZED.getCode(),
-        ErrorCode.UNAUTHORIZED.getMsg()
-      );
-    }
-
-    // 2. 检查 commentId 合法性
+    // 1. 检查 commentId 合法性
     if (commentId == null || commentId <= 0) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "commentId 不合法"
       );
     }
 
-    // 3. TODO: 从 token 中解析当前用户 ID，这里先写死 1L 用于课程作业
-    Long currentUserId = 1L;
-
-    // 4. 调用服务层执行删除
-    boolean ok = commentService.deleteComment(commentId, currentUserId);
+    // 2. 使用 currUserId 执行删除
+    boolean ok = commentService.deleteComment(commentId, currUserId);
     if (!ok) {
-      // 评论不存在，或者不是当前用户的评论，不能删除
       return ApiResponse.fail(
-        ErrorCode.FORBIDDEN.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "只能删除自己发表的评论或评论已不存在"
       );
     }
 
-    // 5. 删除成功，按接口说明 data 可以为 null
+    // 3. 删除成功
     return ApiResponse.ok();
   }
+
 
   /**
    * GET /api/blogs/{blogId}
@@ -215,7 +198,7 @@ public class BlogController {
     // 1. 路径参数校验
     if (blogId == null || blogId <= 0) {
       return ApiResponse.fail(
-        ErrorCode.BAD_REQUEST.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "blogId 不合法"
       );
     }
@@ -226,7 +209,7 @@ public class BlogController {
     // 3. 动态不存在 / 已被删除
     if (detail == null) {
       return ApiResponse.fail(
-        ErrorCode.NOT_FOUND.getCode(),
+        ErrorCode.PARAM_INVALID.getCode(),
         "动态不存在或已被删除"
       );
     }

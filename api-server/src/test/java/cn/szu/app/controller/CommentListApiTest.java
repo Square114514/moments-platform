@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 class CommentListApiTest {
 
   @Autowired
@@ -41,7 +41,7 @@ class CommentListApiTest {
           .param("size", "10")
       )
       .andExpect(status().isOk())
-      .andExpect(jsonPath("$.code").value(ErrorCode.BAD_REQUEST.getCode()));
+      .andExpect(jsonPath("$.code").value(ErrorCode.PARAM_INVALID.getCode()));
   }
 
   /** page=0 非法 */
@@ -53,6 +53,6 @@ class CommentListApiTest {
           .param("size", "10")
       )
       .andExpect(status().isOk())
-      .andExpect(jsonPath("$.code").value(ErrorCode.BAD_REQUEST.getCode()));
+      .andExpect(jsonPath("$.code").value(ErrorCode.PARAM_INVALID.getCode()));
   }
 }
