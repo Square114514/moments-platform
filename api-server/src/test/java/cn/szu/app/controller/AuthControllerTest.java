@@ -51,9 +51,9 @@ class AuthControllerTest {
                 .build();
 
         registerRequest = new UserRegisterRequestDTO();
-        registerRequest.setUsername("testuser");
+        registerRequest.setAccount("testuser");
         registerRequest.setPassword("password123");
-        registerRequest.setNickName("测试用户");
+        registerRequest.setNickname("测试用户");
         registerRequest.setPhoneNumber("13800138000");
 
         loginRequest = new UserLoginRequestDTO();
@@ -68,7 +68,7 @@ class AuthControllerTest {
     void testRegisterSuccess() throws Exception {
         UserRegisterResponseDTO response = new UserRegisterResponseDTO();
         response.setUserId(1L);
-        response.setUsername("testuser");
+        response.setAccount("testuser");
 
         when(authService.register(any())).thenReturn(response);
 
@@ -88,7 +88,7 @@ class AuthControllerTest {
         // 构造一个参数不合法的请求，例如用户名为空
         UserRegisterRequestDTO invalidRequest = new UserRegisterRequestDTO();
         invalidRequest.setPassword("password123");
-        invalidRequest.setNickName("测试用户");
+        invalidRequest.setNickname("测试用户");
         invalidRequest.setPhoneNumber("13800138000");
         MvcResult result = mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -111,7 +111,7 @@ class AuthControllerTest {
         resp.setToken("abc-token");
         UserLoginResponseDTO.UserObj obj = new UserLoginResponseDTO.UserObj();
         obj.setUserId(1L);
-        obj.setUsername("testuser");
+        obj.setAccount("testuser");
         resp.setUserObj(obj);
 
         when(authService.login(any())).thenReturn(resp);

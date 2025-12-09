@@ -10,7 +10,7 @@ public class UserEntity {
     @TableId(type = IdType.AUTO)
     private Long userId;
     private String account;
-    private String nickName;
+    private String nickname;
     private String passwordHash;
     private String phoneNumber;
     private String avatar;
@@ -20,7 +20,7 @@ public class UserEntity {
     private LocalDateTime registrationDate;
 
     @TableField(fill = FieldFill.INSERT_UPDATE)
-    private LocalDateTime updatedTime;
+    private LocalDateTime updateTime;
     
     @TableLogic
     private Integer isDeleted;

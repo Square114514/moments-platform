@@ -47,9 +47,9 @@ class AuthServiceImplTest {
     @BeforeEach
     void init() {
         registerRequest = new UserRegisterRequestDTO();
-        registerRequest.setUsername("newuser");
+        registerRequest.setAccount("newuser");
         registerRequest.setPassword("password123");
-        registerRequest.setNickName("新用户");
+        registerRequest.setNickname("新用户");
         registerRequest.setPhoneNumber("13900139000");
 
         loginRequest = new UserLoginRequestDTO();
@@ -116,7 +116,7 @@ class AuthServiceImplTest {
         UserEntity user = new UserEntity();
         user.setUserId(1L);
         user.setAccount("newuser");
-        user.setUserState(0);
+        user.setUserState(1);
         user.setPasswordHash(PasswordUtil.hash("password123"));
 
         when(userMapper.selectOne(ArgumentMatchers.<Wrapper<UserEntity>>any()))
@@ -128,7 +128,7 @@ class AuthServiceImplTest {
 
         assertThat(resp).isNotNull();
         assertThat(resp.getToken()).isEqualTo("token123");
-        assertThat(resp.getUserObj().getUsername()).isEqualTo("newuser");
+        assertThat(resp.getUserObj().getAccount()).isEqualTo("newuser");
 
         verify(tokenManager).storeUserToken("token123", 1L);
     }
@@ -141,7 +141,7 @@ class AuthServiceImplTest {
         user.setUserId(2L);
         user.setPhoneNumber("13900139000");
         user.setAccount("newuser");
-        user.setUserState(0);
+        user.setUserState(1);
         user.setPasswordHash(PasswordUtil.hash("password123"));
 
         when(userMapper.selectOne(ArgumentMatchers.<Wrapper<UserEntity>>any()))
@@ -173,7 +173,7 @@ class AuthServiceImplTest {
     void testLoginDisabled() {
 
         UserEntity user = new UserEntity();
-        user.setUserState(1);
+        user.setUserState(0);
         // 登录逻辑会在检查密码前检查状态，但为了完整性，仍需设置一个有效的密码哈希
         user.setPasswordHash(PasswordUtil.hash("password123"));
 
@@ -190,7 +190,7 @@ class AuthServiceImplTest {
     void testLoginWrongPassword() {
 
         UserEntity user = new UserEntity();
-        user.setUserState(0);
+        user.setUserState(1);
         user.setPasswordHash(PasswordUtil.hash("wrongPassword"));
 
         when(userMapper.selectOne(ArgumentMatchers.<Wrapper<UserEntity>>any()))
