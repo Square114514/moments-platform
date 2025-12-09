@@ -1,4 +1,4 @@
-package cn.szu.app;
+package cn.szu.app.service;
 
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.TokenManager;
@@ -8,7 +8,6 @@ import cn.szu.app.common.utils.TokenGenerator;
 import cn.szu.app.mapper.AdminMapper;
 import cn.szu.app.model.dto.AdminLoginRequestDTO;
 import cn.szu.app.model.entity.AdminEntity;
-import cn.szu.app.service.AdminServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,7 +25,7 @@ import static org.mockito.Mockito.*;
  * AdminServiceImpl 单元测试
  *
  * @author wxj
- * {@code @date} 2025/12/07
+ *         {@code @date} 2025/12/07
  */
 @ExtendWith(MockitoExtension.class)
 class AdminServiceImplTest {
@@ -198,7 +197,8 @@ class AdminServiceImplTest {
     when(tokenManager.checkToken(eq(BEARER_TOKEN))).thenReturn(false);
 
     // 2. 执行并验证异常
-    BusinessException exception = assertThrows(BusinessException.class, () -> adminService.getAdminIdByToken(BEARER_TOKEN));
+    BusinessException exception = assertThrows(BusinessException.class,
+        () -> adminService.getAdminIdByToken(BEARER_TOKEN));
     assertEquals(UNAUTHORIZED.getCode(), exception.getCode());
     assertEquals(UNAUTHORIZED.getCode(), exception.getCode());
     assertEquals(UNAUTHORIZED.getCode(), exception.getCode());
@@ -240,7 +240,8 @@ class AdminServiceImplTest {
     when(tokenManager.checkToken(eq(BEARER_TOKEN))).thenReturn(false);
 
     // 2. 执行并验证异常
-    BusinessException exception = assertThrows(BusinessException.class, () -> adminService.getAccountByToken(BEARER_TOKEN));
+    BusinessException exception = assertThrows(BusinessException.class,
+        () -> adminService.getAccountByToken(BEARER_TOKEN));
     assertEquals(UNAUTHORIZED.getCode(), exception.getCode());
 
     // 3. 验证后续逻辑未执行
@@ -262,7 +263,8 @@ class AdminServiceImplTest {
     when(adminMapper.selectById(eq(ADMIN_ID))).thenReturn(null);
 
     // 2. 执行并验证异常（NPE，实际业务中建议封装为BusinessException）
-    NullPointerException exception = assertThrows(NullPointerException.class, () -> adminService.getAccountByToken(BEARER_TOKEN));
+    NullPointerException exception = assertThrows(NullPointerException.class,
+        () -> adminService.getAccountByToken(BEARER_TOKEN));
     assertNotNull(exception);
 
     // 3. 验证依赖调用

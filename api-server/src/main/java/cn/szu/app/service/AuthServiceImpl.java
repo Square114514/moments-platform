@@ -124,4 +124,18 @@ public UserRegisterResponseDTO register(UserRegisterRequestDTO req) {
         // 5. 使用转换器生成响应DTO（核心修改）
         return AuthConverter.toLoginDto(userEntity, token);
     }
+
+    /**
+     * 用户登出
+     * 
+     * 步骤：
+     * 1. 从TokenManager中移除用户的Token
+     * 2. 等幂操作，即使Token已不存在也不会报错
+     * 
+     * @param token 用户的Token
+     */
+    @Override
+    public void logout(String token) {
+        tokenManager.removeUserToken(token);
+    }
 }

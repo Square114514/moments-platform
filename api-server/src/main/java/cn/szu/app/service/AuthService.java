@@ -19,4 +19,10 @@ public interface AuthService {
      * @return 登录成功返回的信息
      */
     UserLoginResponseDTO login(UserLoginRequestDTO requestDTO);
+
+    /**
+     * 用户登出
+     * @param token 用户的Token
+     */
+    void logout(String token);
 }
