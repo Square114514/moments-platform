@@ -20,7 +20,7 @@ public class UserEntity {
     private LocalDateTime registrationDate;
 
     @TableField(fill = FieldFill.INSERT_UPDATE)
-    private LocalDateTime updatedTime;
+    private LocalDateTime updateTime;
     
     @TableLogic
     private Integer isDeleted;

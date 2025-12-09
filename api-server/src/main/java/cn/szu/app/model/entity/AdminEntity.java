@@ -27,10 +27,10 @@ public class AdminEntity {
   private Integer status;
 
   @TableField(fill = FieldFill.INSERT)
-  private LocalDateTime createdTime;
+  private LocalDateTime createTime;
 
   @TableField(fill = FieldFill.INSERT_UPDATE)
-  private LocalDateTime updatedTime;
+  private LocalDateTime updateTime;
 
   @TableLogic
   private Integer isDeleted;
