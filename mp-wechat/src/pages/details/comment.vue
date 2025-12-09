@@ -25,10 +25,10 @@
 	right: 0;
 	padding-bottom: constant(safe-area-inset-bottom); 
 	padding-bottom: env(safe-area-inset-bottom); 
-	padding-bottom: 10px; /* 作为基础 padding */
+	padding-bottom: 10px; 
 	padding-bottom: calc(10px + constant(safe-area-inset-bottom)); 
 	padding-bottom: calc(10px + env(safe-area-inset-bottom));   
-	background-color: #ffffff; /* 确保评论框有背景色 */
+	background-color: #ffffff; 
 	z-index: 999;
 }
 .comment-input{

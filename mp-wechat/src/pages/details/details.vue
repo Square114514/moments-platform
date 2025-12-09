@@ -1,4 +1,9 @@
 <template>
+  <CommentActionSheet 
+    :visible="showActionSheet" 
+    @close="showActionSheet = false" 
+    @delete="deleteComment" 
+  />
   <view class="detail">
     <scroll-view
       class="scroll-area"
@@ -66,7 +71,8 @@ import { reactive, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
-
+import CommentActionSheet from './commentActionSheet.vue';
+import { get } from '@/utils/request.js';
 let page = ref(1);
 let size = ref(10);
 let detailId = ref(0);
@@ -76,59 +82,56 @@ const isLoading = ref(false);
 const commentList = ref([]);
 const fetchComment = async () => {
   if (!hasMore.value) return [];
-
-  return new Promise((resolve) => {
-    uni.request({
-      url: 'https://m1.apifoxmock.com/m1/7464482-7220060-default/api/blogs/1/comments',
-      method: 'GET',
-      data: {
-        page: page.value,
+    
+  try {
+    const path = `/blogs/${detailId.value}/comments`; 
+        
+    const responseBody = await get(path, {
+		  params: {
+			  page: page.value,
         size: size.value,
       },
-      success: (res) => {
-        if (res.statusCode === 200) {
-          const responseBody = res.data;
-
-          let newItems = [];
-
-          if (responseBody?.data?.commentList && Array.isArray(responseBody.data.commentList)) {
-            newItems = responseBody.data.commentList;
-          } else if (Array.isArray(responseBody)) {
-            newItems = responseBody;
-          } else if (Array.isArray(responseBody.data)) {
-            newItems = responseBody.data;
-          }
-
-          if (newItems.length === 0) {
-            hasMore.value = false;
-            resolve([]);
-            return;
-          }
-
-          const formattedItems = newItems.map(item => ({
-                    	commentId: item.commentId,              
-                    	userId: item.user.userId,
-                    	nickName: item.user.nickname,    
-                    	content: item.content,               
-                    	commentTime: item.commentTime,
-            userAvatar: item.user.avatar,
-          }));
-          commentList.value.push(...formattedItems);
-
-          page.value++;
-
-          resolve(formattedItems);
-        } else {
-          console.error('服务器返回错误:', res.statusCode);
-          resolve([]);
-        }
-      },
-      fail: (err) => {
-        console.error('网络请求失败:', err);
-        resolve([]);
-      },
     });
-  });
+
+    if (responseBody && responseBody.code === 0) {
+      let newItems = [];
+      if (responseBody?.data?.commentList && Array.isArray(responseBody.data.commentList)) {
+        newItems = responseBody.data.commentList;
+      } else if (Array.isArray(responseBody)) {
+        newItems = responseBody;
+      } else if (Array.isArray(responseBody.data)) {
+        newItems = responseBody.data;
+      }
+
+      //无数据判断
+      if (newItems.length === 0) {
+        hasMore.value = false;
+        return [];
+      }
+            
+      // 字段转换和添加新评论
+      const formattedItems = newItems.map(item => ({
+        commentId: item.commentId,
+        userId: item.user.userId,
+        nickName: item.user.nickname, 
+        commentTime: item.commentTime,
+        userAvatar: item.user.avatar,
+      }));
+            
+      commentList.value.push(...formattedItems);
+      page.value++;
+
+      return formattedItems; // 返回新数据
+            
+    } else if (responseBody && responseBody.code === 1001) {
+      console.error('获取评论列表失败: 参数不合法');
+      return [];
+    }
+        
+  } catch (error) {
+    console.error('获取评论列表请求失败:', error.message);
+    return [];
+  }
 };
 
 onLoad((options) => {
@@ -143,10 +146,27 @@ onLoad((options) => {
 });
 function previewImage(index) {
   uni.previewImage({
-    current: index, // 当前显示图片的索引
-    urls: postData.images, // 所有图片的 URL 列表
+    current: index, 
+    urls: postData.images, 
   });
 }
+// // 控制 Action Sheet 的显示/隐藏
+// const showActionSheet = ref(false); 
+// // 存储当前点击的评论数据，用于判断是否是自己的评论
+// const currentComment = ref(null); 
+
+// const handleCommentClick = (commentData) => {
+//     // 假设你有方法判断这条评论是否是当前用户发布的
+//     if (commentData.userId === currentUser.userId) {
+//         currentComment.value = commentData;
+//         showActionSheet.value = true; // 开启遮罩
+//     }
+// };
+
+// const deleteComment = () => {
+//     // 执行删除操作...
+//     showActionSheet.value = false; // 关闭遮罩
+// };
 </script>
 
 <style scoped>
@@ -192,7 +212,7 @@ function previewImage(index) {
 	margin-top: 10px;
 }
 .scroll-area {
-  flex: 1;                  /* 可滚动区域占满剩余空间 */
+  flex: 1;             
   overflow: auto;
   padding: 14px;
   box-sizing: border-box;
@@ -210,6 +230,4 @@ function previewImage(index) {
   display: flex;
   flex-direction: column;
 }
-
 </style>
-

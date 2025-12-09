@@ -45,6 +45,16 @@
     <view class="bottom">
       我也是有底线的~
     </view>
+    <view
+      class="toPost"
+      @click="goToPost"
+    >
+      <uni-icons
+        type="plusempty"
+        size="30"
+        color="#fff"
+      />
+    </view>
   </view>
   <TabBar />
 </template>
@@ -55,7 +65,7 @@ import { onReachBottom } from '@dcloudio/uni-app';
 import TabBar from '../../components/TabBar.vue';
 import postCard from './postCard.vue';
 import { get } from '../../utils/api-utils/request.js';
-// --- 状态定义 ---
+
 let leftColumn = ref([]);
 let rightColumn = ref([]);
 let leftHeight = 0;
@@ -80,76 +90,56 @@ const getRect = (selector) => {
     }).exec();
   });
 };
-const getMe = async () => {
-	return new Promise((resolve) => {
-		uni.request({
-			url: "https://m1.apifoxmock.com/m1/7464482-7220060-default/api/user/me",
-			method: 'GET',
-			success: (res) => {
-				if (res.statusCode === 200){
-					Object.assign(me, res.data.data);
-				}
-			}
-		})
-	})
-}
 
 const fetchData = async () => {
   if (!hasMore.value) return [];
-	
-  return new Promise((resolve) => {
-    uni.request({
-      url: 'https://m1.apifoxmock.com/m1/7464482-7220060-default/api/blogs?size=10',
-      method: 'GET',
-      data: {
+  try {
+    const responseBody = await get('/api/blogs', {
+      params: {
         page: page,
         pageSize: pageSize,
-      },
-      success: (res) => {
-        if (res.statusCode === 200) {
-          let rawList = [];
-          const responseBody = res.data;
-	
-          if (responseBody && responseBody.data && Array.isArray(responseBody.data.blogList)) {
-            rawList = responseBody.data.blogList;
-          } else {
-            if (Array.isArray(responseBody)) rawList = responseBody;
-            else if (responseBody.data && Array.isArray(responseBody.data)) rawList = responseBody.data;
-          }
-          if (rawList.length === 0) {
-            hasMore.value = false;
-            resolve([]);
-            return;
-          }
-	
-          //把后端字段转成 PostCard 组件需要的字段
-          const newItems = rawList.map(item => ({
-            // 必须字段：用于瀑布流逻辑
-            uniqueId: generateUniqueId(),
-								
-            postId: item.blogId,              
-            authorName: item.author.nickname,
-            avatarUrl: item.author.avatar,    
-            text: item.content,               
-            images: item.images || [],        
-            date: item.publishTime,
-            commentCount: item.commentCount,
-            publishTime: item.publishTime,
-          }));
-	
-          page++;
-          resolve(newItems);
-        } else {
-          console.error('服务器返回错误:', res.statusCode);
-          resolve([]);
-        }
-      },
-      fail: (err) => {
-        console.error('网络请求失败:', err);
-        resolve([]);
+        sort: 'time',
       },
     });
-  });
+
+    if (responseBody && responseBody.code === 0) {
+      let rawList = [];
+            
+      if (responseBody.data && Array.isArray(responseBody.data.blogList)) {
+        rawList = responseBody.data.blogList;
+      } else {
+        if (Array.isArray(responseBody)) rawList = responseBody;
+        else if (responseBody.data && Array.isArray(responseBody.data)) rawList = responseBody.data;
+      }
+
+      if (rawList.length === 0) {
+        hasMore.value = false;
+        return [];
+      }
+            
+      const newItems = rawList.map(item => ({
+        uniqueId: generateUniqueId(),
+        postId: item.blogId, 
+        authorName: item.author.nickname,
+        avatarUrl: item.author.avatar,
+        text: item.content,
+        images: item.images || [],
+        date: item.publishTime,
+        commentCount: item.commentCount,
+        publishTime: item.publishTime,
+      }));
+            
+      page++;
+      return newItems;
+            
+    } else if(responseBody.code === 1001){
+      console.error('参数不合法');
+      return [];
+    }
+  } catch (error) {
+    console.error('获取博客列表请求失败，返回空列表:', error.message);
+    return [];
+  }
 };
 // 将数据分配到左右两列
 const appendToWaterfall = async (list) => {
@@ -181,7 +171,6 @@ const loadData = async () => {
 
 onMounted(() => {
   loadData();
-	getMe();
 });
 
 onReachBottom(() => {
@@ -189,6 +178,11 @@ onReachBottom(() => {
     loadData();
   }
 });
+function goToPost(){
+  uni.navigateTo({
+    url:'/pages/post/post',
+  });
+}
 </script>
 
 <style scoped>
@@ -254,5 +248,18 @@ onReachBottom(() => {
 		padding: 10px 0;
 		color: #999;
 		font-size: 12px;
+	}
+	.toPost{
+    position:fixed;
+		width: 60px;
+		height: 60px;
+		background-color: #66ccff;
+    right:24px;
+    bottom: 60px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color:#fff;
 	}
 </style>
