@@ -4,6 +4,7 @@ server:
 spring:
   application:
     name: app
+  # 数据库
   datasource:
     url: jdbc:mysql://localhost:3306/moments_app?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: ${DB_USERNAME:root}
@@ -14,6 +15,19 @@ spring:
       minimum-idle: 2
   jackson:
     time-zone: Asia/Shanghai
+  # 文件上传
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+# 路径变量
+app:
+  upload:
+    root: ./data/uploads
+    public-prefix: /uploads
+    thumb-width: 300
+
 
 mybatis-plus:
   configuration:
