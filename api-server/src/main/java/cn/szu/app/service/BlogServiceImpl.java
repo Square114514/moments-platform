@@ -215,7 +215,7 @@ public class BlogServiceImpl implements BlogService {
   private AuthorDTO toAuthorDTO(UserEntity user) {
     AuthorDTO dto = new AuthorDTO();
     dto.setUserId(user.getUserId());
-    dto.setNickname(user.getNickName());
+    dto.setNickname(user.getNickname());
     // 这里根据你的字段名改，比如 avatar / avatarUrl
     dto.setAvatar(user.getAvatar());
     return dto;
