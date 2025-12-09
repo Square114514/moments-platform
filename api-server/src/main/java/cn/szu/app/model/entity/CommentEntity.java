@@ -48,8 +48,8 @@ public class CommentEntity {
   private LocalDateTime commentTime;
 
   /** 修改时间，自动更新 */
-  @TableField("updated_time")
-  private LocalDateTime updatedTime;
+  @TableField("update_time")
+  private LocalDateTime updateTime;
 
   /** 软删除标记，0-未删除，1-已删除 */
   @TableField("is_deleted")

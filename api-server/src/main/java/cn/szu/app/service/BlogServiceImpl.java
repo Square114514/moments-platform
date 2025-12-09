@@ -59,7 +59,7 @@ public class BlogServiceImpl implements BlogService {
 
     // sort 目前只有 time
     if ("time".equals(sort)) {
-      wrapper.orderByDesc(BlogEntity::getPublishedTime);
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
     }
 
     Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
@@ -103,7 +103,7 @@ public class BlogServiceImpl implements BlogService {
         BlogBoardItemDTO dto = new BlogBoardItemDTO();
         dto.setBlogId(blog.getBlogId());
         dto.setContent(blog.getContent());
-        dto.setPublishTime(formatTime(blog.getPublishedTime()));
+        dto.setPublishTime(formatTime(blog.getPublishTime()));
         dto.setCommentCount(
           commentCountMap.getOrDefault(blog.getBlogId(), 0)
         );
@@ -133,7 +133,7 @@ public class BlogServiceImpl implements BlogService {
       .eq(BlogEntity::getIsDeleted, 0);
 
     if ("time".equals(sort)) {
-      wrapper.orderByDesc(BlogEntity::getPublishedTime);
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
     }
 
     Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
@@ -165,7 +165,7 @@ public class BlogServiceImpl implements BlogService {
         MyBlogItemDTO dto = new MyBlogItemDTO();
         dto.setBlogId(blog.getBlogId());
         dto.setContent(blog.getContent());
-        dto.setPublishTime(formatTime(blog.getPublishedTime()));
+        dto.setPublishTime(formatTime(blog.getPublishTime()));
         dto.setCommentCount(
           commentCountMap.getOrDefault(blog.getBlogId(), 0)
         );
@@ -206,7 +206,7 @@ public class BlogServiceImpl implements BlogService {
     dto.setImages(Collections.emptyList());  // 暂时无图片
     dto.setAuthor(authorDTO);
     dto.setCommentCount((int) commentCount);
-    dto.setPublishTime(formatTime(blog.getPublishedTime()));
+    dto.setPublishTime(formatTime(blog.getPublishTime()));
 
     return dto;
   }

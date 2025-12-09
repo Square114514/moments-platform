@@ -60,7 +60,7 @@ public class BlogConverter {
     dto.setAuthor(author);
     dto.setContent(blog.getContent());
     dto.setCommentCount(commentCount); // Integer
-    dto.setPublishTime(formatTime(blog.getPublishedTime()));
+    dto.setPublishTime(formatTime(blog.getPublishTime()));
     dto.setImages(images != null ? images : Collections.emptyList());
     return dto;
   }
@@ -94,7 +94,7 @@ public class BlogConverter {
     dto.setImages(images != null ? images : Collections.emptyList());
     dto.setContent(blog.getContent());
     dto.setCommentCount(commentCount);
-    dto.setPublishTime(formatTime(blog.getPublishedTime()));
+    dto.setPublishTime(formatTime(blog.getPublishTime()));
     return dto;
   }
 
@@ -129,7 +129,7 @@ public class BlogConverter {
     dto.setImages(images != null ? images : Collections.emptyList());
     dto.setAuthor(author);
     dto.setCommentCount(commentCount);
-    dto.setPublishTime(formatTime(blog.getPublishedTime()));
+    dto.setPublishTime(formatTime(blog.getPublishTime()));
     return dto;
   }
 }
