@@ -39,6 +39,9 @@
 
 <script setup>
 import TabBar from '../../components/TabBar.vue';
+import request from '../../utils/api-utils/request';
+
+request.get();
 
 const navigateToDetails = () => {
   uni.navigateTo({

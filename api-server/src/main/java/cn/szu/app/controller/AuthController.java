@@ -1,6 +1,7 @@
 package cn.szu.app.controller;
 
 import cn.szu.app.common.ApiResponse;
+import cn.szu.app.common.utils.TokenUtils;
 import cn.szu.app.model.dto.UserLoginRequestDTO;
 import cn.szu.app.model.dto.UserLoginResponseDTO;
 import cn.szu.app.model.dto.UserRegisterRequestDTO;
@@ -49,5 +50,21 @@ public class AuthController {
 
         UserLoginResponseDTO result = authService.login(req);
         return ApiResponse.ok(result);
+    }
+
+    /**
+     * 用户登出
+     * 
+     * @param authHeader 用户的请求头中的Authorization字段
+     * @return 统一响应格式，表示登出成功
+     */
+    @PostMapping("/logout")
+    public ApiResponse<Void> logout(@RequestHeader("Authorization") String authHeader) {
+        // 使用TokenUtils解析Bearer Token
+        String token = TokenUtils.resolveBearerToken(authHeader);
+        if(token != null) {
+            authService.logout(token);
+        }
+        return ApiResponse.ok();
     }
 }

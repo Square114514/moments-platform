@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { showToast } from '@dcloudio/uni-ui'; // uniapp 提示
+// import { showToast } from '@dcloudio/uni-ui'; // 移除对 uni-ui 的依赖
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
 const defaultTimeout = Number(import.meta.env.VITE_API_TIMEOUT) || 10000; // ms
@@ -64,9 +64,21 @@ axiosInstance.interceptors.response.use(
     const res = response.data;
     // 统一处理 token 过期
     if (res && res.code === 1002) {
-      showToast({ title: '登录已过期，请重新登录', icon: 'none' });
+      // 使用 uni 自带 API 替代 uni-ui 的 showToast
+      if (typeof uni !== 'undefined' && uni.showToast) {
+        uni.showToast({ title: '登录已过期，请重新登录', icon: 'none' });
+      } else {
+        console.warn('Token expired - showToast unavailable');
+      }
       removeToken(); // 清空 token
-      uni.navigateTo({ url: '/pages/login/login' });
+
+      // 跳转到指定页面
+      try {
+        uni.navigateTo({ url: '/pages/index/index' });
+      } catch (e) {
+        console.warn('navigateTo failed', e);
+      }
+
       return Promise.reject(new Error('Token 已过期'));
     }
 
