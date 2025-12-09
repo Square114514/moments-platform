@@ -39,7 +39,7 @@ public class CommentServiceImpl implements CommentService {
     entity.setStatus(1);              // 1=启用
     entity.setIsDeleted(false);
     entity.setCommentTime(LocalDateTime.now());
-    entity.setUpdatedTime(LocalDateTime.now());
+    entity.setUpdateTime(LocalDateTime.now());
 
     // 处理父评论 / 根评论
     if (parentId == null || parentId == 0L) {
@@ -134,7 +134,7 @@ public class CommentServiceImpl implements CommentService {
 
     entity.setIsDeleted(true);
     entity.setStatus(0);                 // 禁用
-    entity.setUpdatedTime(LocalDateTime.now());
+    entity.setUpdateTime(LocalDateTime.now());
     int rows = commentMapper.updateById(entity);
     return rows > 0;
   }
