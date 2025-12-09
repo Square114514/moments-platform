@@ -1,7 +1,6 @@
 package cn.szu.app.service;
 
 import cn.szu.app.common.utils.PasswordUtil;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,7 +56,7 @@ public class AuthServiceImpl implements AuthService {
 public UserRegisterResponseDTO register(UserRegisterRequestDTO req) {
     // 1. 唯一性校验 - 检查账号是否已存在
     LambdaQueryWrapper<UserEntity> accountQueryWrapper = new LambdaQueryWrapper<>();
-    accountQueryWrapper.eq(UserEntity::getAccount, req.getUsername());
+    accountQueryWrapper.eq(UserEntity::getAccount, req.getAccount());
     if (userMapper.selectCount(accountQueryWrapper) > 0) {
         throw new BusinessException(ErrorCode.ACCOUNT_EXISTS);
     }
@@ -109,7 +108,7 @@ public UserRegisterResponseDTO register(UserRegisterRequestDTO req) {
         }
 
         // 2. 检查账号状态（逻辑不变）
-        if (userEntity.getUserState() != null && userEntity.getUserState() == 1) {
+        if (userEntity.getUserState() != null && userEntity.getUserState() == 0) {
             throw new BusinessException(ErrorCode.ACCOUNT_DISABLED);
         }
 
