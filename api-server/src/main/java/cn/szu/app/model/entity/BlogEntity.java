@@ -33,15 +33,15 @@ public class BlogEntity {
 
   /** 创建时间，默认 CURRENT_TIMESTAMP */
   @TableField("created_time")
-  private LocalDateTime createdTime;
+  private LocalDateTime creatTime;
 
   /** 发布时间，默认 CURRENT_TIMESTAMP */
   @TableField("published_time")
-  private LocalDateTime publishedTime;
+  private LocalDateTime publishTime;
 
   /** 更新时间，自动更新 */
   @TableField("updated_time")
-  private LocalDateTime updatedTime;
+  private LocalDateTime updateTime;
 
   /** 软删除标记，0-未删除，1-已删除 */
   @TableField("is_deleted")

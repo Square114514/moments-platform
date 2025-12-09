@@ -1,8 +1,7 @@
 package cn.szu.app.service;
 
-import cn.szu.app.model.dto.BlogBoardPageDTO;
-import cn.szu.app.model.dto.BlogDetailDTO;
-import cn.szu.app.model.dto.MyBlogPageDTO;
+import cn.szu.app.model.dto.*;
+import jakarta.servlet.http.HttpServletRequest;
 
 public interface BlogService {
 
@@ -14,4 +13,8 @@ public interface BlogService {
 
   /*根据 blogId 获取动态详情*/
   BlogDetailDTO getBlogDetail(Long blogId);
+
+  /*发布动态*/
+  BlogPostRespDTO postBlog(HttpServletRequest request, BlogPostRequestDTO dto);
+
 }

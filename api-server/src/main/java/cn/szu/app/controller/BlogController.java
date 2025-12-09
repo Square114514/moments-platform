@@ -5,6 +5,7 @@ import cn.szu.app.common.ErrorCode;
 import cn.szu.app.model.dto.*;
 import cn.szu.app.service.BlogService;
 import cn.szu.app.service.CommentService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -216,6 +217,14 @@ public class BlogController {
 
     // 4. 正常返回
     return ApiResponse.ok(detail);
+  }
+
+  /**
+   * 发布动态
+   */
+  @PostMapping("/blogs")
+  public ApiResponse<BlogPostRespDTO> createBlogPost(HttpServletRequest request, @RequestBody BlogPostRequestDTO dto) {
+    return ApiResponse.ok(blogService.postBlog(request, dto));
   }
 
 }

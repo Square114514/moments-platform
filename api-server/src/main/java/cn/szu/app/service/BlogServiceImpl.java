@@ -1,17 +1,23 @@
 package cn.szu.app.service;
 
-import cn.szu.app.mapper.BlogMapper;
-import cn.szu.app.mapper.CommentMapper;
-import cn.szu.app.mapper.UserMapper;
+import cn.szu.app.mapper.*;
 import cn.szu.app.model.dto.*;
-import cn.szu.app.model.entity.BlogEntity;
-import cn.szu.app.model.entity.CommentEntity;
-import cn.szu.app.model.entity.UserEntity;
+import cn.szu.app.model.entity.*;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -20,16 +26,26 @@ import java.util.stream.Collectors;
 @Service
 public class BlogServiceImpl implements BlogService {
 
+  // JDK 17：HttpClient 静态常量（线程安全，复用连接池）
+  private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+          .connectTimeout(Duration.ofSeconds(5))
+          .followRedirects(HttpClient.Redirect.NORMAL)
+          .build();
+
   private final BlogMapper blogMapper;
   private final CommentMapper commentMapper;
   private final UserMapper userMapper;
+  private final MediaMapper mediaMapper;
+  private final BlogMediaMapper blogMediaMapper;
 
   public BlogServiceImpl(BlogMapper blogMapper,
                          CommentMapper commentMapper,
-                         UserMapper userMapper) {
+                         UserMapper userMapper, MediaMapper mediaMapper, BlogMediaMapper blogMediaMapper) {
     this.blogMapper = blogMapper;
     this.commentMapper = commentMapper;
     this.userMapper = userMapper;
+    this.mediaMapper = mediaMapper;
+    this.blogMediaMapper = blogMediaMapper;
   }
 
   // ===== 工具方法：时间格式化 =====
@@ -59,7 +75,7 @@ public class BlogServiceImpl implements BlogService {
 
     // sort 目前只有 time
     if ("time".equals(sort)) {
-      wrapper.orderByDesc(BlogEntity::getPublishedTime);
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
     }
 
     Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
@@ -103,7 +119,7 @@ public class BlogServiceImpl implements BlogService {
         BlogBoardItemDTO dto = new BlogBoardItemDTO();
         dto.setBlogId(blog.getBlogId());
         dto.setContent(blog.getContent());
-        dto.setPublishTime(formatTime(blog.getPublishedTime()));
+        dto.setPublishTime(formatTime(blog.getPublishTime()));
         dto.setCommentCount(
           commentCountMap.getOrDefault(blog.getBlogId(), 0)
         );
@@ -133,7 +149,7 @@ public class BlogServiceImpl implements BlogService {
       .eq(BlogEntity::getIsDeleted, 0);
 
     if ("time".equals(sort)) {
-      wrapper.orderByDesc(BlogEntity::getPublishedTime);
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
     }
 
     Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
@@ -165,7 +181,7 @@ public class BlogServiceImpl implements BlogService {
         MyBlogItemDTO dto = new MyBlogItemDTO();
         dto.setBlogId(blog.getBlogId());
         dto.setContent(blog.getContent());
-        dto.setPublishTime(formatTime(blog.getPublishedTime()));
+        dto.setPublishTime(formatTime(blog.getPublishTime()));
         dto.setCommentCount(
           commentCountMap.getOrDefault(blog.getBlogId(), 0)
         );
@@ -206,18 +222,183 @@ public class BlogServiceImpl implements BlogService {
     dto.setImages(Collections.emptyList());  // 暂时无图片
     dto.setAuthor(authorDTO);
     dto.setCommentCount((int) commentCount);
-    dto.setPublishTime(formatTime(blog.getPublishedTime()));
+    dto.setPublishTime(formatTime(blog.getPublishTime()));
 
     return dto;
+  }
+
+  @Override
+  public BlogPostRespDTO postBlog(HttpServletRequest request, BlogPostRequestDTO dto) {
+
+    BlogEntity blog = new BlogEntity();
+    blog.setUserId((Long) request.getAttribute("currUserId"));
+    blog.setContent(dto.getContent());
+
+    blogMapper.insert(blog);
+
+    if (dto.getImages() != null && dto.getImages().length > 0) {
+      int sortOrder = 1; // 图片排序序号
+      for (String imageUrlStr : dto.getImages()) {
+        // 跳过空URL，避免无效解析
+        if (imageUrlStr == null || imageUrlStr.trim().isEmpty()) {
+          continue;
+        }
+
+        // 构建媒体实体并解析图片信息
+        MediaEntity media = new MediaEntity();
+        media.setUploaderId(blog.getUserId());
+        media.setMediaType(1); // 1=图片
+        media.setMediaUrl(imageUrlStr);
+
+        try {
+          // 核心：纯JDK解析图片大小、宽高、格式
+          ImageMetaInfo imageMetaInfo = parseImageMeta(imageUrlStr);
+          media.setFileSize(imageMetaInfo.fileSize()); // 图片大小（字节）
+          media.setWidth(imageMetaInfo.width());       // 宽度
+          media.setHeight(imageMetaInfo.height());     // 高度
+          media.setFileFormat(imageMetaInfo.format()); // 图片格式（jpg/png等）
+
+          // 插入媒体表并回填ID
+          mediaMapper.insert(media);
+
+          // 3. 构建博客-媒体关联表数据
+          BlogMediaEntity blogMedia = new BlogMediaEntity();
+          blogMedia.setBlogId(blog.getBlogId());
+          blogMedia.setMediaId(media.getMediaId());
+          blogMedia.setSortOrder(sortOrder);
+          blogMediaMapper.insert(blogMedia);
+
+          sortOrder++; // 序号自增
+        } catch (Exception e) {
+          // 可根据业务选择：抛出异常/跳过该图片/记录日志
+          throw new RuntimeException("解析图片[" + imageUrlStr + "]失败：" + e.getMessage(), e);
+        }
+      }
+    }
+
+    BlogPostRespDTO resp = new BlogPostRespDTO();
+    resp.setBlogId(blog.getBlogId());
+    resp.setStatus(blog.getStatus());
+    resp.setPublishTime(formatTime(blog.getPublishTime()));
+
+    return resp;
   }
 
   // ===== 把 UserEntity 转成 AuthorDTO 的小工具 =====
   private AuthorDTO toAuthorDTO(UserEntity user) {
     AuthorDTO dto = new AuthorDTO();
     dto.setUserId(user.getUserId());
-    dto.setNickname(user.getNickName());
+    dto.setNickname(user.getNickname());
     // 这里根据你的字段名改，比如 avatar / avatarUrl
     dto.setAvatar(user.getAvatar());
     return dto;
   }
+
+  /**
+   * JDK 17：解析图片元信息（使用HttpClient替代HttpURLConnection）
+   * @param imageUrl 图片URL
+   * @return 密封的图片元信息
+   * @throws IOException          IO异常
+   * @throws InterruptedException 线程中断异常
+   */
+  protected ImageMetaInfo parseImageMeta(String imageUrl) throws IOException, InterruptedException {
+    // 构建HTTP请求（JDK 17：简洁的HttpRequest构建）
+    HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(imageUrl))
+            .timeout(Duration.ofSeconds(5)) // 读取超时5秒
+            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+            .GET()
+            .build();
+
+    // 发送请求并获取字节流（JDK 17：HttpResponse.BodyHandlers.ofByteArray()）
+    HttpResponse<byte[]> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofByteArray());
+
+    // 校验响应状态（JDK 17：增强switch表达式）
+    if (response.statusCode() != 200) {
+      throw new IOException();
+    }
+
+    byte[] imageBytes = response.body();
+    if (imageBytes == null || imageBytes.length == 0) {
+      throw new IOException();
+    }
+
+    // 解析宽高（JDK 17：try-with-resources 自动关闭ByteArrayInputStream）
+    try (ByteArrayInputStream bais = new ByteArrayInputStream(imageBytes)) {
+      BufferedImage bufferedImage = ImageIO.read(bais);
+      if (bufferedImage == null) {
+        throw new IOException();
+      }
+
+      // 解析图片格式（JDK 17：简化switch表达式）
+      String format = resolveImageFormat(imageUrl, imageBytes);
+
+      // 返回密封类实例（JDK 17：record 简化数据载体）
+      return new ImageMetaInfo(imageBytes.length, bufferedImage.getWidth(), bufferedImage.getHeight(), format);
+    }
+  }
+
+  /**
+   * JDK 17：解析图片格式（URL后缀 + 魔数兜底）
+   */
+  private String resolveImageFormat(String imageUrl, byte[] imageBytes) {
+    // 1. 从URL后缀解析
+    String lowerUrl = imageUrl.toLowerCase();
+    int lastDot = lowerUrl.lastIndexOf('.');
+    if (lastDot > 0 && lastDot < lowerUrl.length() - 1) {
+      String suffix = lowerUrl.substring(lastDot + 1);
+      return switch (suffix) {
+        case "jpg", "jpeg", "png", "gif", "bmp", "webp" -> suffix;
+        default -> resolveFormatByMagicNumber(imageBytes);
+      };
+    }
+
+    // 2. 魔数兜底
+    return resolveFormatByMagicNumber(imageBytes);
+  }
+
+  /**
+   * JDK 17：通过魔数（Magic Number）解析图片格式
+   */
+  private String resolveFormatByMagicNumber(byte[] imageBytes) {
+    if (imageBytes.length < 4) {
+      return "unknown";
+    }
+
+    // JDK 17：简化字节转16进制（无第三方工具）
+    String hexHeader = bytesToHex(imageBytes, 4);
+    return switch (hexHeader) {
+      case "89504E47" -> "png";
+      case "FFD8FFE0", "FFD8FFE1", "FFD8FFE2" -> "jpg";
+      case "47494638" -> "gif";
+      case "424D" -> "bmp"; // BMP前2字节
+      case "52494646" -> "webp"; // WEBP前4字节
+      default -> "unknown";
+    };
+  }
+
+  /**
+   * JDK 17：字节数组转16进制字符串（精简实现）
+   */
+  private String bytesToHex(byte[] bytes, int length) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < Math.min(length, bytes.length); i++) {
+      sb.append(String.format("%02X", bytes[i]));
+    }
+    return sb.toString();
+  }
+
+  /**
+   * JDK 17：密封类（Sealed Class）+ Record 简化数据载体
+   * 限制只能被当前包内类继承，增强类型安全
+   */
+  sealed interface ImageMeta permits ImageMetaInfo {
+    String format();
+  }
+
+  /**
+   * JDK 17：Record 自动生成getter、equals、hashCode等，简化数据封装
+   */
+  protected record ImageMetaInfo(int fileSize, int width, int height, String format) implements ImageMeta {}
 }
+
