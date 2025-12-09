@@ -3,6 +3,7 @@ package cn.szu.app.service;
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.exception.BusinessException;
+import cn.szu.app.common.utils.PasswordUtil;
 import cn.szu.app.common.utils.TokenGenerator;
 import cn.szu.app.mapper.AdminMapper;
 import cn.szu.app.model.dto.AdminLoginRequestDTO;
@@ -19,12 +20,10 @@ public class AdminServiceImpl implements AdminService {
     private final AdminMapper adminMapper;
     private final TokenManager tokenManager;
     private final TokenGenerator tokenGenerator;
-    private final PasswordEncoder passwordEncoder;
-    public AdminServiceImpl(AdminMapper adminMapper, TokenManager tokenManager, TokenGenerator tokenGenerator, PasswordEncoder passwordEncoder) {
+    public AdminServiceImpl(AdminMapper adminMapper, TokenManager tokenManager, TokenGenerator tokenGenerator) {
         this.adminMapper = adminMapper;
         this.tokenManager = tokenManager;
         this.tokenGenerator = tokenGenerator;
-        this.passwordEncoder = passwordEncoder;
     }
 
   /**
@@ -53,7 +52,7 @@ public class AdminServiceImpl implements AdminService {
         throw new BusinessException(ACCOUNT_DISABLED);
     }
 
-    if (!passwordEncoder.matches(dto.getPassword(), admin.getPasswordHash())) {
+    if (!PasswordUtil.matches(dto.getPassword(), admin.getPasswordHash())) {
         throw new BusinessException(ACCOUNT_PASSWORD_ERROR);
     }
 

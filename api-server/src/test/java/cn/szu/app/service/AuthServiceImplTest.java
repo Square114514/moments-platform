@@ -3,6 +3,7 @@ package cn.szu.app.service;
 import cn.szu.app.common.ErrorCode;
 import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.exception.BusinessException;
+import cn.szu.app.common.utils.PasswordUtil;
 import cn.szu.app.common.utils.TokenGenerator;
 import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.dto.UserLoginRequestDTO;
@@ -16,12 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-// 导入 @Spy
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-// 导入 PasswordEncoder
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,7 +26,7 @@ import static org.mockito.Mockito.*;
 import org.mockito.stubbing.Answer;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("AuthServiceImpl 单元测试（无警告版本）")
+@DisplayName("AuthServiceImpl 单元测试（无警告版本？)")
 class AuthServiceImplTest {
 
     @Mock
@@ -42,24 +38,14 @@ class AuthServiceImplTest {
     @Mock
     private TokenManager tokenManager;
 
-    // 🌟 关键修改 1: 声明一个 @Spy 字段来满足 AuthServiceImpl 构造函数对 PasswordEncoder 的依赖
-    @Spy
-    private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-
     @InjectMocks
     private AuthServiceImpl authService;
-
-    // ⚠️ 移除：不需要这个局部变量了，使用 @Spy 注入的 passwordEncoder
-    // private BCryptPasswordEncoder encoder; 
 
     private UserRegisterRequestDTO registerRequest;
     private UserLoginRequestDTO loginRequest;
 
     @BeforeEach
     void init() {
-        // ⚠️ 移除：不需要手动初始化 encoder
-        // encoder = new BCryptPasswordEncoder();
-
         registerRequest = new UserRegisterRequestDTO();
         registerRequest.setUsername("newuser");
         registerRequest.setPassword("password123");
@@ -85,10 +71,8 @@ class AuthServiceImplTest {
         doAnswer((Answer<Integer>) invocation -> {
             UserEntity entity = invocation.getArgument(0);
             entity.setUserId(1L); // 模拟插入数据库后返回主键
-            // 💡 注册逻辑中，AuthServiceImpl 会调用 passwordEncoder.encode()
-            // 因为 passwordEncoder 是 @Spy，这里会自动执行真实的加密，不需要 Mock.
-            // 验证密码已被加密 (可选，但推荐)
-            assertThat(entity.getPasswordHash()).isNotBlank().startsWith("$2a$"); 
+            // 验证密码已被加密并可匹配原始值
+            assertThat(PasswordUtil.matches(registerRequest.getPassword(), entity.getPasswordHash())).isTrue();
             return 1;
         }).when(userMapper).insert(any(UserEntity.class));
 
@@ -133,8 +117,7 @@ class AuthServiceImplTest {
         user.setUserId(1L);
         user.setAccount("newuser");
         user.setUserState(0);
-        // 🌟 关键修改 2: 使用 @Spy 注入的 passwordEncoder 进行加密
-        user.setPasswordHash(passwordEncoder.encode("password123"));
+        user.setPasswordHash(PasswordUtil.hash("password123"));
 
         when(userMapper.selectOne(ArgumentMatchers.<Wrapper<UserEntity>>any()))
                 .thenReturn(user);
@@ -159,8 +142,7 @@ class AuthServiceImplTest {
         user.setPhoneNumber("13900139000");
         user.setAccount("newuser");
         user.setUserState(0);
-        // 🌟 关键修改 3: 使用 @Spy 注入的 passwordEncoder 进行加密
-        user.setPasswordHash(passwordEncoder.encode("password123"));
+        user.setPasswordHash(PasswordUtil.hash("password123"));
 
         when(userMapper.selectOne(ArgumentMatchers.<Wrapper<UserEntity>>any()))
                 .thenReturn(user);
@@ -192,8 +174,8 @@ class AuthServiceImplTest {
 
         UserEntity user = new UserEntity();
         user.setUserState(1);
-        // 登录逻辑会在检查密码前检查状态，但为了完整性，仍需设置一个有效的密码哈希（使用 @Spy）
-        user.setPasswordHash(passwordEncoder.encode("password123")); 
+        // 登录逻辑会在检查密码前检查状态，但为了完整性，仍需设置一个有效的密码哈希
+        user.setPasswordHash(PasswordUtil.hash("password123"));
 
         when(userMapper.selectOne(ArgumentMatchers.<Wrapper<UserEntity>>any()))
                 .thenReturn(user);
@@ -209,8 +191,7 @@ class AuthServiceImplTest {
 
         UserEntity user = new UserEntity();
         user.setUserState(0);
-        // 🌟 关键修改 4: 使用 @Spy 注入的 passwordEncoder 进行加密
-        user.setPasswordHash(passwordEncoder.encode("wrongPassword"));
+        user.setPasswordHash(PasswordUtil.hash("wrongPassword"));
 
         when(userMapper.selectOne(ArgumentMatchers.<Wrapper<UserEntity>>any()))
                 .thenReturn(user);

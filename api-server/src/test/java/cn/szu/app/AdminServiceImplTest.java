@@ -3,6 +3,7 @@ package cn.szu.app;
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.exception.BusinessException;
+import cn.szu.app.common.utils.PasswordUtil;
 import cn.szu.app.common.utils.TokenGenerator;
 import cn.szu.app.mapper.AdminMapper;
 import cn.szu.app.model.dto.AdminLoginRequestDTO;
@@ -15,13 +16,11 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static cn.szu.app.common.ErrorCode.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-
 
 /**
  * AdminServiceImpl 单元测试
@@ -42,8 +41,6 @@ class AdminServiceImplTest {
   private TokenManager tokenManager;
   @Mock
   private TokenGenerator tokenGenerator;
-  @Mock
-  private PasswordEncoder passwordEncoder;
 
   // 测试常量
   private static final String TEST_TOKEN = "test_token_123";
@@ -51,12 +48,12 @@ class AdminServiceImplTest {
   private static final Long ADMIN_ID = 1001L;
   private static final String ADMIN_ACCOUNT = "admin_test";
   private static final String ADMIN_PASSWORD = "123456";
-  private static final String ADMIN_PASSWORD_HASH = "$2a$10$2Kmqb5ZXLL7CjEP9qdUhTuzODniEAkIAUZYjVSftmtT97aHCROlBu";
 
   // 测试数据
   private AdminLoginRequestDTO loginDTO;
   private AdminEntity validAdmin; // 有效管理员
   private AdminEntity disabledAdmin; // 禁用管理员
+  private String adminPasswordHash;
 
   /**
    * 测试前初始化数据
@@ -68,18 +65,20 @@ class AdminServiceImplTest {
     loginDTO.setLoginIdentifier(ADMIN_ACCOUNT);
     loginDTO.setPassword(ADMIN_PASSWORD);
 
+    adminPasswordHash = PasswordUtil.hash(ADMIN_PASSWORD);
+
     // 初始化有效管理员实体
     validAdmin = new AdminEntity();
     validAdmin.setAdminId(ADMIN_ID);
     validAdmin.setAccount(ADMIN_ACCOUNT);
-    validAdmin.setPasswordHash(ADMIN_PASSWORD_HASH);
+    validAdmin.setPasswordHash(adminPasswordHash);
     validAdmin.setStatus(1); // 启用状态
 
     // 初始化禁用管理员实体
     disabledAdmin = new AdminEntity();
     disabledAdmin.setAdminId(ADMIN_ID);
     disabledAdmin.setAccount(ADMIN_ACCOUNT);
-    disabledAdmin.setPasswordHash(ADMIN_PASSWORD_HASH);
+    disabledAdmin.setPasswordHash(adminPasswordHash);
     disabledAdmin.setStatus(0); // 禁用状态
   }
 
@@ -92,7 +91,6 @@ class AdminServiceImplTest {
   void login_Success() {
     // 1. Mock依赖行为
     when(adminMapper.selectOne(ArgumentMatchers.any())).thenReturn(validAdmin);
-    when(passwordEncoder.matches(eq(ADMIN_PASSWORD), eq(ADMIN_PASSWORD_HASH))).thenReturn(true);
     when(tokenGenerator.generateToken()).thenReturn(TEST_TOKEN);
     doNothing().when(tokenManager).storeAdminToken(eq(BEARER_TOKEN), eq(ADMIN_ID));
 
@@ -103,7 +101,6 @@ class AdminServiceImplTest {
     assertNotNull(resultToken);
     assertEquals(BEARER_TOKEN, resultToken);
     // 验证依赖方法调用次数和参数
-    verify(passwordEncoder, times(1)).matches(ADMIN_PASSWORD, ADMIN_PASSWORD_HASH);
     verify(adminMapper, times(1)).selectOne(ArgumentMatchers.any());
     verify(tokenGenerator, times(1)).generateToken();
     verify(tokenManager, times(1)).storeAdminToken(eq(BEARER_TOKEN), eq(ADMIN_ID));
@@ -211,7 +208,7 @@ class AdminServiceImplTest {
   }
 
   /**
-   * 测试通过Token获取管理员账号 - 正常场景
+   * 测试通过Token获取管理员账号- 正常场景
    * - Token有效，返回正确的account
    */
   @Test
@@ -234,7 +231,7 @@ class AdminServiceImplTest {
   }
 
   /**
-   * 测试通过Token获取管理员账号 - Token无效
+   * 测试通过Token获取管理员账号- Token无效
    * - 抛出 BusinessException，错误码 UNAUTHORIZED
    */
   @Test
@@ -252,7 +249,7 @@ class AdminServiceImplTest {
   }
 
   /**
-   * 测试通过Token获取管理员账号 - 管理员ID不存在（扩展场景）
+   * 测试通过Token获取管理员账号- 管理员ID不存在（扩展场景）
    * - Token有效，但数据库中无对应管理员，抛出NPE
    */
   @Test

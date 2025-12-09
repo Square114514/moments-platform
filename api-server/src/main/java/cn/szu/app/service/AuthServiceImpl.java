@@ -1,5 +1,6 @@
 package cn.szu.app.service;
 
+import cn.szu.app.common.utils.PasswordUtil;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,13 +32,11 @@ public class AuthServiceImpl implements AuthService {
     private final UserMapper userMapper;
     private final TokenGenerator tokenGenerator;
     private final TokenManager tokenManager;
-    private final PasswordEncoder passwordEncoder;
 
-    public AuthServiceImpl(UserMapper userMapper, TokenGenerator tokenGenerator, TokenManager tokenManager, PasswordEncoder passwordEncoder) {
+    public AuthServiceImpl(UserMapper userMapper, TokenGenerator tokenGenerator, TokenManager tokenManager) {
         this.userMapper = userMapper;
         this.tokenGenerator = tokenGenerator;
         this.tokenManager = tokenManager;
-        this.passwordEncoder = passwordEncoder;
     }
 
     /**
@@ -74,7 +73,7 @@ public UserRegisterResponseDTO register(UserRegisterRequestDTO req) {
     UserEntity userEntity = AuthConverter.toEntity(req);
 
     // 4. 使用bcrypt加密密码（保持不变，因为密码需要单独加密）
-    String encodedPassword = passwordEncoder.encode(req.getPassword());
+    String encodedPassword = PasswordUtil.hash(req.getPassword());
     userEntity.setPasswordHash(encodedPassword);
 
     // 5. 保存用户到数据库（保持不变）
@@ -115,7 +114,7 @@ public UserRegisterResponseDTO register(UserRegisterRequestDTO req) {
         }
 
         // 3. 验证密码（逻辑不变）
-        if (!passwordEncoder.matches(req.getPassword(), userEntity.getPasswordHash())) {
+        if (!PasswordUtil.matches(req.getPassword(), userEntity.getPasswordHash())) {
             throw new BusinessException(ErrorCode.ACCOUNT_PASSWORD_ERROR);
         }
 
