@@ -9,7 +9,6 @@ import cn.szu.app.mapper.AdminMapper;
 import cn.szu.app.model.dto.AdminLoginRequestDTO;
 import cn.szu.app.model.entity.AdminEntity;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import static cn.szu.app.common.ErrorCode.*;

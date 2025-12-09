@@ -13,12 +13,13 @@ public class MyMetaObjectHandler implements MetaObjectHandler {
     @Override
     public void insertFill(MetaObject metaObject) {
         LocalDateTime now = LocalDateTime.now();
-        strictInsertFill(metaObject, "createTime", LocalDateTime.class, now);
-        strictInsertFill(metaObject, "updateTime", LocalDateTime.class, now);
+        strictInsertFill(metaObject, "registrationDate", LocalDateTime.class, now);
+        strictInsertFill(metaObject, "createdTime", LocalDateTime.class, now);
+        strictInsertFill(metaObject, "updatedTime", LocalDateTime.class, now);
     }
 
     @Override
     public void updateFill(MetaObject metaObject) {
-        strictUpdateFill(metaObject, "updateTime", LocalDateTime.class, LocalDateTime.now());
+        strictUpdateFill(metaObject, "updatedTime", LocalDateTime.class, LocalDateTime.now());
     }
 }

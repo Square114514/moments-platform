@@ -25,7 +25,7 @@ DROP TABLE IF EXISTS `moments_app`.`user` ;
 CREATE TABLE IF NOT EXISTS `moments_app`.`user` (
   `user_id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '用户id',
   `account` VARCHAR(32) NOT NULL COMMENT '账号',
-  `nick_name` VARCHAR(16) NOT NULL COMMENT '昵称',
+  `nickname` VARCHAR(16) NOT NULL COMMENT '昵称',
   `password_hash` VARCHAR(100) NOT NULL COMMENT '密码哈希值',
   `phone_number` VARCHAR(20) NOT NULL COMMENT '电话号码',
   `avatar` VARCHAR(512) NULL COMMENT '头像',

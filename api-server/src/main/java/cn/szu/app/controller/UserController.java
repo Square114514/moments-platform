@@ -18,7 +18,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 @RequestMapping("/admin/users")
 public class UserController {
 
-  // TODO: 注入 UserService，并在方法内调用服务层
+  // 注入 UserService，并在方法内调用服务层
   private final UserService userService;
   public UserController(UserService userService) { this.userService = userService; }
 
@@ -37,11 +37,11 @@ public class UserController {
 
   @GetMapping("/{id}")
   public ApiResponse<UserRespDTO> getUserById(@Valid @PathVariable Long id) {
-    // TODO: 调用 userService.getById(id) -> 返回 UserRespDTO
+    // 调用 userService.getById(id) -> 返回 UserRespDTO
 
     UserRespDTO resultUser = userService.getById(id);
 
-    // TODO: 返回统一响应：return ApiResponse.ok(dto);
+    // 返回统一响应：return ApiResponse.ok(dto);
 
     if (resultUser == null) {
         return ApiResponse.fail(1001, "用户不存在");
@@ -51,18 +51,17 @@ public class UserController {
 
   @PostMapping
   public ApiResponse<Long> create(@Valid @RequestBody UserCreateDTO dto) {
-    // TODO: 调用 userService.create(dto) -> 返回主键 ID
+    // 调用 userService.create(dto) -> 返回主键 ID
 
     Long resultId = userService.create(dto);
 
-    // TODO: 返回统一响应：return ApiResponse.ok(id);
-
+    // 返回统一响应：return ApiResponse.ok(id);
     return ApiResponse.ok(resultId);
   }
 
   @PutMapping("/{id}")
   public ApiResponse<UserRespDTO> update(@Valid @PathVariable Long id, @Valid @RequestBody UserUpdateDTO dto) {
-    // TODO: 补全更新用户数据方法
+    // 补全更新用户数据方法
 
     if (id.equals(dto.getId())){
       userService.update(dto);
@@ -74,7 +73,7 @@ public class UserController {
 
   @DeleteMapping("/{id}")
   public ApiResponse<UserRespDTO> delete(@Valid @PathVariable Long id) {
-    // TODO: 补全删除用户数据方法
+    // 补全删除用户数据方法
 
     userService.deleteLogical(id);
     return ApiResponse.ok();

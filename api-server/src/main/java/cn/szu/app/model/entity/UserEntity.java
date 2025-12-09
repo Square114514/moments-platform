@@ -10,7 +10,7 @@ public class UserEntity {
     @TableId(type = IdType.AUTO)
     private Long userId;
     private String account;
-    private String nickName;
+    private String nickname;
     private String passwordHash;
     private String phoneNumber;
     private String avatar;

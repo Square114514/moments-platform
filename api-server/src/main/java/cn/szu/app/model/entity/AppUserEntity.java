@@ -7,7 +7,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 @Data
-// TODO: 当前表名为示例占位，建表后与实际表名对齐
+// 当前表名为示例占位，建表后与实际表名对齐
 @TableName("example")
 public class AppUserEntity {
   @TableId(type = IdType.AUTO)
@@ -22,11 +22,11 @@ public class AppUserEntity {
   @TableField(fill = FieldFill.INSERT_UPDATE)
   private LocalDateTime updatedAt;
 
-  // TODO: 如启用逻辑删除，可在本字段上添加 @TableLogic 注解
+  // 如启用逻辑删除，可在本字段上添加 @TableLogic 注解
   // 约定：0=未删除，1=已删除；并在建表时设置默认值
   private Integer deleted;
 
   @Version
-  // TODO: 已添加乐观锁版本号字段，配合 MyBatis-Plus OptimisticLockerInnerInterceptor 使用
+  // 已添加乐观锁版本号字段，配合 MyBatis-Plus OptimisticLockerInnerInterceptor 使用
   private Long version;
 }
