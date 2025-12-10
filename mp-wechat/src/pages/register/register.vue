@@ -7,7 +7,7 @@
           class="input-field"
           placeholder="账号"
           placeholder-style="color: #999"
-        />
+        >
       </view>
       <view class="form-item">
         <input
@@ -15,7 +15,7 @@
           class="input-field"
           placeholder="昵称"
           placeholder-style="color: #999"
-        />
+        >
       </view>
       <view class="form-item">
         <input
@@ -24,7 +24,7 @@
           type="password"
           placeholder="密码"
           placeholder-style="color: #999"
-        />
+        >
       </view>
       <view class="form-item">
         <input
@@ -33,7 +33,7 @@
           type="password"
           placeholder="确认密码"
           placeholder-style="color: #999"
-        />
+        >
       </view>
       <view class="form-item">
         <input
@@ -42,10 +42,18 @@
           type="number"
           placeholder="手机号"
           placeholder-style="color: #999"
-        />
+        >
       </view>
-      <button class="register-btn" @click="handleRegister">注册</button>
-      <view class="login-link" @click="navigateToLogin">
+      <button
+        class="register-btn"
+        @click="handleRegister"
+      >
+        注册
+      </button>
+      <view
+        class="login-link"
+        @click="navigateToLogin"
+      >
         <text>已有账号?点我登录</text>
       </view>
     </view>

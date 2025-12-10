@@ -1,5 +1,5 @@
-import { defineStore } from "pinia";
-export const useUserStore = defineStore("user", {
+import { defineStore } from 'pinia';
+export const useUserStore = defineStore('user', {
   state: () => ({
     userInfo: null,
     token: null, 
@@ -11,6 +11,6 @@ export const useUserStore = defineStore("user", {
     setToken(token) {
       this.token = token;
 
-    }
+    },
   },
 });

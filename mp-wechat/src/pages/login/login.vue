@@ -7,7 +7,7 @@
           class="input-field"
           placeholder="账号/手机号"
           placeholder-style="color: #999"
-        />
+        >
       </view>
       <view class="form-item">
         <input
@@ -16,10 +16,18 @@
           type="password"
           placeholder="密码"
           placeholder-style="color: #999"
-        />
+        >
       </view>
-      <button class="login-btn" @click="handleLogin">登录</button>
-      <view class="register-link" @click="navigateToRegister">
+      <button
+        class="login-btn"
+        @click="handleLogin"
+      >
+        登录
+      </button>
+      <view
+        class="register-link"
+        @click="navigateToRegister"
+      >
         <text>没有账号?点我注册</text>
       </view>
     </view>

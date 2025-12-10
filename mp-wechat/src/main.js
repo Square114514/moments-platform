@@ -1,6 +1,6 @@
 import { createSSRApp } from 'vue';
 import App from './App.vue';
-import {createPinia} from 'pinia';
+import { createPinia } from 'pinia';
 
 // 按 UniApp 规范导出工厂函数
 export function createApp() {
