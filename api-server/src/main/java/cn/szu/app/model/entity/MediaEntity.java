@@ -11,6 +11,7 @@ public class MediaEntity {
   @TableId(type = IdType.AUTO)
   private Long mediaId;
 
+  @TableField("uploader_id")
   private Long uploaderId; // 上传者ID，对应用户ID或管理员ID
   private Integer mediaType; // 1 - 图片, 2 - 视频, 3 - 音频
 
@@ -19,7 +20,7 @@ public class MediaEntity {
 
   @TableField("thumbnail_url")
   private String thumbnailPath;
-  
+
   private Long fileSize;
   private String fileFormat; // 文件后缀格式, 例如 png
   private Integer width;

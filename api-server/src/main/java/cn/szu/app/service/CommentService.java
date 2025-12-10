@@ -1,0 +1,24 @@
+package cn.szu.app.service;
+
+import cn.szu.app.model.dto.CommentDTO;
+import cn.szu.app.model.dto.CommentPageDTO;
+
+public interface CommentService {
+
+  /**
+   * 在指定动态下新增一条评论
+   */
+  CommentDTO addComment(Long blogId, Long userId, String content, Long parentId);
+  /**
+   * 分页查询某条动态下的评论列表
+   */
+  CommentPageDTO getCommentsByBlogId(Long blogId, int page, int size);
+
+  /**
+   * 删除当前用户自己的某条评论
+   * @param commentId 评论ID
+   * @param userId 当前登录用户ID
+   * @return true 表示删除成功；false 表示评论不存在或不属于该用户
+   */
+  boolean deleteComment(Long commentId, Long userId);
+}
