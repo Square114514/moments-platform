@@ -130,11 +130,11 @@ const handleRegister = async () => {
   
   try {
     // 调用注册API
-    const response = await post('/api/auth/register', {
+    const response = await post('/api/api/auth/register', {
       account: formData.value.account,
       nickname: formData.value.nickname,
       password: formData.value.password,
-      phone: formData.value.phone,
+      phoneNumber: formData.value.phone,
     });
     
     // 检查响应状态
