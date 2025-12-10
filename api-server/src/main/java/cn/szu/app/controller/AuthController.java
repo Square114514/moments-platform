@@ -1,6 +1,7 @@
 package cn.szu.app.controller;
 
 import cn.szu.app.common.ApiResponse;
+import cn.szu.app.common.auth.PublicApi;
 import cn.szu.app.common.utils.TokenUtils;
 import cn.szu.app.model.dto.UserLoginRequestDTO;
 import cn.szu.app.model.dto.UserLoginResponseDTO;
@@ -31,6 +32,7 @@ public class AuthController {
      * @param req 注册请求DTO
      * @return 统一响应格式，包含注册成功的用户信息
      */
+    @PublicApi
     @PostMapping("/register")
     public ApiResponse<UserRegisterResponseDTO> register(
             @Valid @RequestBody UserRegisterRequestDTO req) {
@@ -44,6 +46,7 @@ public class AuthController {
      * @param req 登录请求DTO
      * @return 统一响应格式，包含token和用户信息
      */
+    @PublicApi
     @PostMapping("/login")
     public ApiResponse<UserLoginResponseDTO> login(
             @Valid @RequestBody UserLoginRequestDTO req) {

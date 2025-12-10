@@ -1,6 +1,7 @@
 package cn.szu.app.common.interceptor;
 
 import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.auth.PublicApi;
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.SessionType;
 import cn.szu.app.common.auth.TokenManager;
@@ -9,6 +10,7 @@ import cn.szu.app.common.utils.TokenUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
@@ -27,6 +29,18 @@ public class AdminAuthInterceptor implements HandlerInterceptor {
 
   @Override
   public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+    
+    // 不是方法处理器直接放行（例如静态资源）
+    if (!(handler instanceof HandlerMethod hm)) {
+      return true;
+    }
+
+    // 命中 @PublicApi：直接放行，不走 tokenManager
+    // 仅允许方法
+    if (hm.hasMethodAnnotation(PublicApi.class)) {
+      return true;
+    }
+    
     String authHeader = request.getHeader("Authorization");
 
     String token = TokenUtils.resolveBearerToken(authHeader);

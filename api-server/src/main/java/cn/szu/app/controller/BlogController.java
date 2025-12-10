@@ -2,6 +2,7 @@ package cn.szu.app.controller;
 
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.auth.PublicApi;
 import cn.szu.app.model.dto.*;
 import cn.szu.app.service.BlogService;
 import cn.szu.app.service.CommentService;
@@ -129,6 +130,7 @@ public class BlogController {
   /**
    * 获取某条动态的评论列表
    */
+  @PublicApi
   @GetMapping("/blogs/{blogId}/comments")
   public ApiResponse<CommentPageDTO> getCommentsByBlogId(
     @PathVariable("blogId") Long blogId,
