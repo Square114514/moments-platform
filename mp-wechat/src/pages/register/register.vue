@@ -134,7 +134,7 @@ const handleRegister = async () => {
       account: formData.value.account,
       nickname: formData.value.nickname,
       password: formData.value.password,
-      phone: formData.value.phone,
+      phoneNumber: formData.value.phone,
     });
     
     // 检查响应状态
