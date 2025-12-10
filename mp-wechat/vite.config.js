@@ -14,7 +14,27 @@ if (!uniFactory) {
 }
 
 export default defineConfig({
-  plugins: [uniFactory()],
+  plugins: [
+    uniFactory(),
+    // 虚拟模块插件：为 @dcloudio/uni-ui 提供 showToast 导出，但不影响其他组件
+    {
+      name: 'virtual-uni-ui-showtoast',
+      enforce: 'pre',
+      resolveId(id, importer) {
+        // 只处理从 axiosInstance.js 导入 @dcloudio/uni-ui 的情况
+        if (id === '@dcloudio/uni-ui' && importer && importer.includes('axiosInstance.js')) {
+          return '\0virtual:uni-ui-showtoast';
+        }
+        return null;
+      },
+      load(id) {
+        if (id === '\0virtual:uni-ui-showtoast') {
+          return 'export const showToast = (options) => uni.showToast(options);';
+        }
+        return null;
+      },
+    },
+  ],
   server: {
     port: 5174, // 避免与 frontend(5173) 冲突
     host: 'localhost',
