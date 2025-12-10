@@ -14,6 +14,8 @@
 <script setup>
 	import { ref } from 'vue';
 	import { post } from '../../utils/api-utils/request.js';
+  import { useUserStore } from '../../store/user.js';
+  const userStore = useUserStore();
 	const myComment = ref('');
 	const emit = defineEmits(['comment']);
 	async function submitComment() {
@@ -27,23 +29,20 @@
 
   const newComment = {
     commentId: Date.now(),
-    authorName: '我',
-    authorAvatar: '/static/default-avatar.png',
+    authorName: userStore.userInfo.nickname,
+    authorAvatar: userStore.userInfo.avatar,
     content: myComment.value,
     commentTime: new Date().toLocaleString(),
   };
 
   try {
-    // 发送到后端
     await post(`/api/blogs/${blogId}/comments`, {
       content: myComment.value,
       parentId: 0
     });
 
-    // 成功后 emit 给父组件
     emit('comment', newComment);
 
-    // 清空输入框
     myComment.value = '';
 
     uni.showToast({ title: '评论成功', icon: 'success' });

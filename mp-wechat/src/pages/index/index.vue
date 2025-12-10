@@ -24,6 +24,18 @@
     >
       <view class="column">
         <postCard 
+          :data="{
+            uniqueId: generateUniqueId(),
+            postId: 1, 
+            authorName: '低调的黑客',
+            avatarUrl: `https://i.pravatar.cc/150?img=${Math.floor(Math.random() * 70) + 1}`,
+            text: '这是一个测试',
+            images: item.images || [],
+            commentCount: 100,
+            publishTime: '2024-06-01',
+          }" 
+        />
+        <postCard 
           v-for="(item) in leftColumn" 
           :key="item.uniqueId" 
           :data="item" 
@@ -53,6 +65,7 @@
     <view
       class="toPost"
       @click="goToPost"
+      v-if="!!userStore.token"
     >
       <uni-icons
         type="plusempty"
