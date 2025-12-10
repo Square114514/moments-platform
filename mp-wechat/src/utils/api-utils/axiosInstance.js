@@ -28,18 +28,22 @@ const axiosInstance = axios.create({
 // 请求拦截器
 axiosInstance.interceptors.request.use(
   (config) => {
+
+    // 确保有 url 字段
     let url = config.url || '';
 
-    // 去掉多余 /api
-    if (url.startsWith('/api')) {
-      url = url.replace(/^\/api/, '');
-    }
-
+    // 确保以 / 开头
     if (!url.startsWith('/')) {
       url = '/' + url;
     }
 
+    // 如果调用方传了完整的 /api 前缀，去掉它
+    if (url.startsWith('/api')) {
+      url = url.replace(/^\/api/, '');
+    }
+
     config.url = url;
+
 
     // 自动带 token
     const token = getToken();
@@ -47,7 +51,11 @@ axiosInstance.interceptors.request.use(
       config.headers['Authorization'] = `Bearer ${token}`;
     }
 
-    console.debug('[HTTP Request]', config.method?.toUpperCase(), config.baseURL + config.url, config);
+    // 打印日志方便调试：baseURL + / + url
+    // 注意：axios 内部拼接时会自动处理斜杠，这里只是为了 console.log 好看
+    const fullUrl = (config.baseURL ? config.baseURL.replace(/\/$/, '') : '') + '/' + config.url;
+    console.debug('[HTTP Request]', config.method?.toUpperCase(), fullUrl, config);
+    
     return config;
   },
   (error) => {
@@ -55,7 +63,6 @@ axiosInstance.interceptors.request.use(
     return Promise.reject(error);
   },
 );
-
 // 响应拦截器
 axiosInstance.interceptors.response.use(
   (response) => {

@@ -27,6 +27,12 @@
     {
       "path": "pages/register/register",
       "style": { "navigationBarTitleText": "注册" }
+    },
+    {
+      "path": "pages/test/test",
+      "style": {
+        "navigationBarTitleText": "API 测试页"
+      }
     }
   ],
   "easycom": {
