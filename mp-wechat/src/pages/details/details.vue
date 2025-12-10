@@ -1,9 +1,4 @@
 <template>
-  <CommentActionSheet 
-    :visible="showActionSheet" 
-    @close="showActionSheet = false" 
-    @delete="deleteComment" 
-  />
   <view class="detail">
     <scroll-view
       class="scroll-area"
@@ -14,10 +9,10 @@
           <view class="author-info">
             <image
               class="author-avatar"
-              :src="postData.author.avatar"
+              :src="postData.author?.avatar ? postData.author.avatar : '/static/default-avatar.png'"
             />
             <text class="author-name">
-              {{ postData.author.nickname }}
+              {{ postData.author?.nickname? postData.author.nickname : '未知用户' }}
             </text>
           </view>
           <view class="post-content">
@@ -25,7 +20,10 @@
               {{ postData.content }}
             </text>
 					
-            <view class="post-images-swiper" v-if="postData.images.length>0">
+            <view
+              v-if="postData.img&&postData.images.length>0"
+              class="post-images-swiper"
+            >
               <swiper
                 class="my-swiper"
                 :indicator-dots="postData.images && postData.images.length > 1" 
@@ -62,33 +60,36 @@
         </view>
       </view>
     </scroll-view>
-    <comment @comment="addComment" class="" v-if="!!userStore.token" :blogId="detailId"/>
+    <comment
+      v-if="!!userStore.token"
+      class=""
+      :blog-id="detailId"
+      @comment="addComment"
+    />
   </view>
 </template>
 
 <script setup>
 import { reactive, ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onReachBottom } from '@dcloudio/uni-app';
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
-import CommentActionSheet from './commentActionSheet.vue';
 import { get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 
 const userStore = useUserStore();
 let page = ref(1);
 let size = ref(10);
-let detailId = ref(0);
+let detailId = 0;
 let postData = reactive({});
 let hasMore = ref(true);
 const isLoading = ref(false);
 const commentList = ref([]);
 const fetchDetail = async () => {
   try {
-    const path = `api/blogs/${detailId.value}`; 
-        
+    const path = `/api/blogs/${detailId}`; 
     const responseBody = await get(path);
-
+    console.log('帖子详情响应:', responseBody);
     if (responseBody && responseBody.code === 0) {
       Object.assign(postData, responseBody.data);
     }
@@ -100,8 +101,7 @@ const fetchComment = async () => {
   if (!hasMore.value) return [];
     
   try {
-    const path = `/blogs/${detailId.value}/comments`; 
-        
+    const path = `/api/blogs/${detailId}/comments`; 
     const responseBody = await get(path, {
 		  params: {
 			  page: page.value,
@@ -124,7 +124,7 @@ const fetchComment = async () => {
         userId: item.user.userId,
         nickName: item.user.nickname, 
         commentTime: item.commentTime,
-        userAvatar: item.user.avatar,
+        userAvatar: item.user.avatar? item.user.avatar : '../../static/default-avatar.png',
         content: item.content,
       }));
             
@@ -141,15 +141,18 @@ const fetchComment = async () => {
 };
 
 onLoad((options) => {
-  detailId.value = options.id;
-  const decodedData = JSON.parse(decodeURIComponent(options.initialData));
-  Object.assign(postData, decodedData);
+  detailId = options.id;
   page.value=1;
   size.value=10;
   isLoading.value = true;
   commentList.value = [];
   fetchDetail();
   fetchComment();
+});
+onReachBottom(() => {
+  if( hasMore.value ){
+    fetchComment();
+  }
 });
 function previewImage(index) {
   uni.previewImage({

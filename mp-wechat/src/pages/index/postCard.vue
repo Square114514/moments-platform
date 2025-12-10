@@ -80,16 +80,8 @@ const gridClass = computed(() => {
 });
 
 function goToDetail(id){
-  const initialData = {
-	        images: props.data.images,
-	        text: props.data.text,
-	        authorName: props.data.authorName,
-    postDate: props.data.publishTime,
-    authorAvatar: props.data.avatarUrl,
-  };
-  const dataString = encodeURIComponent(JSON.stringify(initialData));
   uni.navigateTo({
-    url: `/pages/details/details?id=${id}&initialData=${dataString}`,
+    url: `/pages/details/details?id=${id}`,
   });
 } 
 </script>

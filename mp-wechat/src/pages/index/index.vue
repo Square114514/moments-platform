@@ -5,17 +5,23 @@
         <view class="ring" />
       </view>
       <view class="user-info">
-				<view class="logged-in" v-if="isLoggin">
+        <view
+          v-if="isLoggin"
+          class="logged-in"
+        >
           <text class="user-name">
             {{ userStore.userInfo?.nickname }}
           </text>
           <text class="user-id">
             账号：{{ userStore.userInfo?.account }}
           </text>
-				</view>
-				<view class="guest" v-if="!isLoggin">
-					登录享有更多功能!
-				</view>
+        </view>
+        <view
+          v-if="!isLoggin"
+          class="guest"
+        >
+          登录享有更多功能!
+        </view>
       </view>
     </view>
 
@@ -51,9 +57,9 @@
       我也是有底线的~
     </view>
     <view
+      v-if="!!userStore.token"
       class="toPost"
       @click="goToPost"
-      v-if="!!userStore.token"
     >
       <uni-icons
         type="plusempty"
@@ -70,14 +76,13 @@ import { nextTick, onMounted, reactive, ref, computed } from 'vue';
 import { onReachBottom } from '@dcloudio/uni-app';
 import TabBar from '../../components/TabBar.vue';
 import postCard from './postCard.vue';
-import { get, post } from '../../utils/api-utils/request.js';
+import { get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 
 const userStore = useUserStore();
 let isLoggin = computed(() => {
-	return !!userStore.token;
-}) 
-let is=true;
+  return !!userStore.token;
+}); 
 let leftColumn = ref([]);
 let rightColumn = ref([]);
 let leftHeight = 0;
@@ -125,7 +130,7 @@ const fetchData = async () => {
         uniqueId: generateUniqueId(),
         postId: item.blogId, 
         authorName: item.author.nickname,
-        avatarUrl: item.author.avatar,
+        avatarUrl: item.author.avatar? item.author.avatar : '../../static/default-avatar.png',
         text: item.content,
         images: item.images || [],
         commentCount: item.commentCount,

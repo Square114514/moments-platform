@@ -1,50 +1,52 @@
 <template>
   <view class="comment-module">
     <input
+      v-model="myComment"
       class="comment-input"
       placeholder="请输入"
-			v-model="myComment"
     >
-    <button class="comment-button" @click="submitComment">
+    <button
+      class="comment-button"
+      @click="submitComment"
+    >
       评论
     </button>
   </view>
 </template>
 
 <script setup>
-	import { ref } from 'vue';
-	import { post } from '../../utils/api-utils/request.js';
-  import { useUserStore } from '../../store/user.js';
-  const userStore = useUserStore();
-	const myComment = ref('');
-	const emit = defineEmits(['comment']);
-  const props = defineProps({
-    blogId: {
-      type: Number,
-      required: true
-    }
-  });
-	async function submitComment() {
+import { ref } from 'vue';
+import { post } from '../../utils/api-utils/request.js';
+import { useUserStore } from '../../store/user.js';
+const userStore = useUserStore();
+const myComment = ref('');
+const emit = defineEmits(['comment']);
+const props = defineProps({
+  blogId: {
+    type: Number,
+    required: true,
+  },
+});
+async function submitComment() {
   if (myComment.value.trim() === '') {
     uni.showToast({
       title: '评论内容不能为空',
-      icon: 'none'
+      icon: 'none',
     });
     return;
   }
-
   const newComment = {
     commentId: Date.now(),
     authorName: userStore.userInfo.nickname,
-    authorAvatar: userStore.userInfo.avatar,
+    authorAvatar: userStore.userInfo.avatar?userStore.userInfo.avatar:'../../static/default-avatar.png',
     content: myComment.value,
     commentTime: new Date().toLocaleString(),
   };
-
+  console.log('准备发布评论:', newComment);
   try {
     await post(`/api/blogs/${props.blogId}/comments`, {
       content: myComment.value,
-      parentId: 0
+      parentId: 0,
     });
 
     emit('comment', newComment);
