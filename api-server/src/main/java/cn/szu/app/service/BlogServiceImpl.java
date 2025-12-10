@@ -231,6 +231,7 @@ public class BlogServiceImpl implements BlogService {
   }
 
   @Override
+  @Transactional(rollbackFor = Exception.class)
   public BlogPostRespDTO postBlog(HttpServletRequest request, BlogPostRequestDTO dto) {
 
     BlogEntity blog = new BlogEntity();
@@ -244,10 +245,17 @@ public class BlogServiceImpl implements BlogService {
     blogMapper.insert(blog);
 
     if (dto.getImages() != null && dto.getImages().length > 0) {
+      String baseUrl = request.getScheme() + "://" + request.getServerName();
+      int port = request.getServerPort();
+      if (port != 80 && port != 443) {
+        baseUrl += ":" + port;
+      }
+
       int sortOrder = 1; // 图片排序序号
-      for (String imageUrlStr : dto.getImages()) {
+      for (String rawImageUrl : dto.getImages()) {
         // 跳过空URL，避免无效解析
-        if (imageUrlStr == null || imageUrlStr.trim().isEmpty()) {
+        String imageUrlStr = rawImageUrl == null ? null : rawImageUrl.trim();
+        if (imageUrlStr == null || imageUrlStr.isEmpty()) {
           continue;
         }
 
@@ -259,7 +267,10 @@ public class BlogServiceImpl implements BlogService {
 
         try {
           // 核心：纯JDK解析图片大小、宽高、格式
-          ImageMetaInfo imageMetaInfo = parseImageMeta(imageUrlStr);
+          String urlForParse = imageUrlStr.startsWith("http")
+            ? imageUrlStr
+            : baseUrl + (imageUrlStr.startsWith("/") ? imageUrlStr : "/" + imageUrlStr);
+          ImageMetaInfo imageMetaInfo = parseImageMeta(urlForParse);
           media.setFileSize(imageMetaInfo.fileSize()); // 图片大小（字节）
           media.setWidth(imageMetaInfo.width());       // 宽度
           media.setHeight(imageMetaInfo.height());     // 高度
@@ -452,4 +463,3 @@ public class BlogServiceImpl implements BlogService {
    */
   protected record ImageMetaInfo(Long fileSize, int width, int height, String format) implements ImageMeta {}
 }
-
