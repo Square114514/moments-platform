@@ -14,15 +14,15 @@
           <view class="author-info">
             <image
               class="author-avatar"
-              :src="postData.authorAvatar"
+              :src="postData.author.avatar"
             />
             <text class="author-name">
-              {{ postData.authorName }}
+              {{ postData.author.nickname }}
             </text>
           </view>
           <view class="post-content">
             <text class="post-text">
-              {{ postData.text }}
+              {{ postData.content }}
             </text>
 					
             <view class="post-images-swiper" v-if="postData.images.length>0">
@@ -48,7 +48,7 @@
             </view>
             <view class="date">
               <text class="post-date">
-                {{ postData.postDate }}
+                {{ postData.publishTime }}
               </text>
             </view>
           </view>
@@ -83,6 +83,19 @@ let postData = reactive({});
 let hasMore = ref(true);
 const isLoading = ref(false);
 const commentList = ref([]);
+const fetchDetail = async () => {
+  try {
+    const path = `api/blogs/${detailId.value}`; 
+        
+    const responseBody = await get(path);
+
+    if (responseBody && responseBody.code === 0) {
+      Object.assign(postData, responseBody.data);
+    }
+  } catch (error) {
+    console.error('获取帖子详情请求失败:', error.message);
+  }
+};
 const fetchComment = async () => {
   if (!hasMore.value) return [];
     
@@ -97,7 +110,7 @@ const fetchComment = async () => {
     });
 
     if (responseBody && responseBody.code === 0) {
-      let newItems = responseBody.commentList;
+      let newItems = responseBody.data.commentList;
 
       //无数据判断
       if (newItems.length === 0) {
@@ -135,6 +148,7 @@ onLoad((options) => {
   size.value=10;
   isLoading.value = true;
   commentList.value = [];
+  fetchDetail();
   fetchComment();
 });
 function previewImage(index) {
@@ -146,23 +160,6 @@ function previewImage(index) {
 function addComment(newComment){
   commentList.value.unshift(newComment);
 }
-// // 控制 Action Sheet 的显示/隐藏
-// const showActionSheet = ref(false); 
-// // 存储当前点击的评论数据，用于判断是否是自己的评论
-// const currentComment = ref(null); 
-
-// const handleCommentClick = (commentData) => {
-//     // 假设你有方法判断这条评论是否是当前用户发布的
-//     if (commentData.userId === currentUser.userId) {
-//         currentComment.value = commentData;
-//         showActionSheet.value = true; // 开启遮罩
-//     }
-// };
-
-// const deleteComment = () => {
-//     // 执行删除操作...
-//     showActionSheet.value = false; // 关闭遮罩
-// };
 </script>
 
 <style scoped>

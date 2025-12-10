@@ -106,7 +106,7 @@ const getRect = (selector) => {
 const fetchData = async () => {
   if (!hasMore.value) return [];
   try {
-    const responseBody = await get('/api/blogs', {
+    const responseBody = await get('api/blogs', {
       params: {
         page: page,
         size: pageSize,
@@ -114,7 +114,7 @@ const fetchData = async () => {
       },
     });
     if (responseBody && responseBody.code === 0) {
-      let rawList = responseBody.blogList;
+      let rawList = responseBody.data.blogList;
 
       if (rawList.length === 0) {
         hasMore.value = false;
