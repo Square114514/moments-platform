@@ -2,6 +2,8 @@ package cn.szu.app.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -78,7 +80,7 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andReturn();
         ApiResponse<?> apiResp = objectMapper.readValue(result.getResponse().getContentAsString(), ApiResponse.class);
-        assertThat(apiResp.getCode()).isEqualTo(0);
+        assertThat(apiResp.getCode()).isZero();
         assertThat(apiResp.getData()).isNotNull();
     }
 
@@ -122,7 +124,7 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andReturn();
         ApiResponse<?> apiResp = objectMapper.readValue(result.getResponse().getContentAsString(), ApiResponse.class);
-        assertThat(apiResp.getCode()).isEqualTo(0);
+        assertThat(apiResp.getCode()).isZero();
         assertThat(apiResp.getData()).isNotNull();
     }
     // -------------------
@@ -146,8 +148,27 @@ class AuthControllerTest {
         assertThat(resp.getCode()).isEqualTo(ErrorCode.ACCOUNT_NOT_FOUND.getCode());
     }
 
-    // -------------------
-    // 已删除的测试：testRegisterAccountExists, testRegisterPhoneExists, testLoginDisabled,
-    // testLoginPasswordError
-    // -------------------
+    // ============ 登出测试 ============
+    @Test
+    @DisplayName("5. 登出 - 成功路径")
+    void testLogoutSuccess() throws Exception {
+        final String validToken = "Bearer abc-token"; // 模拟客户端发送的 Header 值
+
+        // Mock Service 调用，这里不需要返回值
+        doNothing().when(authService).logout(any(String.class));
+
+        MvcResult result = mockMvc.perform(post("/api/auth/logout")
+                // 客户端应在 Header 中发送 Token
+                .header("Authorization", validToken)
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        ApiResponse<?> apiResp = objectMapper.readValue(result.getResponse().getContentAsString(), ApiResponse.class);
+        assertThat(apiResp.getCode()).isZero();
+        assertThat(apiResp.getMsg()).isEqualTo("OK");
+
+        // 验证 AuthService.logout 被调用，并且传入的参数是纯净的 Token
+        verify(authService).logout("abc-token");
+    }
 }

@@ -82,4 +82,13 @@ public class TokenManager {
     tokenMap.put(token, info);
   }
 
+  /**
+   * 删除用户 token
+   *
+   * @param token 需要删除的 token
+   */
+  public void removeUserToken(String token) {
+    tokenMap.remove(token);
+  }
+
 }

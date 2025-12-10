@@ -3,7 +3,7 @@ import axiosInstance from './axiosInstance';
 async function handleRequest(method, path, promise) {
   try {
     const res = await promise;
-    return res.data;
+    return res;
   } catch (err) {
     // 增强日志：包含方法、路径、HTTP 状态、响应体与原始配置，便于定位问题
     const status = err?.response?.status;
