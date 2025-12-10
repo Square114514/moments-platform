@@ -1,28 +1,28 @@
 {
-    "name" : "YourAppName",
-    "version" : "1.0.0",
-    "description" : "A Uniapp application",
-    "author" : "Your Name",
-    "license" : "MIT",
-    "app-plus" : {
-        "background" : "#FFFFFF",
-        "icon" : "static/icon.png",
-        "splashscreen" : {
-            "alwaysShowBeforeRender" : true,
-            "autoclose" : true,
-            "waiting" : true
-        },
-        "distribute" : {
-            "android" : {
-                "package" : "com.example.yourapp"
-            },
-            "ios" : {
-                "bundleId" : "com.example.yourapp"
-            }
-        }
+  "name": "YourAppName",
+  "version": "1.0.0",
+  "description": "A Uniapp application",
+  "author": "Your Name",
+  "license": "MIT",
+  "app-plus": {
+    "background": "#FFFFFF",
+    "icon": "static/icon.png",
+    "splashscreen": {
+      "alwaysShowBeforeRender": true,
+      "autoclose": true,
+      "waiting": true
     },
-    "h5" : {
-        "title" : "YourAppName",
-        "favicon" : "static/favicon.ico"
+    "distribute": {
+      "android": {
+        "package": "com.example.yourapp"
+      },
+      "ios": {
+        "bundleId": "com.example.yourapp"
+      }
     }
+  },
+  "h5": {
+    "title": "YourAppName",
+    "favicon": "static/favicon.ico"
+  }
 }
