@@ -38,7 +38,7 @@ const props = defineProps({
 	display: flex;
 	gap: 9px;
 	border: solid #e5e7eb;
-	border-width: 1px 0;
+	border-width: 1px 0 0 0;
 }
 .user-avatar,.avatar{
 	width: 40px;
