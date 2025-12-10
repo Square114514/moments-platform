@@ -18,6 +18,12 @@
   const userStore = useUserStore();
 	const myComment = ref('');
 	const emit = defineEmits(['comment']);
+  const props = defineProps({
+    blogId: {
+      type: Number,
+      required: true
+    }
+  });
 	async function submitComment() {
   if (myComment.value.trim() === '') {
     uni.showToast({
@@ -36,7 +42,7 @@
   };
 
   try {
-    await post(`/api/blogs/${blogId}/comments`, {
+    await post(`/api/blogs/${props.blogId}/comments`, {
       content: myComment.value,
       parentId: 0
     });

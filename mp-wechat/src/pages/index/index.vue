@@ -24,18 +24,6 @@
     >
       <view class="column">
         <postCard 
-          :data="{
-            uniqueId: generateUniqueId(),
-            postId: 1, 
-            authorName: '低调的黑客',
-            avatarUrl: `https://i.pravatar.cc/150?img=${Math.floor(Math.random() * 70) + 1}`,
-            text: '这是一个测试',
-            images: item.images || [],
-            commentCount: 100,
-            publishTime: '2024-06-01',
-          }" 
-        />
-        <postCard 
           v-for="(item) in leftColumn" 
           :key="item.uniqueId" 
           :data="item" 
@@ -125,7 +113,6 @@ const fetchData = async () => {
         sort: 'time',
       },
     });
-
     if (responseBody && responseBody.code === 0) {
       let rawList = responseBody.blogList;
 
@@ -177,7 +164,7 @@ const appendToWaterfall = async (list) => {
 
 const loadData = async () => {
   const newList = await fetchData();
-  if (newList.length > 0) {
+  if ( newList && newList.length > 0) {
     await appendToWaterfall(newList);
   }
 };

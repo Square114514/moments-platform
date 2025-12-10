@@ -25,7 +25,7 @@
               {{ postData.text }}
             </text>
 					
-            <view class="post-images-swiper">
+            <view class="post-images-swiper" v-if="postData.images.length>0">
               <swiper
                 class="my-swiper"
                 :indicator-dots="postData.images && postData.images.length > 1" 
@@ -62,7 +62,7 @@
         </view>
       </view>
     </scroll-view>
-    <comment @comment="addComment" class="" v-if="!!userStore.token"/>
+    <comment @comment="addComment" class="" v-if="!!userStore.token" :blogId="detailId"/>
   </view>
 </template>
 
