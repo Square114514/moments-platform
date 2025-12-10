@@ -39,16 +39,17 @@ export default defineConfig({
     port: 5174, // 避免与 frontend(5173) 冲突
     host: 'localhost',
     proxy: {
-      // springdoc 文档相关
-      '/api-docs': { target: 'http://localhost:8080', changeOrigin: true },
-      '/swagger-ui': { target: 'http://localhost:8080', changeOrigin: true },
-      '/docs': { target: 'http://localhost:8080', changeOrigin: true },
       // 业务 API 代理（仅 H5 生效）
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
+        //rewrite: (path) => path.replace(/^\/api/, ''),
       },
+      // springdoc 文档相关
+      '/api-docs': { target: 'http://localhost:8080', changeOrigin: true },
+      '/swagger-ui': { target: 'http://localhost:8080', changeOrigin: true },
+      '/docs': { target: 'http://localhost:8080', changeOrigin: true },
+      
     },
   },
 });

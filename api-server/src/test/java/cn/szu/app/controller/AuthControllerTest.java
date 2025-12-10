@@ -111,10 +111,10 @@ class AuthControllerTest {
 
         UserLoginResponseDTO resp = new UserLoginResponseDTO();
         resp.setToken("abc-token");
-        UserLoginResponseDTO.UserObj obj = new UserLoginResponseDTO.UserObj();
+        UserLoginResponseDTO.User obj = new UserLoginResponseDTO.User();
         obj.setUserId(1L);
         obj.setAccount("testuser");
-        resp.setUserObj(obj);
+        resp.setUser(obj);
 
         when(authService.login(any())).thenReturn(resp);
 

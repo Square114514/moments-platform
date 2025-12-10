@@ -65,20 +65,19 @@ public class AuthConverter {
         // 设置token
         responseDto.setToken(token);
 
-        // 创建并填充UserObj
-        UserLoginResponseDTO.UserObj userObj = new UserLoginResponseDTO.UserObj();
-        userObj.setUserId(userEntity.getUserId());
-        userObj.setAccount(userEntity.getAccount()); // Entity的account对应DTO的account
-        userObj.setNickname(userEntity.getNickname());
-        userObj.setPhoneNumber(userEntity.getPhoneNumber());
-        userObj.setAvatar(userEntity.getAvatar());
-        userObj.setStatus(userEntity.getUserState() != null ? userEntity.getUserState() : 0);
+        // 创建并填充User
+        UserLoginResponseDTO.User user = new UserLoginResponseDTO.User();
+        user.setUserId(userEntity.getUserId());
+        user.setAccount(userEntity.getAccount()); // Entity的account对应DTO的account
+        user.setNickname(userEntity.getNickname());
+        user.setPhoneNumber(userEntity.getPhoneNumber());
+        user.setAvatar(userEntity.getAvatar());
+        user.setStatus(userEntity.getUserState() != null ? userEntity.getUserState() : 0);
 
         // 格式化注册时间
-        userObj.setRegistrationDate(DateFormatUtils.formatLocalDateTime(userEntity.getRegistrationDate()));
-
-        // 将UserObj设置到响应DTO中
-        responseDto.setUserObj(userObj);
+        user.setRegistrationDate(DateFormatUtils.formatLocalDateTime(userEntity.getRegistrationDate()));
+        // 将User设置到响应DTO中
+        responseDto.setUser(user);
         return responseDto;
     }
 }

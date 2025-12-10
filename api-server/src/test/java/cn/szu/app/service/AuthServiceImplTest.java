@@ -127,7 +127,7 @@ class AuthServiceImplTest {
 
     assertThat(resp).isNotNull();
     assertThat(resp.getToken()).isEqualTo("token123");
-    assertThat(resp.getUserObj().getAccount()).isEqualTo("newuser");
+    assertThat(resp.getUser().getAccount()).isEqualTo("newuser");
 
     verify(tokenManager).storeUserToken("token123", 1L);
   }
@@ -152,7 +152,7 @@ class AuthServiceImplTest {
 
     var resp = authService.login(loginRequest);
 
-    assertThat(resp.getUserObj().getPhoneNumber()).isEqualTo("13900139000");
+    assertThat(resp.getUser().getPhoneNumber()).isEqualTo("13900139000");
     verify(tokenManager).storeUserToken("xyz", 2L);
   }
 

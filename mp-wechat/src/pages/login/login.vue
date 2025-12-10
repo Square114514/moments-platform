@@ -38,6 +38,9 @@
 import { ref } from 'vue';
 import { post } from '@/utils/api-utils/request';
 import { setToken, setUserInfo } from '@/utils/storage';
+import { useUserStore } from '@/store/user';
+
+const userStore = useUserStore();
 
 const formData = ref({
   account: '',
@@ -73,10 +76,9 @@ const handleLogin = async () => {
   try {
     // 调用登录API
     const response = await post('/api/auth/login', {
-      account: formData.value.account,
+      loginIdentifier: formData.value.account,
       password: formData.value.password,
     });
-    
     // 检查响应状态
     if (response.code === 0 && response.data) {
       // 保存token和用户信息
@@ -86,7 +88,8 @@ const handleLogin = async () => {
       if (response.data.user) {
         setUserInfo(response.data.user);
       }
-      
+      userStore.setUserInfo(response.data.user);
+      userStore.setToken(response.data.token);
       uni.showToast({
         title: '登录成功',
         icon: 'success',

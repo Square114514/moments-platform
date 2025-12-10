@@ -5,10 +5,10 @@ import lombok.Data;
 @Data
 public class UserLoginResponseDTO {
     private String token; // 登录成功后返回的认证令牌
-    private UserObj userObj;
+    private User user;
 
     @Data
-    public static class UserObj {
+    public static class User {
         private Long userId; // 用户ID
         private String account; // 账号
         private String nickname; // 昵称
