@@ -1,7 +1,7 @@
 import axios from 'axios';
 // import { showToast } from '@dcloudio/uni-ui'; // 移除对 uni-ui 的依赖
 
-// const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
+const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
 const defaultTimeout = Number(import.meta.env.VITE_API_TIMEOUT) || 10000; // ms
 
 // token 工具函数
@@ -19,7 +19,7 @@ function removeToken() {
 // 创建 axios 实例
 const axiosInstance = axios.create({
   //1
-  baseURL:'',
+  baseURL,
   timeout: defaultTimeout,
   headers: {
     'Content-Type': 'application/json',

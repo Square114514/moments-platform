@@ -97,20 +97,13 @@ const fetchData = async () => {
     const responseBody = await get('/api/blogs', {
       params: {
         page: page,
-        pageSize: pageSize,
+        size: pageSize,
         sort: 'time',
       },
     });
 
     if (responseBody && responseBody.code === 0) {
-      let rawList = [];
-            
-      if (responseBody.data && Array.isArray(responseBody.data.blogList)) {
-        rawList = responseBody.data.blogList;
-      } else {
-        if (Array.isArray(responseBody)) rawList = responseBody;
-        else if (responseBody.data && Array.isArray(responseBody.data)) rawList = responseBody.data;
-      }
+      let rawList = responseBody.blogList;
 
       if (rawList.length === 0) {
         hasMore.value = false;
@@ -132,10 +125,7 @@ const fetchData = async () => {
       page++;
       return newItems;
             
-    } else if(responseBody.code === 1001){
-      console.error('参数不合法');
-      return [];
-    }
+    } 
   } catch (error) {
     console.error('获取博客列表请求失败，返回空列表:', error.message);
     return [];

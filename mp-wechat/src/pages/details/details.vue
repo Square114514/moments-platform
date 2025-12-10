@@ -94,14 +94,7 @@ const fetchComment = async () => {
     });
 
     if (responseBody && responseBody.code === 0) {
-      let newItems = [];
-      if (responseBody?.data?.commentList && Array.isArray(responseBody.data.commentList)) {
-        newItems = responseBody.data.commentList;
-      } else if (Array.isArray(responseBody)) {
-        newItems = responseBody;
-      } else if (Array.isArray(responseBody.data)) {
-        newItems = responseBody.data;
-      }
+      let newItems = responseBody.commentList;
 
       //无数据判断
       if (newItems.length === 0) {
@@ -123,11 +116,7 @@ const fetchComment = async () => {
 
       return formattedItems; // 返回新数据
             
-    } else if (responseBody && responseBody.code === 1001) {
-      console.error('获取评论列表失败: 参数不合法');
-      return [];
     }
-        
   } catch (error) {
     console.error('获取评论列表请求失败:', error.message);
     return [];
