@@ -233,6 +233,10 @@ public class BlogServiceImpl implements BlogService {
     BlogEntity blog = new BlogEntity();
     blog.setUserId((Long) request.getAttribute("currUserId"));
     blog.setContent(dto.getContent());
+    blog.setCreateTime(LocalDateTime.now());
+    blog.setPublishTime(LocalDateTime.now());
+    blog.setStatus(1);
+    blog.setIsDeleted(false);
 
     blogMapper.insert(blog);
 
@@ -248,7 +252,7 @@ public class BlogServiceImpl implements BlogService {
         MediaEntity media = new MediaEntity();
         media.setUploaderId(blog.getUserId());
         media.setMediaType(1); // 1=图片
-        media.setMediaUrl(imageUrlStr);
+        media.setMediaPath(imageUrlStr);
 
         try {
           // 核心：纯JDK解析图片大小、宽高、格式
@@ -334,7 +338,7 @@ public class BlogServiceImpl implements BlogService {
       String format = resolveImageFormat(imageUrl, imageBytes);
 
       // 返回密封类实例（JDK 17：record 简化数据载体）
-      return new ImageMetaInfo(imageBytes.length, bufferedImage.getWidth(), bufferedImage.getHeight(), format);
+      return new ImageMetaInfo((long) imageBytes.length, bufferedImage.getWidth(), bufferedImage.getHeight(), format);
     }
   }
 
@@ -399,6 +403,6 @@ public class BlogServiceImpl implements BlogService {
   /**
    * JDK 17：Record 自动生成getter、equals、hashCode等，简化数据封装
    */
-  protected record ImageMetaInfo(int fileSize, int width, int height, String format) implements ImageMeta {}
+  protected record ImageMetaInfo(Long fileSize, int width, int height, String format) implements ImageMeta {}
 }
 

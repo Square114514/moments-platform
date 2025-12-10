@@ -144,7 +144,7 @@ class BlogServiceImplTest {
 
     // 2. Mock内部的parseImageMeta方法（避免真实HTTP请求）
     BlogServiceImpl spyService = spy(blogService);
-    doReturn(new BlogServiceImpl.ImageMetaInfo(1024, 800, 600, "png"))
+    doReturn(new BlogServiceImpl.ImageMetaInfo(1024L, 800, 600, "png"))
       .when(spyService).parseImageMeta(anyString());
 
     // 3. 执行测试方法
@@ -168,7 +168,7 @@ class BlogServiceImplTest {
       MediaEntity media = savedMedias.get(i);
       assertEquals(TEST_USER_ID, media.getUploaderId());
       assertEquals(1, media.getMediaType()); // 1=图片
-      assertEquals(TEST_IMAGE_URLS[i], media.getMediaUrl());
+      assertEquals(TEST_IMAGE_URLS[i], media.getMediaPath());
       assertEquals(1024, media.getFileSize()); // mock的文件大小
       assertEquals(800, media.getWidth());
       assertEquals(600, media.getHeight());
@@ -202,7 +202,7 @@ class BlogServiceImplTest {
 
     // 2. Mock parseImageMeta方法
     BlogServiceImpl spyService = spy(blogService);
-    doReturn(new BlogServiceImpl.ImageMetaInfo(2048, 1080, 720, "png"))
+    doReturn(new BlogServiceImpl.ImageMetaInfo(2048L, 1080, 720, "png"))
       .when(spyService).parseImageMeta(anyString());
 
     // 3. 执行测试方法
