@@ -62,7 +62,7 @@
         </view>
       </view>
     </scroll-view>
-    <comment />
+    <comment @comment="addComment"/>
   </view>
 </template>
 
@@ -72,7 +72,7 @@ import { onLoad } from '@dcloudio/uni-app';
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
 import CommentActionSheet from './commentActionSheet.vue';
-import { get } from '@/utils/request.js';
+import { get } from '../../utils/api-utils/request.js';
 let page = ref(1);
 let size = ref(10);
 let detailId = ref(0);
@@ -109,6 +109,7 @@ const fetchComment = async () => {
         nickName: item.user.nickname, 
         commentTime: item.commentTime,
         userAvatar: item.user.avatar,
+        content: item.content,
       }));
             
       commentList.value.push(...formattedItems);
@@ -138,6 +139,9 @@ function previewImage(index) {
     current: index, 
     urls: postData.images, 
   });
+}
+function addComment(newComment){
+  commentList.value.unshift(newComment);
 }
 // // 控制 Action Sheet 的显示/隐藏
 // const showActionSheet = ref(false); 

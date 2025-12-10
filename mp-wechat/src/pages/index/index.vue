@@ -19,6 +19,15 @@
     >
       <view class="column">
         <postCard 
+          :data="{
+            authorName: me.nickname,
+            avatarUrl: me.avatar,
+            text: me.signature,
+            images: [],
+            publishTime: '123214124124',
+          }" 
+        />
+        <postCard 
           v-for="(item) in leftColumn" 
           :key="item.uniqueId" 
           :data="item" 
@@ -64,7 +73,7 @@ import { nextTick, onMounted, reactive, ref } from 'vue';
 import { onReachBottom } from '@dcloudio/uni-app';
 import TabBar from '../../components/TabBar.vue';
 import postCard from './postCard.vue';
-import { get } from '../../utils/api-utils/request.js';
+import { get, post } from '../../utils/api-utils/request.js';
 
 let leftColumn = ref([]);
 let rightColumn = ref([]);
