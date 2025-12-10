@@ -62,7 +62,7 @@
         </view>
       </view>
     </scroll-view>
-    <comment @comment="addComment"/>
+    <comment @comment="addComment" class="" v-if="!!userStore.token"/>
   </view>
 </template>
 
@@ -73,6 +73,9 @@ import commentItem from './commentItem.vue';
 import comment from './comment.vue';
 import CommentActionSheet from './commentActionSheet.vue';
 import { get } from '../../utils/api-utils/request.js';
+import { useUserStore } from '../../store/user.js';
+
+const userStore = useUserStore();
 let page = ref(1);
 let size = ref(10);
 let detailId = ref(0);

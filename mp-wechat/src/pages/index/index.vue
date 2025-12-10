@@ -5,12 +5,17 @@
         <view class="ring" />
       </view>
       <view class="user-info">
-        <text class="user-name">
-          {{ me.nickname }}
-        </text>
-        <text class="user-id">
-          微信号：{{ me.account }}
-        </text>
+				<view class="logged-in" v-if="isLoggin">
+          <text class="user-name">
+            {{ userStore.userInfo?.nickname }}
+          </text>
+          <text class="user-id">
+            账号：{{ userStore.userInfo?.account }}
+          </text>
+				</view>
+				<view class="guest" v-if="!isLoggin">
+					登录享有更多功能!
+				</view>
       </view>
     </view>
 
@@ -18,15 +23,6 @@
       class="waterfall"
     >
       <view class="column">
-        <postCard 
-          :data="{
-            authorName: me.nickname,
-            avatarUrl: me.avatar,
-            text: me.signature,
-            images: [],
-            publishTime: '123214124124',
-          }" 
-        />
         <postCard 
           v-for="(item) in leftColumn" 
           :key="item.uniqueId" 
@@ -69,12 +65,18 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, reactive, ref } from 'vue';
+import { nextTick, onMounted, reactive, ref, computed } from 'vue';
 import { onReachBottom } from '@dcloudio/uni-app';
 import TabBar from '../../components/TabBar.vue';
 import postCard from './postCard.vue';
 import { get, post } from '../../utils/api-utils/request.js';
+import { useUserStore } from '../../store/user.js';
 
+const userStore = useUserStore();
+let isLoggin = computed(() => {
+	return !!userStore.token;
+}) 
+let is=true;
 let leftColumn = ref([]);
 let rightColumn = ref([]);
 let leftHeight = 0;
@@ -126,7 +128,6 @@ const fetchData = async () => {
         avatarUrl: item.author.avatar,
         text: item.content,
         images: item.images || [],
-        date: item.publishTime,
         commentCount: item.commentCount,
         publishTime: item.publishTime,
       }));
@@ -196,6 +197,10 @@ function goToPost(){
 		border-radius: 0px 0px 8px 8px;
 		box-shadow: 1px 1px 10px rgba(0, 0, 0, 0.3);
 		background-color: #fff;
+	}
+  .guest{
+		font-size: 20px;
+		font-weight: bold;
 	}
 
 	.background {

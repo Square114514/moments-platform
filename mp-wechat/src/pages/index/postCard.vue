@@ -84,7 +84,7 @@ function goToDetail(id){
 	        images: props.data.images,
 	        text: props.data.text,
 	        authorName: props.data.authorName,
-    postDate: props.data.date,
+    postDate: props.data.publishTime,
     authorAvatar: props.data.avatarUrl,
   };
   const dataString = encodeURIComponent(JSON.stringify(initialData));
