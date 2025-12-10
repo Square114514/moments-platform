@@ -18,7 +18,6 @@ function removeToken() {
 
 // 创建 axios 实例
 const axiosInstance = axios.create({
-  //1
   baseURL,
   timeout: defaultTimeout,
   headers: {

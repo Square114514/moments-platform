@@ -24,6 +24,5 @@
     "h5" : {
         "title" : "YourAppName",
         "favicon" : "static/favicon.ico"
-    },
-    "vueVersion" : "3"
+    }
 }
