@@ -147,9 +147,9 @@ public class CommentServiceImpl implements CommentService {
     CommentUserDTO dto = new CommentUserDTO();
     dto.setUserId(user.getUserId());
     // 没有 nickname 字段就先用 account 当昵称
-    dto.setNickname(user.getAccount());
+    dto.setNickname(user.getNickname());
     // 头像字段暂时不知道叫什么，先给 null，后面根据表结构再改
-    dto.setAvatar(null);
+    dto.setAvatar(user.getAvatar());
     return dto;
   }
 }

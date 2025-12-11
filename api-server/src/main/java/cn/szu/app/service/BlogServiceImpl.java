@@ -66,6 +66,58 @@ public class BlogServiceImpl implements BlogService {
     return time.toString();
   }
 
+  /**
+   * 批量查询博客对应的图片 URL 列表（按 sortOrder 排序）
+   * key = blogId, value = 该动态的图片 URL 列表
+   */
+  private Map<Long, List<String>> queryImagesByBlogIds(Collection<Long> blogIds) {
+    if (blogIds == null || blogIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    // 1) 查询 blog_media 关联表，按 sortOrder 升序
+    LambdaQueryWrapper<BlogMediaEntity> bmQw = new LambdaQueryWrapper<>();
+    bmQw.in(BlogMediaEntity::getBlogId, blogIds)
+      .orderByAsc(BlogMediaEntity::getSortOrder);
+    List<BlogMediaEntity> blogMediaList = blogMediaMapper.selectList(bmQw);
+    if (blogMediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    // 2) 收集所有 mediaId
+    Set<Long> mediaIds = blogMediaList.stream()
+      .map(BlogMediaEntity::getMediaId)
+      .collect(Collectors.toSet());
+
+    // 3) 一次性查 media 表
+    List<MediaEntity> mediaList = mediaMapper.selectBatchIds(mediaIds);
+    if (mediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Map<Long, MediaEntity> mediaMap = mediaList.stream()
+      .collect(Collectors.toMap(MediaEntity::getMediaId, m -> m));
+
+    // 4) 组装 blogId -> List<imageUrl>
+    Map<Long, List<String>> result = new HashMap<>();
+    for (BlogMediaEntity bm : blogMediaList) {
+      MediaEntity media = mediaMap.get(bm.getMediaId());
+      if (media == null) {
+        continue;
+      }
+
+      String url = media.getMediaPath();
+      if (url == null || url.isBlank()) {
+        continue;
+      }
+      result.computeIfAbsent(bm.getBlogId(), id -> new ArrayList<>())
+        .add(url);
+    }
+
+    return result;
+  }
+
+
   // ===== 1. 公共动态看板 /api/blogs =====
   @Override
   public BlogBoardPageDTO getBlogBoard(int page, int size, String sort) {
@@ -92,6 +144,11 @@ public class BlogServiceImpl implements BlogService {
       dto.setTotal(0L);
       return dto;
     }
+
+    List<Long> blogIds = blogs.stream()
+      .map(BlogEntity::getBlogId)
+      .collect(Collectors.toList());
+    Map<Long, List<String>> imagesMap = queryImagesByBlogIds(blogIds);
 
     // 2) 批量查用户信息 -> AuthorDTO
     Set<Long> userIds = blogs.stream()
@@ -127,8 +184,9 @@ public class BlogServiceImpl implements BlogService {
           commentCountMap.getOrDefault(blog.getBlogId(), 0)
         );
         dto.setAuthor(authorMap.get(blog.getUserId()));
-        // 媒体部分暂时没接表，先返回空列表
-        dto.setImages(Collections.emptyList());
+        dto.setImages(
+          imagesMap.getOrDefault(blog.getBlogId(), Collections.emptyList())
+        );
         return dto;
       })
       .collect(Collectors.toList());
@@ -157,7 +215,6 @@ public class BlogServiceImpl implements BlogService {
 
     Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
     List<BlogEntity> blogs = resultPage.getRecords();
-
     if (blogs.isEmpty()) {
       MyBlogPageDTO dto = new MyBlogPageDTO();
       dto.setBlogList(Collections.emptyList());
@@ -166,6 +223,11 @@ public class BlogServiceImpl implements BlogService {
       dto.setTotal(0L);
       return dto;
     }
+
+    List<Long> blogIds = blogs.stream()
+      .map(BlogEntity::getBlogId)
+      .collect(Collectors.toList());
+    Map<Long, List<String>> imagesMap = queryImagesByBlogIds(blogIds);
 
     // 统计每条动态的评论数
     Map<Long, Integer> commentCountMap = new HashMap<>();
@@ -188,7 +250,9 @@ public class BlogServiceImpl implements BlogService {
         dto.setCommentCount(
           commentCountMap.getOrDefault(blog.getBlogId(), 0)
         );
-        dto.setImages(Collections.emptyList()); // 暂时无图片
+        dto.setImages(
+          imagesMap.getOrDefault(blog.getBlogId(), Collections.emptyList())
+        );
         return dto;
       })
       .collect(Collectors.toList());
@@ -222,7 +286,11 @@ public class BlogServiceImpl implements BlogService {
     BlogDetailDTO dto = new BlogDetailDTO();
     dto.setBlogId(blog.getBlogId());
     dto.setContent(blog.getContent());
-    dto.setImages(Collections.emptyList());  // 暂时无图片
+    Map<Long, List<String>> imagesMap = queryImagesByBlogIds(List.of(blogId));
+    dto.setImages(
+      imagesMap.getOrDefault(blogId, Collections.emptyList())
+    );
+    dto.setAuthor(authorDTO);
     dto.setAuthor(authorDTO);
     dto.setCommentCount((int) commentCount);
     dto.setPublishTime(formatTime(blog.getPublishTime()));
