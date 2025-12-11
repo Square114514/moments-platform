@@ -1,460 +1,412 @@
 <template>
-  <view class="post-container">
-    <!-- 文字输入 -->
-    <uni-easyinput
-      v-model="content"
-      type="textarea"
-      placeholder="这一刻的想法…"
-      auto-height
-      :maxlength="500"
-      class="content-input"
-    />
-
-    <!-- 图片选择 -->
-    <view class="section-title">
-      图片(最多9张)
-    </view>
-    <uni-file-picker
-      v-model="images"
-      :limit="9"
-      file-mediatype="image"
-      mode="grid"
-      @select="onSelectImg"
-      @delete="onDeleteImg"
-    />
-
-    <!-- 功能列表（可点击） -->
-    <uni-list>
-      <uni-list-item
-        title="可见范围"
-        clickable
-        :right-text="visibilityOptions[visibilityIndex]"
-        @click="openVisibility"
-      />
-      <uni-list-item
-        title="可见天数"
-        clickable
-        :right-text="daysOptions[daysIndex]"
-        @click="openDays"
-      />
-      <uni-list-item
-        title="话题标签"
-        clickable
-        :right-text="tags.length ? tags.join(' ') : '未添加'"
-        @click="openTag"
-      />
-    </uni-list>
-
-    <!-- 标签预览 -->
-    <view 
-      v-if="tags.length" 
-      class="tag-wrap"
-    >
-      <uni-tag
-        v-for="(tag, i) in tags"
-        :key="tag + i"
-        :text="tag"
-        type="primary"
-        inverted
-        closable
-        @close="removeTag(i)"
-      />
-    </view>
-
-    <!-- 操作按钮 -->
-    <view class="btn-wrap">
-      <button 
-        class="btn draft" 
-        @click="handleSaveDraft"
+  <view class="page">
+    <view class="nav">
+      <view
+        class="nav-icon"
+        @click="handleBack"
       >
-        保存草稿
-      </button>
-      <button 
-        class="btn publish" 
+        <uni-icons
+          type="back"
+          size="22"
+          color="#111"
+        />
+      </view>
+      <text class="nav-title">
+        发布动态
+      </text>
+      <view class="nav-actions">
+        <uni-icons
+          type="more"
+          size="20"
+          color="#111"
+        />
+        <view class="scope-dot" />
+      </view>
+    </view>
+
+    <view class="editor">
+      <textarea
+        v-model="content"
+        class="content-input"
+        :maxlength="MAX_LEN"
+        placeholder="说点什么..."
+        placeholder-class="placeholder"
+        @input="onContentInput"
+      />
+      <view class="counter">
+        已输入 {{ textCount }} / {{ MAX_LEN }}字
+      </view>
+    </view>
+
+    <view class="album">
+      <view
+        class="add-card"
+        @click="chooseImages"
+      >
+        <view class="plus">
+          <uni-icons
+            type="plusempty"
+            size="34"
+            color="#8c95a3"
+          />
+        </view>
+        <view
+          v-if="images.length"
+          class="badge"
+        >
+          {{ images.length }}
+        </view>
+      </view>
+      <view class="thumb-list">
+        <view
+          v-for="(img, idx) in images"
+          :key="img.localPath || img.remoteUrl || idx"
+          class="thumb-item"
+        >
+          <image
+            class="thumb-img"
+            :src="img.localPath || img.remoteUrl"
+            mode="aspectFill"
+          />
+          <view
+            class="thumb-close"
+            @click.stop="removeImage(idx)"
+          >
+            <uni-icons
+              type="closeempty"
+              size="16"
+              color="#fff"
+            />
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="bottom-bar">
+      <button
+        class="publish-btn"
+        :disabled="!canSubmit"
         @click="handlePublish"
       >
-        发布动态
+        <uni-icons
+          type="paperplane"
+          size="18"
+          color="#fff"
+        />
+        <text class="btn-text">
+          发表
+        </text>
       </button>
     </view>
-
-    <!-- 可见范围 Popup -->
-    <uni-popup 
-      ref="visibilityPopup" 
-      type="bottom" 
-      :mask-click="true"
-    >
-      <view class="popup-box">
-        <view 
-          class="popup-title" 
-        >
-          选择可见范围
-        </view>
-        <view
-          v-for="(item, idx) in visibilityOptions"
-          :key="idx"
-          class="popup-item"
-          :class="{ active: visibilityIndex === idx }"
-          @click="selectVisibility(idx)"
-        >
-          {{ item }}
-        </view>
-        <view 
-          class="popup-cancel" 
-          @click="closeVisibilityPopup"
-        >
-          取消
-        </view>
-      </view>
-    </uni-popup>
-
-    <!-- 可见天数 Popup -->
-    <uni-popup 
-      ref="daysPopup" 
-      type="bottom" 
-      :mask-click="true"
-    >
-      <view class="popup-box">
-        <view class="popup-title">
-          选择可见天数
-        </view>
-        <view
-          v-for="(d, idx) in daysOptions"
-          :key="idx"
-          class="popup-item"
-          :class="{ active: daysIndex === idx }"
-          @click="selectDays(idx)"
-        >
-          {{ d }}
-        </view>
-        <view 
-          class="popup-cancel" 
-          @click="closeDaysPopup"
-        >
-          取消
-        </view>
-      </view>
-    </uni-popup>
-
-    <!-- 添加标签 Popup -->
-    <uni-popup 
-      ref="tagPopup" 
-      type="center" 
-      :mask-click="true"
-    >
-      <view class="tag-popup">
-        <view class="tag-popup-title">
-          添加标签
-        </view>
-        <uni-easyinput
-          v-model="newTag"
-          placeholder="输入标签，例如：#校园生活"
-          @confirm="addTag"
-        />
-        <view class="tag-actions">
-          <button 
-            class="tag-add-btn" 
-            :disabled="!newTag.trim()"
-            @click="addTag"
-          >
-            添加
-          </button>
-          <button 
-            class="tag-cancel-btn" 
-            @click="closeTagPopup"
-          >
-            取消
-          </button>
-        </view>
-      </view>
-    </uni-popup>
   </view>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { post } from '@/utils/api-utils/request';
+import { getToken } from '@/utils/storage';
 
-/* 文本内容 */
+const MAX_LEN = 233;
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+
 const content = ref('');
-
-/* 图片数组 */
 const images = ref([]);
+const submitting = ref(false);
 
-/* 可见范围 */
-const visibilityOptions = ['公开', '仅好友', '部分可见', '不给谁看'];
-const visibilityIndex = ref(0);
-const visibilityPopup = ref(null);
+const textCount = computed(() => Math.min(content.value.length, MAX_LEN));
+const canSubmit = computed(() => {
+  return !submitting.value && (content.value.trim().length > 0 || images.value.length > 0);
+});
 
-/* 可见天数 */
-const daysOptions = ['3天', '7天', '30天', '永久'];
-const daysIndex = ref(3);
-const daysPopup = ref(null);
-
-/* 标签 */
-const tags = ref([]);
-const tagPopup = ref(null);
-const newTag = ref('');
-
-/* 事件处理：图片 */
-const onSelectImg = (e) => {
-};
-
-const onDeleteImg = (e) => {
-};
-
-/* 打开 popup 的方法 */
-const openVisibility = () => {
-  visibilityPopup.value.open();
-};
-
-const openDays = () => {
-  daysPopup.value.open();
-};
-
-const openTag = () => {
-  tagPopup.value.open();
-};
-
-/* 关闭 popup 的方法 */
-const closeVisibilityPopup = () => {
-  visibilityPopup.value.close();
-};
-
-const closeDaysPopup = () => {
-  daysPopup.value.close();
-};
-
-const closeTagPopup = () => {
-  tagPopup.value.close();
-  newTag.value = '';
-};
-
-/* popup 选择项的回调 */
-const selectVisibility = (idx) => {
-  visibilityIndex.value = idx;
-  closeVisibilityPopup();
-};
-
-const selectDays = (idx) => {
-  daysIndex.value = idx;
-  closeDaysPopup();
-};
-
-/* 标签管理 */
-const addTag = () => {
-  const raw = (newTag.value || '').trim();
-  if (!raw) return;
-  
-  // 以 # 开头为优先，如果用户没输 #，自动加
-  const t = raw.startsWith('#') ? raw : '#' + raw;
-  if (!tags.value.includes(t)) {
-    tags.value.push(t);
+const onContentInput = () => {
+  if (content.value.length > MAX_LEN) {
+    content.value = content.value.slice(0, MAX_LEN);
   }
-  newTag.value = '';
-  closeTagPopup();
 };
 
-const removeTag = (index) => {
-  tags.value.splice(index, 1);
+const handleBack = () => {
+  uni.navigateBack();
 };
 
-/* 发布与保存草稿 */
-const handlePublish = async () => {
-  // 校验
-  if (!content.value.trim() && images.value.length === 0) {
-    uni.showToast({ title: '请输入内容或选择图片', icon: 'none' });
+const ensureLogin = () => {
+  const token = getToken();
+  if (!token) {
+    uni.showToast({ title: '请先登录', icon: 'none' });
+    setTimeout(() => {
+      uni.navigateTo({ url: '/pages/login/login' });
+    }, 600);
+    return false;
+  }
+  return true;
+};
+
+const chooseImages = () => {
+  if (!ensureLogin()) return;
+
+  const remain = 9 - images.value.length;
+  if (remain <= 0) {
+    uni.showToast({ title: '最多选择9张图片', icon: 'none' });
     return;
   }
 
-  uni.showLoading({ title: '发布中...' });
-
-  try {
-    // 处理 images：将 file-picker 的 items 规范化为 url/path 数组
-    const imageUrls = images.value.map((it) => {
-      return it.url || it.path || it.preview || it.filePath || '';
-    }).filter(Boolean);
-
-    // 模拟发布成功
-    setTimeout(() => {
-      uni.hideLoading();
-      uni.showToast({ title: '发布成功', icon: 'success' });
-      
-      // 清空表单
-      content.value = '';
-      images.value = [];
-      tags.value = [];
-      
-      // 返回上一页
-      setTimeout(() => {
-        uni.navigateBack();
-      }, 1500);
-    }, 2000);
-  } catch (err) {
-    uni.hideLoading();
-    uni.showToast({ title: '发布失败', icon: 'none' });
-  }
+  uni.chooseImage({
+    count: remain,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: (res) => {
+      const list = (res.tempFilePaths || []).map((path) => ({
+        localPath: path,
+        remoteUrl: '',
+      }));
+      images.value = images.value.concat(list);
+    },
+  });
 };
 
-const handleSaveDraft = () => {
-  const draft = {
-    content: content.value,
-    images: images.value,
-    visibility: visibilityOptions[visibilityIndex.value],
-    visibleDays: daysIndex.value === 3 ? 0 : [3, 7, 30][daysIndex.value],
-    tags: tags.value,
-    savedAt: new Date().toISOString(),
-  };
-  
-  // 本地存储草稿示例
-  const listJson = uni.getStorageSync('local_drafts') || '[]';
-  const list = JSON.parse(listJson);
-  list.unshift(draft);
-  uni.setStorageSync('local_drafts', JSON.stringify(list));
-  uni.showToast({ title: '草稿已保存', icon: 'success' });
+const removeImage = (idx) => {
+  images.value.splice(idx, 1);
+};
+
+const uploadAllImages = async () => {
+  const token = getToken();
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  const uploadUrl = `${API_BASE}/upload/image`;
+
+  const tasks = images.value.map((img, index) => {
+    if (img.remoteUrl) return Promise.resolve(img.remoteUrl);
+
+    return new Promise((resolve, reject) => {
+      uni.uploadFile({
+        url: uploadUrl,
+        filePath: img.localPath,
+        name: 'file',
+        header: headers,
+        success: (res) => {
+          try {
+            const data = JSON.parse(res.data || '{}');
+            if (data.code === 0 && data.data?.imageURL) {
+              images.value[index].remoteUrl = data.data.imageURL;
+              resolve(data.data.imageURL);
+            } else {
+              reject(new Error(data.msg || '上传失败'));
+            }
+          } catch (_err) {
+            console.error('上传响应解析失败', _err);
+            reject(new Error('上传响应解析失败'));
+          }
+        },
+        fail: (err) => reject(err),
+      });
+    });
+  });
+
+  return Promise.all(tasks);
+};
+
+const handlePublish = async () => {
+  if (!ensureLogin()) return;
+  if (!canSubmit.value) {
+    uni.showToast({ title: '写点内容或选择图片', icon: 'none' });
+    return;
+  }
+
+  submitting.value = true;
+  uni.showLoading({ title: '发布中...' });
+  try {
+    const imageUrls = await uploadAllImages();
+    const resp = await post('/api/blogs', {
+      content: content.value.trim(),
+      images: imageUrls,
+    });
+
+    if (resp.code === 0) {
+      uni.showToast({ title: '发布成功', icon: 'success' });
+      content.value = '';
+      images.value = [];
+      setTimeout(() => uni.navigateBack(), 800);
+    } else {
+      throw new Error(resp.msg || '发布失败');
+    }
+  } catch (err) {
+    uni.showToast({ title: err?.message || '发布失败', icon: 'none' });
+  } finally {
+    uni.hideLoading();
+    submitting.value = false;
+  }
 };
 </script>
 
 <style scoped>
-.post-container {
-  padding: 20rpx;
-  background: #f7f7f8;
+.page {
   min-height: 100vh;
+  background: #ffffff;
+  padding: 16px 16px 90px;
+  box-sizing: border-box;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.nav-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f7fb;
+}
+
+.nav-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scope-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  border: 1px solid #e5e7eb;
+}
+
+.editor {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 12px;
 }
 
 .content-input {
-  margin-bottom: 20rpx;
-  background: #fff;
-  border-radius: 12rpx;
+  width: 100%;
+  min-height: 220px;
+  font-size: 30rpx;
+  line-height: 1.6;
+  color: #0f172a;
 }
 
-.section-title {
-  margin-top: 30rpx;
-  margin-bottom: 10rpx;
-  font-size: 28rpx;
-  color: #333;
-  font-weight: 500;
+.placeholder {
+  color: #94a3b8;
 }
 
-.tag-wrap {
+.counter {
+  text-align: right;
+  color: #6b7280;
+  font-size: 24rpx;
+  margin-top: 8px;
+}
+
+.album {
+  margin-top: 30px;
+}
+
+.add-card {
+  width: 160rpx;
+  height: 160rpx;
+  border: 1px dashed #d1d5db;
+  border-radius: 12px;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.plus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge {
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  min-width: 32rpx;
+  padding: 0 8rpx;
+  height: 32rpx;
+  border-radius: 16rpx;
+  background: #facc15;
+  color: #0f172a;
+  font-size: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.thumb-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 12rpx;
-  margin: 20rpx 0;
-  padding: 20rpx;
-  background: #fff;
-  border-radius: 12rpx;
+  gap: 12px;
+  margin-top: 14px;
 }
 
-.btn-wrap {
+.thumb-item {
+  position: relative;
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f1f5f9;
+}
+
+.thumb-img {
+  width: 100%;
+  height: 100%;
+}
+
+.thumb-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 18rpx;
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
-  justify-content: flex-end;
-  gap: 20rpx;
-  margin-top: 40rpx;
-  padding: 0 20rpx;
+  align-items: center;
+  justify-content: center;
 }
 
-.btn {
-  padding: 20rpx 40rpx;
-  border-radius: 12rpx;
-  font-size: 28rpx;
-  border: none;
-}
-
-.btn.publish {
-  background: #66CCFF;
-  color: #fff;
-}
-
-.btn.draft {
-  background: #999;
-  color: #fff;
-}
-
-/* Popup 样式 */
-.popup-box {
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px);
   background: #fff;
-  border-radius: 24rpx 24rpx 0 0;
-  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
 }
 
-.popup-title {
-  padding: 30rpx 0;
-  text-align: center;
+.publish-btn {
+  width: 100%;
+  height: 90rpx;
+  border-radius: 12rpx;
+  background: linear-gradient(90deg, #73c1ff, #66ccff);
+  color: #fff;
   font-size: 32rpx;
-  font-weight: 600;
-  color: #333;
-  border-bottom: 1rpx solid #f0f0f0;
-}
-
-.popup-item {
-  padding: 30rpx 0;
-  text-align: center;
-  border-bottom: 1rpx solid #f0f0f0;
-  font-size: 30rpx;
-  color: #333;
-}
-
-.popup-item.active {
-  color: #1a73e8;
-  font-weight: 500;
-}
-
-.popup-item:last-child {
-  border-bottom: none;
-}
-
-.popup-cancel {
-  padding: 30rpx 0;
-  text-align: center;
-  font-size: 30rpx;
-  color: #666;
-  background: #f8f8f8;
-  margin-top: 20rpx;
-}
-
-/* 标签弹窗 */
-.tag-popup {
-  background: white;
-  padding: 40rpx;
-  width: 600rpx;
-  border-radius: 20rpx;
-  margin: 0 20rpx;
-}
-
-.tag-popup-title {
-  font-size: 32rpx;
-  font-weight: 600;
-  text-align: center;
-  margin-bottom: 30rpx;
-  color: #333;
-}
-
-.tag-actions {
+  border: none;
   display: flex;
-  gap: 20rpx;
-  margin-top: 30rpx;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
 }
 
-.tag-add-btn {
-  flex: 1;
-  background: #1a73e8;
-  color: white;
-  padding: 20rpx 0;
-  border-radius: 8rpx;
-  font-size: 28rpx;
-  border: none;
+.publish-btn:disabled {
+  opacity: 0.6;
 }
 
-.tag-add-btn:disabled {
-  background: #ccc;
-}
-
-.tag-cancel-btn {
-  flex: 1;
-  background: #f0f0f0;
-  color: #333;
-  padding: 20rpx 0;
-  border-radius: 8rpx;
-  font-size: 28rpx;
-  border: none;
+.btn-text {
+  margin-left: 6rpx;
 }
 </style>
