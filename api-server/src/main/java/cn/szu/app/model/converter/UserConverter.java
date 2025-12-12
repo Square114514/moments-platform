@@ -2,6 +2,7 @@ package cn.szu.app.model.converter;
 
 import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.model.dto.UserInfoDTO;
+import cn.szu.app.model.dto.UserUpdateResponseDTO;
 import cn.szu.app.model.entity.UserEntity;
 
 public class UserConverter {
@@ -11,7 +12,7 @@ public class UserConverter {
      * @param userEntity User实体
      * @return 用户信息DTO
      */
-    public static UserInfoDTO toDto(UserEntity userEntity) {
+    public static UserInfoDTO toInfoDto(UserEntity userEntity) {
         if (userEntity == null) {
             return null;
         }
@@ -25,6 +26,29 @@ public class UserConverter {
             userInfoDto.setRegistrationDate(DateFormatUtils.formatLocalDateTime(userEntity.getRegistrationDate()));
         }
         return userInfoDto;
+    }
+
+    /**
+     * 将User实体转换为用户更新响应DTO
+     * @param userEntity
+     * @return
+     */
+    public static UserUpdateResponseDTO toUpdateResponseDto(UserEntity userEntity) {
+        if (userEntity == null) {
+            return null;
+        }
+        UserUpdateResponseDTO responseDTO = new UserUpdateResponseDTO();
+        responseDTO.setUserId(userEntity.getUserId());
+        responseDTO.setNickname(userEntity.getNickname());
+        responseDTO.setAvatar(userEntity.getAvatar());
+        responseDTO.setPhoneNumber(userEntity.getPhoneNumber());
+        if(userEntity.getRegistrationDate() != null) {
+            responseDTO.setRegistrationDate(DateFormatUtils.formatLocalDateTime(userEntity.getRegistrationDate()));
+        }
+        if(userEntity.getUpdateTime() != null) {
+            responseDTO.setUpdateTime(DateFormatUtils.formatLocalDateTime(userEntity.getUpdateTime()));
+        }
+        return responseDTO;
     }
 
 }
