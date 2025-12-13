@@ -45,7 +45,7 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:8080', // 后端地址
         changeOrigin: true, // 允许跨域
-        rewrite: (path) => path.replace(/^\/api/, ''), // 去掉 /api 前缀
+        //rewrite: (path) => path.replace(/^\/api/, ''), // 去掉 /api 前缀
       },      
     },
   },

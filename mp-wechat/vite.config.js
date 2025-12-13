@@ -43,7 +43,6 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
-        //rewrite: (path) => path.replace(/^\/api/, ''),
       },
       // springdoc 文档相关
       '/api-docs': { target: 'http://localhost:8080', changeOrigin: true },
