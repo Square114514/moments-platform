@@ -6,7 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
-import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.TokenGenerator;

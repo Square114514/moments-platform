@@ -1,6 +1,6 @@
 package cn.szu.app.controller;
 
-import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.handler.GlobalExceptionHandler;
 import cn.szu.app.model.dto.CommentPageDTO;
 import cn.szu.app.service.BlogService;

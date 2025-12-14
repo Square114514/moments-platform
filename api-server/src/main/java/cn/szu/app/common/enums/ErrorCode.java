@@ -1,4 +1,4 @@
-package cn.szu.app.common;
+package cn.szu.app.common.enums;
 
 import lombok.Getter;
 

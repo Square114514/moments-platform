@@ -1,6 +1,6 @@
 package cn.szu.app.service;
 
-import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.PasswordUtil;

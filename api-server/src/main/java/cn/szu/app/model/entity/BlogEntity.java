@@ -1,6 +1,6 @@
 package cn.szu.app.model.entity;
 
-import cn.szu.app.common.BlogStatus;
+import cn.szu.app.common.enums.BlogStatus;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 

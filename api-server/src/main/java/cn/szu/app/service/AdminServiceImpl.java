@@ -11,7 +11,7 @@ import cn.szu.app.model.entity.AdminEntity;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 
-import static cn.szu.app.common.ErrorCode.*;
+import static cn.szu.app.common.enums.ErrorCode.*;
 
 @Service
 public class AdminServiceImpl implements AdminService {

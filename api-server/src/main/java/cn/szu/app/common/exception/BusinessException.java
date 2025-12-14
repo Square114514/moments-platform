@@ -1,6 +1,6 @@
 package cn.szu.app.common.exception;
 
-import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.enums.ErrorCode;
 
 /**
  * 业务异常类

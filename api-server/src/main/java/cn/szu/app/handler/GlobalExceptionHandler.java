@@ -1,7 +1,7 @@
 package cn.szu.app.handler;
 
 import cn.szu.app.common.ApiResponse;
-import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.MethodArgumentNotValidException;

@@ -1,6 +1,6 @@
 package cn.szu.app.service;
 
-import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.ImageThumbnailUtils;
 import cn.szu.app.config.UploadProperties;

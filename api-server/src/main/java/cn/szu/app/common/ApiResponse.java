@@ -1,5 +1,6 @@
 package cn.szu.app.common;
 
+import cn.szu.app.common.enums.ErrorCode;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

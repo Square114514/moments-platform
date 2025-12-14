@@ -2,7 +2,7 @@ package cn.szu.app.service;
 
 import org.springframework.stereotype.Service;
 
-import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.converter.UserConverter;

@@ -1,6 +1,5 @@
 package cn.szu.app.service;
 
-import cn.szu.app.common.ErrorCode;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.config.UploadProperties;
 import cn.szu.app.mapper.MediaMapper;

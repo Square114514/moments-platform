@@ -1,6 +1,6 @@
 package cn.szu.app.model.dto;
 
-import cn.szu.app.common.BlogStatus;
+import cn.szu.app.common.enums.BlogStatus;
 import lombok.Data;
 
 @Data

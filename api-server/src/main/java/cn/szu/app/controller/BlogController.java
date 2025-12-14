@@ -1,7 +1,7 @@
 package cn.szu.app.controller;
 
 import cn.szu.app.common.ApiResponse;
-import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.auth.PublicApi;
 import cn.szu.app.model.dto.*;
 import cn.szu.app.service.BlogService;

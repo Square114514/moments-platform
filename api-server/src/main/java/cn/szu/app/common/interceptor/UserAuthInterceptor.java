@@ -1,6 +1,6 @@
 package cn.szu.app.common.interceptor;
 
-import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.SessionType;
 import cn.szu.app.common.auth.TokenManager;

@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import cn.szu.app.common.ApiResponse;
-import cn.szu.app.common.ErrorCode;
+import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.handler.GlobalExceptionHandler;
 import cn.szu.app.model.dto.UserLoginRequestDTO;
