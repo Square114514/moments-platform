@@ -5,5 +5,5 @@ import lombok.Data;
 @Data
 public class BlogPostRequestDTO {
   private String content;
-  private String[] images;
+  private Long[] imageIdList;
 }

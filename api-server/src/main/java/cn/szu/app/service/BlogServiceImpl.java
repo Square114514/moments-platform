@@ -1,5 +1,7 @@
 package cn.szu.app.service;
 
+import cn.szu.app.common.BlogStatus;
+import cn.szu.app.common.ErrorCode;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.mapper.*;
 import cn.szu.app.model.dto.*;
@@ -11,14 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.net.URI;
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -125,7 +120,7 @@ public class BlogServiceImpl implements BlogService {
     // 1) 分页查询 blog 表（仅已发布、未删除）
     Page<BlogEntity> mpPage = new Page<>(page, size);
     LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
-    wrapper.eq(BlogEntity::getStatus, 1)        // 1=已发布
+    wrapper.eq(BlogEntity::getStatus, BlogStatus.PUBLISHED)        // 1=已发布
       .eq(BlogEntity::getIsDeleted, 0);    // 未软删
 
     // sort 目前只有 time
@@ -299,66 +294,55 @@ public class BlogServiceImpl implements BlogService {
   }
 
   @Override
-  @Transactional(rollbackFor = Exception.class)
   public BlogPostRespDTO postBlog(HttpServletRequest request, BlogPostRequestDTO dto) {
 
     BlogEntity blog = new BlogEntity();
     blog.setUserId((Long) request.getAttribute("currUserId"));
     blog.setContent(dto.getContent());
-    blog.setCreateTime(LocalDateTime.now());
     blog.setPublishTime(LocalDateTime.now());
-    blog.setStatus(1);
-    blog.setIsDeleted(0);
+    blog.setStatus(BlogStatus.PUBLISHED);
+    blog.setIsDeleted(0); // 0 - 未删除
 
-    blogMapper.insert(blog);
+    int blogInsertCount = blogMapper.insert(blog);
+    // 校验插入结果
+    if (blogInsertCount != 1) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(),"动态发布失败，请重试");
+    }
 
-    if (dto.getImages() != null && dto.getImages().length > 0) {
-      String baseUrl = request.getScheme() + "://" + request.getServerName();
-      int port = request.getServerPort();
-      if (port != 80 && port != 443) {
-        baseUrl += ":" + port;
+    if (dto.getImageIdList() != null && dto.getImageIdList().length > 0) {
+
+      if (dto.getImageIdList().length > 9) {
+        throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(),"单次发布博客最多可关联9张图片");
       }
 
       int sortOrder = 1; // 图片排序序号
-      for (String rawImageUrl : dto.getImages()) {
-        // 跳过空URL，避免无效解析
-        String imageUrlStr = rawImageUrl == null ? null : rawImageUrl.trim();
-        if (imageUrlStr == null || imageUrlStr.isEmpty()) {
-          continue;
+      for (Long imageId : dto.getImageIdList()) {
+
+        if (imageId == null || imageId <= 0) {
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "图片ID不合法：" + imageId);
         }
 
-        // 构建媒体实体并解析图片信息
-        MediaEntity media = new MediaEntity();
-        media.setUploaderId(blog.getUserId());
-        media.setMediaType(1); // 1=图片
-        media.setMediaPath(imageUrlStr);
+        MediaEntity media = mediaMapper.selectById(imageId);
+        if(media == null) {
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "图片不存在");
+        }
 
-        try {
-          // 核心：纯JDK解析图片大小、宽高、格式
-          String urlForParse = imageUrlStr.startsWith("http")
-            ? imageUrlStr
-            : baseUrl + (imageUrlStr.startsWith("/") ? imageUrlStr : "/" + imageUrlStr);
-          ImageMetaInfo imageMetaInfo = parseImageMeta(urlForParse);
-          media.setFileSize(imageMetaInfo.fileSize()); // 图片大小（字节）
-          media.setWidth(imageMetaInfo.width());       // 宽度
-          media.setHeight(imageMetaInfo.height());     // 高度
-          media.setFileFormat(imageMetaInfo.format()); // 图片格式（jpg/png等）
+        if (media.getUploaderId() == null || media.getUploaderId() <= 0 || !media.getUploaderId().equals(blog.getUserId())) {
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "存在非本人的图片ID，发布失败");
+        }
 
-          // 插入媒体表并回填ID
-          mediaMapper.insert(media);
-
-          // 3. 构建博客-媒体关联表数据
-          BlogMediaEntity blogMedia = new BlogMediaEntity();
-          blogMedia.setBlogId(blog.getBlogId());
-          blogMedia.setMediaId(media.getMediaId());
-          blogMedia.setSortOrder(sortOrder);
+        // 构建博客-媒体关联表数据
+        BlogMediaEntity blogMedia = new BlogMediaEntity();
+        blogMedia.setBlogId(blog.getBlogId());
+        blogMedia.setMediaId(imageId);
+        blogMedia.setSortOrder(sortOrder);
+        try{
           blogMediaMapper.insert(blogMedia);
-
-          sortOrder++; // 序号自增
-        } catch (Exception e) {
-          // 可根据业务选择：抛出异常/跳过该图片/记录日志
-          throw new RuntimeException("解析图片[" + imageUrlStr + "]失败：" + e.getMessage(), e);
+        }catch (Exception e){
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "图片关联失败，发布失败");
         }
+        sortOrder++; // 序号自增
+
       }
     }
 
@@ -386,7 +370,7 @@ public class BlogServiceImpl implements BlogService {
     LambdaUpdateWrapper<BlogEntity> updateWrapper = new LambdaUpdateWrapper<>();
     updateWrapper.eq(BlogEntity::getBlogId, blogId)
       .set(BlogEntity::getIsDeleted, 1) // 或1（根据字段类型）
-      .set(BlogEntity::getStatus, 4)
+      .set(BlogEntity::getStatus, BlogStatus.DELETED)
       .set(BlogEntity::getUpdateTime, LocalDateTime.now());
     blogMapper.update(null, updateWrapper); // 注意第一个参数为null
 
@@ -408,7 +392,7 @@ public class BlogServiceImpl implements BlogService {
 
     BlogDeleteRespDTO resp = new BlogDeleteRespDTO();
     resp.setBlogId(blog.getBlogId());
-    resp.setStatus(4);
+    resp.setStatus(BlogStatus.DELETED);
 
     return resp;
   }
@@ -424,110 +408,4 @@ public class BlogServiceImpl implements BlogService {
     return dto;
   }
 
-  /**
-   * JDK 17：解析图片元信息（使用HttpClient替代HttpURLConnection）
-   * @param imageUrl 图片URL
-   * @return 密封的图片元信息
-   * @throws IOException          IO异常
-   * @throws InterruptedException 线程中断异常
-   */
-  protected ImageMetaInfo parseImageMeta(String imageUrl) throws IOException, InterruptedException {
-    // 构建HTTP请求（JDK 17：简洁的HttpRequest构建）
-    HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(imageUrl))
-            .timeout(Duration.ofSeconds(5)) // 读取超时5秒
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-            .GET()
-            .build();
-
-    // 发送请求并获取字节流（JDK 17：HttpResponse.BodyHandlers.ofByteArray()）
-    HttpResponse<byte[]> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofByteArray());
-
-    // 校验响应状态（JDK 17：增强switch表达式）
-    if (response.statusCode() != 200) {
-      throw new IOException();
-    }
-
-    byte[] imageBytes = response.body();
-    if (imageBytes == null || imageBytes.length == 0) {
-      throw new IOException();
-    }
-
-    // 解析宽高（JDK 17：try-with-resources 自动关闭ByteArrayInputStream）
-    try (ByteArrayInputStream bais = new ByteArrayInputStream(imageBytes)) {
-      BufferedImage bufferedImage = ImageIO.read(bais);
-      if (bufferedImage == null) {
-        throw new IOException();
-      }
-
-      // 解析图片格式（JDK 17：简化switch表达式）
-      String format = resolveImageFormat(imageUrl, imageBytes);
-
-      // 返回密封类实例（JDK 17：record 简化数据载体）
-      return new ImageMetaInfo((long) imageBytes.length, bufferedImage.getWidth(), bufferedImage.getHeight(), format);
-    }
-  }
-
-  /**
-   * JDK 17：解析图片格式（URL后缀 + 魔数兜底）
-   */
-  private String resolveImageFormat(String imageUrl, byte[] imageBytes) {
-    // 1. 从URL后缀解析
-    String lowerUrl = imageUrl.toLowerCase();
-    int lastDot = lowerUrl.lastIndexOf('.');
-    if (lastDot > 0 && lastDot < lowerUrl.length() - 1) {
-      String suffix = lowerUrl.substring(lastDot + 1);
-      return switch (suffix) {
-        case "jpg", "jpeg", "png", "gif", "bmp", "webp" -> suffix;
-        default -> resolveFormatByMagicNumber(imageBytes);
-      };
-    }
-
-    // 2. 魔数兜底
-    return resolveFormatByMagicNumber(imageBytes);
-  }
-
-  /**
-   * JDK 17：通过魔数（Magic Number）解析图片格式
-   */
-  private String resolveFormatByMagicNumber(byte[] imageBytes) {
-    if (imageBytes.length < 4) {
-      return "unknown";
-    }
-
-    // JDK 17：简化字节转16进制（无第三方工具）
-    String hexHeader = bytesToHex(imageBytes, 4);
-    return switch (hexHeader) {
-      case "89504E47" -> "png";
-      case "FFD8FFE0", "FFD8FFE1", "FFD8FFE2" -> "jpg";
-      case "47494638" -> "gif";
-      case "424D" -> "bmp"; // BMP前2字节
-      case "52494646" -> "webp"; // WEBP前4字节
-      default -> "unknown";
-    };
-  }
-
-  /**
-   * JDK 17：字节数组转16进制字符串（精简实现）
-   */
-  private String bytesToHex(byte[] bytes, int length) {
-    StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < Math.min(length, bytes.length); i++) {
-      sb.append(String.format("%02X", bytes[i]));
-    }
-    return sb.toString();
-  }
-
-  /**
-   * JDK 17：密封类（Sealed Class）+ Record 简化数据载体
-   * 限制只能被当前包内类继承，增强类型安全
-   */
-  sealed interface ImageMeta permits ImageMetaInfo {
-    String format();
-  }
-
-  /**
-   * JDK 17：Record 自动生成getter、equals、hashCode等，简化数据封装
-   */
-  protected record ImageMetaInfo(Long fileSize, int width, int height, String format) implements ImageMeta {}
 }

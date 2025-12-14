@@ -1,5 +1,6 @@
 package cn.szu.app.model.entity;
 
+import cn.szu.app.common.BlogStatus;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
@@ -24,9 +25,9 @@ public class BlogEntity {
   @TableField("content")
   private String content;
 
-  /** 状态：0-待发布，1-已发布，2-禁用；默认 1 */
+  /** 状态：0-待发布，1-已发布，2-禁用, 3删除, 默认 1 */
   @TableField("status")
-  private Integer status;
+  private BlogStatus status;
 
   /** 创建时间，默认 CURRENT_TIMESTAMP */
   @TableField("create_time")

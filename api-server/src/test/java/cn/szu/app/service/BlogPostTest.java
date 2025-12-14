@@ -1,5 +1,7 @@
 package cn.szu.app.service;
 
+import cn.szu.app.common.BlogStatus;
+import cn.szu.app.common.ErrorCode;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.mapper.BlogMapper;
 import cn.szu.app.mapper.BlogMediaMapper;
@@ -25,7 +27,6 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -79,11 +80,10 @@ class BlogServiceImplTest {
   private final Long OTHER_USER_ID = 1002L; // 其他用户ID
   private final Long EXIST_BLOG_ID = 9999L; // 存在的动态ID
   private final Long NOT_EXIST_BLOG_ID = 8888L; // 不存在的动态ID
-  private final String TEST_CONTENT = "测试动态内容";
-  private final String[] TEST_IMAGE_URLS = {
-    "https://test.com/image1.png",
-    "https://test.com/image2.jpg"
-  };
+  private static final Long TEST_BLOG_ID = 2001L;
+  private static final Long TEST_IMAGE_ID_1 = 3001L;
+  private static final Long TEST_IMAGE_ID_2 = 3002L;
+
 
 
 
@@ -92,7 +92,7 @@ class BlogServiceImplTest {
     blog.setBlogId(EXIST_BLOG_ID);
     blog.setUserId(userId);
     blog.setIsDeleted(1); // 已删除
-    blog.setStatus(1);
+    blog.setStatus(BlogStatus.PUBLISHED);
     return blog;
   }
 
@@ -113,7 +113,7 @@ class BlogServiceImplTest {
 
       // 可选：若status也有默认值，同步模拟
       if (blog.getStatus() == null) {
-        blog.setStatus(1); // 1=已发布（对应数据库默认值）
+        blog.setStatus(BlogStatus.PUBLISHED); // 1=已发布（对应数据库默认值）
       }
 
       return 1; // 返回受影响行数
@@ -131,141 +131,203 @@ class BlogServiceImplTest {
   }
 
   /**
-   * 测试场景1：发布无图片的动态
+   * 测试场景：发布无图片的博客 - 正常流程
    */
   @Test
   void postBlog_WithoutImages_Success() {
-    // 1. 构造请求DTO
-    BlogPostRequestDTO requestDTO = new BlogPostRequestDTO();
-    requestDTO.setContent(TEST_CONTENT);
-    requestDTO.setImages(null); // 无图片
+    // 1. 构造请求参数
+    BlogPostRequestDTO dto = new BlogPostRequestDTO();
+    dto.setContent("测试博客内容");
+    dto.setImageIdList(null); // 无图片
 
-    // 2. 执行测试方法
-    BlogPostRespDTO response = blogService.postBlog(request, requestDTO);
+    // 2. Mock 依赖行为
+    // 模拟插入博客返回1（成功）
+    when(blogMapper.insert(any(BlogEntity.class))).thenAnswer(invocation -> {
+      // 模拟插入后设置博客ID（真实场景由MyBatis自增生成）
+      BlogEntity blog = invocation.getArgument(0);
+      blog.setBlogId(TEST_BLOG_ID);
+      return 1;
+    });
 
-    // 3. 验证结果
-    // 3.1 响应参数验证
-    assertNotNull(response);
-    assertEquals(9999L, response.getBlogId()); // 模拟的博客ID
-    assertNotNull(response.getPublishTime());
-    assertNotNull(response.getStatus()); // 原代码未设置status，此处根据实际业务调整
+    // 3. 执行测试方法
+    BlogPostRespDTO resp = blogService.postBlog(request, dto);
 
-    // 3.2 BlogMapper调用验证
-    verify(blogMapper, times(1)).insert(blogEntityCaptor.capture());
-    BlogEntity savedBlog = blogEntityCaptor.getValue();
-    assertEquals(TEST_USER_ID, savedBlog.getUserId());
-    assertEquals(TEST_CONTENT, savedBlog.getContent());
+    // 4. 断言结果
+    assertNotNull(resp);
+    assertEquals(TEST_BLOG_ID, resp.getBlogId());
+    assertEquals(BlogStatus.PUBLISHED, resp.getStatus()); // 状态为1（发布成功）
+    assertNotNull(resp.getPublishTime()); // 发布时间非空
 
-    // 3.3 媒体相关Mapper未被调用
-    verify(mediaMapper, never()).insert(any(MediaEntity.class));
+    // 5. 验证交互
+    verify(blogMapper, times(1)).insert(any(BlogEntity.class)); // 博客插入执行1次
+    verify(blogMediaMapper, never()).insert(any(BlogMediaEntity.class)); // 无图片，图片关联插入从未执行
+  }
+
+  /**
+   * 测试场景：发布带9张以内图片的博客 - 正常流程
+   */
+  @Test
+  void postBlog_WithValidImages_Success() {
+    // 1. 构造请求参数（2张图片）
+    BlogPostRequestDTO dto = new BlogPostRequestDTO();
+    dto.setContent("测试带图片的博客");
+    dto.setImageIdList(new Long[]{TEST_IMAGE_ID_1, TEST_IMAGE_ID_2});
+
+    // 2. Mock 依赖行为
+    // 模拟博客插入成功并设置ID
+    when(blogMapper.insert(any(BlogEntity.class))).thenAnswer(invocation -> {
+      BlogEntity blog = invocation.getArgument(0);
+      blog.setBlogId(TEST_BLOG_ID);
+      return 1;
+    });
+
+    // 模拟图片归属校验：图片上传者ID等于当前用户ID
+    MediaEntity media1 = new MediaEntity();
+    media1.setUploaderId(TEST_USER_ID);
+    MediaEntity media2 = new MediaEntity();
+    media2.setUploaderId(TEST_USER_ID);
+    when(mediaMapper.selectById(TEST_IMAGE_ID_1)).thenReturn(media1);
+    when(mediaMapper.selectById(TEST_IMAGE_ID_2)).thenReturn(media2);
+
+    // 修复：替换 doNothing() → 模拟 insert 返回1（成功）
+    when(blogMediaMapper.insert(any(BlogMediaEntity.class))).thenReturn(1);
+
+    // 3. 执行测试方法
+    BlogPostRespDTO resp = blogService.postBlog(request, dto);
+
+    // 4. 断言结果
+    assertNotNull(resp);
+    assertEquals(TEST_BLOG_ID, resp.getBlogId());
+
+    // 5. 验证交互
+    verify(blogMapper, times(1)).insert(any(BlogEntity.class));
+    verify(mediaMapper, times(1)).selectById(TEST_IMAGE_ID_1); // 校验图片1归属
+    verify(mediaMapper, times(1)).selectById(TEST_IMAGE_ID_2); // 校验图片2归属
+    verify(blogMediaMapper, times(2)).insert(any(BlogMediaEntity.class)); // 插入2条图片关联记录
+  }
+
+  /**
+   * 测试场景：博客插入失败（返回非1）- 抛出业务异常
+   */
+  @Test
+  void postBlog_BlogInsertFailed_ThrowException() {
+    // 1. 构造请求参数
+    BlogPostRequestDTO dto = new BlogPostRequestDTO();
+    dto.setContent("测试插入失败的博客");
+
+    // 2. Mock 依赖行为：插入博客返回0（失败）
+    when(blogMapper.insert(any(BlogEntity.class))).thenReturn(0);
+
+    // 3. 执行测试并断言异常
+    BusinessException exception = assertThrows(BusinessException.class, () -> blogService.postBlog(request, dto));
+
+    // 4. 断言异常信息
+    assertEquals(ErrorCode.PARAM_INVALID.getCode(), exception.getCode());
+    assertEquals("动态发布失败，请重试", exception.getMessage());
+
+    // 5. 验证交互
+    verify(blogMapper, times(1)).insert(any(BlogEntity.class));
+    verify(blogMediaMapper, never()).insert(any(BlogMediaEntity.class));
+  }
+
+
+  /**
+   * 测试场景：图片ID不合法（为空/负数）- 抛出业务异常
+   */
+  @Test
+  void postBlog_InvalidImageId_ThrowException() {
+    // 1. 构造请求参数（包含空ID和负数ID）
+    BlogPostRequestDTO dto = new BlogPostRequestDTO();
+    dto.setContent("测试无效图片ID");
+    dto.setImageIdList(new Long[]{null, -1L});
+
+    // 2. Mock 博客插入成功
+    when(blogMapper.insert(any(BlogEntity.class))).thenAnswer(invocation -> {
+      BlogEntity blog = invocation.getArgument(0);
+      blog.setBlogId(TEST_BLOG_ID);
+      return 1;
+    });
+
+    // 3. 执行测试并断言异常
+    BusinessException exception = assertThrows(BusinessException.class, () -> blogService.postBlog(request, dto));
+
+    // 4. 断言异常信息
+    assertEquals(ErrorCode.PARAM_INVALID.getCode(), exception.getCode());
+    assertTrue(exception.getMessage().contains("图片ID不合法：null"));
+
+    // 5. 验证交互
+    verify(blogMapper, times(1)).insert(any(BlogEntity.class));
+    verify(mediaMapper, never()).selectById(any()); // 图片ID不合法，未查询图片归属
+  }
+
+  /**
+   * 测试场景：图片非本人上传 - 抛出业务异常
+   */
+  @Test
+  void postBlog_ImageNotOwnedByUser_ThrowException() {
+    // 1. 构造请求参数
+    BlogPostRequestDTO dto = new BlogPostRequestDTO();
+    dto.setContent("测试非本人图片");
+    dto.setImageIdList(new Long[]{TEST_IMAGE_ID_1});
+
+    // 2. Mock 依赖行为
+    when(blogMapper.insert(any(BlogEntity.class))).thenAnswer(invocation -> {
+      BlogEntity blog = invocation.getArgument(0);
+      blog.setBlogId(TEST_BLOG_ID);
+      return 1;
+    });
+
+    // 模拟图片上传者ID不等于当前用户ID
+    MediaEntity media = new MediaEntity();
+    media.setUploaderId(9999L); // 其他用户ID
+    when(mediaMapper.selectById(TEST_IMAGE_ID_1)).thenReturn(media);
+
+    // 3. 执行测试并断言异常
+    BusinessException exception = assertThrows(BusinessException.class, () -> blogService.postBlog(request, dto));
+
+    // 4. 断言异常信息
+    assertEquals(ErrorCode.PARAM_INVALID.getCode(), exception.getCode());
+    assertEquals("存在非本人的图片ID，发布失败", exception.getMessage());
+
+    // 5. 验证交互
+    verify(mediaMapper, times(1)).selectById(TEST_IMAGE_ID_1);
     verify(blogMediaMapper, never()).insert(any(BlogMediaEntity.class));
   }
 
   /**
-   * 测试场景2：发布带图片的动态（正常图片URL）
-   * 注：此处mock了parseImageMeta方法，避免真实HTTP请求
+   * 测试场景：图片关联插入失败（抛异常）- 抛出业务异常
    */
   @Test
-  void postBlog_WithImages_Success() throws Exception {
-    // 1. 构造请求DTO
-    BlogPostRequestDTO requestDTO = new BlogPostRequestDTO();
-    requestDTO.setContent(TEST_CONTENT);
-    requestDTO.setImages(TEST_IMAGE_URLS);
+  void postBlog_BlogMediaInsertFailed_ThrowException() {
+    // 1. 构造请求参数
+    BlogPostRequestDTO dto = new BlogPostRequestDTO();
+    dto.setContent("测试图片关联失败");
+    dto.setImageIdList(new Long[]{TEST_IMAGE_ID_1});
 
-    // 2. Mock内部的parseImageMeta方法（避免真实HTTP请求）
-    BlogServiceImpl spyService = spy(blogService);
-    doReturn(new BlogServiceImpl.ImageMetaInfo(1024L, 800, 600, "png"))
-      .when(spyService).parseImageMeta(anyString());
+    // 2. Mock 依赖行为
+    when(blogMapper.insert(any(BlogEntity.class))).thenAnswer(invocation -> {
+      BlogEntity blog = invocation.getArgument(0);
+      blog.setBlogId(TEST_BLOG_ID);
+      return 1;
+    });
 
-    // 3. 执行测试方法
-    BlogPostRespDTO response = spyService.postBlog(request, requestDTO);
+    // 图片归属校验通过
+    MediaEntity media = new MediaEntity();
+    media.setUploaderId(TEST_USER_ID);
+    when(mediaMapper.selectById(TEST_IMAGE_ID_1)).thenReturn(media);
 
-    // 4. 验证结果
-    // 4.1 响应参数验证
-    assertNotNull(response);
-    assertEquals(9999L, response.getBlogId());
+    // 模拟图片关联插入抛异常
+    doThrow(new RuntimeException("数据库插入失败")).when(blogMediaMapper).insert(any(BlogMediaEntity.class));
 
-    // 4.2 BlogMapper调用验证
-    verify(blogMapper, times(1)).insert(any(BlogEntity.class));
+    // 3. 执行测试并断言异常
+    BusinessException exception = assertThrows(BusinessException.class, () -> blogService.postBlog(request, dto));
 
-    // 4.3 MediaMapper调用验证（2张图片，调用2次）
-    verify(mediaMapper, times(2)).insert(mediaEntityCaptor.capture());
-    verify(blogMediaMapper, times(2)).insert(blogMediaEntityCaptor.capture());
+    // 4. 断言异常信息
+    assertEquals(ErrorCode.PARAM_INVALID.getCode(), exception.getCode());
+    assertEquals("图片关联失败，发布失败", exception.getMessage());
 
-    // 4.4 媒体实体参数验证
-    List<MediaEntity> savedMedias = mediaEntityCaptor.getAllValues();
-    for (int i = 0; i < savedMedias.size(); i++) {
-      MediaEntity media = savedMedias.get(i);
-      assertEquals(TEST_USER_ID, media.getUploaderId());
-      assertEquals(1, media.getMediaType()); // 1=图片
-      assertEquals(TEST_IMAGE_URLS[i], media.getMediaPath());
-      assertEquals(1024, media.getFileSize()); // mock的文件大小
-      assertEquals(800, media.getWidth());
-      assertEquals(600, media.getHeight());
-      assertEquals("png", media.getFileFormat());
-    }
-
-    // 4.5 博客-媒体关联实体验证
-    List<BlogMediaEntity> savedBlogMedias = blogMediaEntityCaptor.getAllValues();
-    for (int i = 0; i < savedBlogMedias.size(); i++) {
-      BlogMediaEntity blogMedia = savedBlogMedias.get(i);
-      assertEquals(9999L, blogMedia.getBlogId());
-      assertNotNull(blogMedia.getMediaId());
-      assertEquals(i + 1, blogMedia.getSortOrder()); // 排序序号从1开始
-    }
-  }
-
-  /**
-   * 测试场景3：发布带空图片URL的动态（跳过空URL）
-   */
-  @Test
-  void postBlog_WithEmptyImageUrl_SkipEmpty() throws Exception {
-    // 1. 构造包含空URL的图片数组
-    String[] imageUrls = {
-      "", // 空字符串
-      null, // null
-      "https://test.com/valid.png"
-    };
-    BlogPostRequestDTO requestDTO = new BlogPostRequestDTO();
-    requestDTO.setContent(TEST_CONTENT);
-    requestDTO.setImages(imageUrls);
-
-    // 2. Mock parseImageMeta方法
-    BlogServiceImpl spyService = spy(blogService);
-    doReturn(new BlogServiceImpl.ImageMetaInfo(2048L, 1080, 720, "png"))
-      .when(spyService).parseImageMeta(anyString());
-
-    // 3. 执行测试方法
-    BlogPostRespDTO response = spyService.postBlog(request, requestDTO);
-
-    // 4. 验证：仅有效URL被处理（调用1次媒体插入）
-    assertNotNull(response);
-    verify(mediaMapper, times(1)).insert(any(MediaEntity.class));
+    // 5. 验证交互
     verify(blogMediaMapper, times(1)).insert(any(BlogMediaEntity.class));
-  }
-
-  /**
-   * 测试场景4：图片URL解析失败（抛出异常）
-   */
-  @Test
-  void postBlog_ImageParseFailed_ThrowException() throws Exception {
-    // 1. 构造请求DTO
-    BlogPostRequestDTO requestDTO = new BlogPostRequestDTO();
-    requestDTO.setContent(TEST_CONTENT);
-    requestDTO.setImages(new String[]{"https://test.com/invalid.jpg"});
-
-    // 2. Mock parseImageMeta抛出异常
-    BlogServiceImpl spyService = spy(blogService);
-    doThrow(new RuntimeException("图片解析失败"))
-      .when(spyService).parseImageMeta(anyString());
-
-    // 3. 执行测试并验证异常
-    RuntimeException exception = assertThrows(RuntimeException.class, () -> spyService.postBlog(request, requestDTO));
-    assertEquals("解析图片[https://test.com/invalid.jpg]失败：图片解析失败", exception.getMessage());
-
-    // 4. 验证：博客已插入，但媒体未插入
-    verify(blogMapper, times(1)).insert(any(BlogEntity.class));
-    verify(mediaMapper, never()).insert(any(MediaEntity.class));
   }
 
 //  @Test
@@ -326,7 +388,7 @@ class BlogServiceImplTest {
     blog.setBlogId(EXIST_BLOG_ID);
     blog.setUserId(userId);
     blog.setIsDeleted(0); // Boolean类型：false=未删除
-    blog.setStatus(1); // 初始状态
+    blog.setStatus(BlogStatus.PUBLISHED); // 初始状态
     return blog;
   }
 
