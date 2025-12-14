@@ -1,78 +1,56 @@
 package cn.szu.app.model.converter;
 
-import cn.szu.app.model.dto.AuthorDTO;
-import cn.szu.app.model.dto.BlogBoardItemDTO;
-import cn.szu.app.model.dto.BlogBoardPageDTO;
-import cn.szu.app.model.dto.BlogDetailDTO;
-import cn.szu.app.model.dto.MyBlogItemDTO;
-import cn.szu.app.model.dto.MyBlogPageDTO;
+import cn.szu.app.common.utils.DateFormatUtils;
+import cn.szu.app.model.dto.AuthorInfoDTO;
+import cn.szu.app.model.dto.BlogBoardResponseDTO;
+import cn.szu.app.model.dto.BlogDetailResponseDTO;
+import cn.szu.app.model.dto.MyBlogResponseDTO;
 import cn.szu.app.model.entity.BlogEntity;
+import cn.szu.app.model.entity.UserEntity;
 
-import java.sql.Timestamp;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Blog 相关 Entity <-> DTO 转换
+ * Blog 模块转换器：负责 BlogEntity -> 各类 ResponseDTO
+ * 只做“拼装返回体”，不做数据库查询、不做业务校验
  */
 public class BlogConverter {
 
-  /** 时间字符串格式，可以根据前端约定再改 */
-  private static final DateTimeFormatter DEFAULT_TIME_FORMATTER =
-    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
   /**
-   * 把实体里的时间（LocalDateTime / Timestamp / 其他）统一转成字符串
+   * BlogEntity -> 看板列表中的单条 BlogBoardResponseDTO.BlogItem
    */
-  private static String formatTime(Object time) {
-    if (time == null) {
-      return null;
-    }
-    if (time instanceof LocalDateTime ldt) {
-      return ldt.format(DEFAULT_TIME_FORMATTER);
-    }
-    if (time instanceof Timestamp ts) {
-      return ts.toLocalDateTime().format(DEFAULT_TIME_FORMATTER);
-    }
-    // 兜底：直接 toString
-    return time.toString();
-  }
-
-  /**
-   * BlogEntity -> 看板列表中的单条 BlogBoardItemDTO
-   *
-   * @param blog         动态实体
-   * @param author       作者信息
-   * @param commentCount 评论数量
-   * @param images       图片 URL 列表（暂无可传 Collections.emptyList()）
-   */
-  public static BlogBoardItemDTO toBoardItemDTO(BlogEntity blog,
-                                                AuthorDTO author,
-                                                int commentCount,
-                                                List<String> images) {
+  public static BlogBoardResponseDTO.BlogItem toBoardItemDTO(
+    BlogEntity blog,
+    AuthorInfoDTO author,
+    int commentCount,
+    List<String> images
+  ) {
     if (blog == null) {
       return null;
     }
-    BlogBoardItemDTO dto = new BlogBoardItemDTO();
+
+    BlogBoardResponseDTO.BlogItem dto = new BlogBoardResponseDTO.BlogItem();
     dto.setBlogId(blog.getBlogId());
     dto.setAuthor(author);
     dto.setContent(blog.getContent());
-    dto.setCommentCount(commentCount); // Integer
-    dto.setPublishTime(formatTime(blog.getPublishTime()));
+    dto.setCommentCount(commentCount);
+    dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
     dto.setImages(images != null ? images : Collections.emptyList());
     return dto;
   }
 
   /**
    * 组装看板分页 DTO：/api/blogs
+   * 字段：blogList/page/size/total（total 用 long）
    */
-  public static BlogBoardPageDTO buildBoardPageDTO(int page,
-                                                   int size,
-                                                   long total,
-                                                   List<BlogBoardItemDTO> blogList) {
-    BlogBoardPageDTO dto = new BlogBoardPageDTO();
+  public static BlogBoardResponseDTO buildBoardResponseDTO(
+    int page,
+    int size,
+    long total,
+    List<BlogBoardResponseDTO.BlogItem> blogList
+  ) {
+    BlogBoardResponseDTO dto = new BlogBoardResponseDTO();
     dto.setPage(page);
     dto.setSize(size);
     dto.setTotal(total);
@@ -81,31 +59,39 @@ public class BlogConverter {
   }
 
   /**
-   * BlogEntity -> 我的动态列表单条 MyBlogItemDTO
+   * BlogEntity -> 我的动态列表单条 MyBlogResponseDTO.BlogItem
    */
-  public static MyBlogItemDTO toMyBlogItemDTO(BlogEntity blog,
-                                              int commentCount,
-                                              List<String> images) {
+  public static MyBlogResponseDTO.BlogItem toMyBlogItemDTO(
+    BlogEntity blog,
+    int commentCount,
+    List<String> images
+  ) {
     if (blog == null) {
       return null;
     }
-    MyBlogItemDTO dto = new MyBlogItemDTO();
+
+    MyBlogResponseDTO.BlogItem dto = new MyBlogResponseDTO.BlogItem();
     dto.setBlogId(blog.getBlogId());
-    dto.setImages(images != null ? images : Collections.emptyList());
     dto.setContent(blog.getContent());
     dto.setCommentCount(commentCount);
-    dto.setPublishTime(formatTime(blog.getPublishTime()));
+    dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+    dto.setImages(images != null ? images : Collections.emptyList());
     return dto;
   }
 
   /**
    * 组装我的动态分页 DTO：/api/my/blogs
+   * （假设字段名也是 blogList/page/size/total 且 total 为 long）
+   *
+   * ⚠️ 如果你 MyBlogResponseDTO 字段名不同（比如 myBlogList），把 setBlogList 改成你的真实字段即可。
    */
-  public static MyBlogPageDTO buildMyBlogPageDTO(int page,
-                                                 int size,
-                                                 long total,
-                                                 List<MyBlogItemDTO> blogList) {
-    MyBlogPageDTO dto = new MyBlogPageDTO();
+  public static MyBlogResponseDTO buildMyBlogResponseDTO(
+    int page,
+    int size,
+    long total,
+    List<MyBlogResponseDTO.BlogItem> blogList
+  ) {
+    MyBlogResponseDTO dto = new MyBlogResponseDTO();
     dto.setPage(page);
     dto.setSize(size);
     dto.setTotal(total);
@@ -114,22 +100,41 @@ public class BlogConverter {
   }
 
   /**
-   * BlogEntity -> 动态详情 BlogDetailDTO：/api/blogs/{blogId}
+   * BlogEntity -> 动态详情 BlogDetailResponseDTO：/api/blogs/{blogId}
    */
-  public static BlogDetailDTO toDetailDTO(BlogEntity blog,
-                                          AuthorDTO author,
-                                          int commentCount,
-                                          List<String> images) {
+  public static BlogDetailResponseDTO toDetailDTO(
+    BlogEntity blog,
+    AuthorInfoDTO author,
+    int commentCount,
+    List<String> images
+  ) {
     if (blog == null) {
       return null;
     }
-    BlogDetailDTO dto = new BlogDetailDTO();
+
+    BlogDetailResponseDTO dto = new BlogDetailResponseDTO();
     dto.setBlogId(blog.getBlogId());
     dto.setContent(blog.getContent());
     dto.setImages(images != null ? images : Collections.emptyList());
     dto.setAuthor(author);
     dto.setCommentCount(commentCount);
-    dto.setPublishTime(formatTime(blog.getPublishTime()));
+    dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
     return dto;
   }
+
+  /**
+   * UserEntity -> AuthorInfoDTO
+   * 只做字段映射，不做数据库查询
+   */
+  public static AuthorInfoDTO toAuthorInfoDTO(UserEntity user) {
+    if (user == null) {
+      return null;
+    }
+    AuthorInfoDTO dto = new AuthorInfoDTO();
+    dto.setUserId(user.getUserId());
+    dto.setNickname(user.getNickname());
+    dto.setAvatar(user.getAvatar());
+    return dto;
+  }
+
 }

@@ -8,7 +8,7 @@ import java.util.List;
  * 单条动态的详情数据
  */
 @Data
-public class BlogDetailDTO {
+public class BlogDetailResponseDTO {
 
   /** 动态 ID */
   private Long blogId;
@@ -20,7 +20,7 @@ public class BlogDetailDTO {
   private List<String> images;
 
   /** 作者信息 */
-  private AuthorDTO author;
+  private AuthorInfoDTO author;
 
   /** 评论总数 */
   private Integer commentCount;

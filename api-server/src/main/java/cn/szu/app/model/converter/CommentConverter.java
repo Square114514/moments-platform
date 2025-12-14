@@ -1,98 +1,110 @@
 package cn.szu.app.model.converter;
 
-import cn.szu.app.model.dto.CommentDTO;
-import cn.szu.app.model.dto.CommentPageDTO;
-import cn.szu.app.model.dto.CommentUserDTO;
+import cn.szu.app.common.utils.DateFormatUtils;
+import cn.szu.app.model.dto.AuthorInfoDTO;
+import cn.szu.app.model.dto.CommentCreateResponseDTO;
+import cn.szu.app.model.dto.CommentPageResponseDTO;
 import cn.szu.app.model.entity.CommentEntity;
 
-import java.sql.Timestamp;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * 评论相关 Entity <-> DTO 转换
+ * 评论相关 Entity -> DTO 转换
+ * 只做“拼装返回体”，不做数据库查询、不做业务校验
  */
 public class CommentConverter {
 
-  /** 时间格式，可按前端约定再修改 */
-  private static final DateTimeFormatter DEFAULT_TIME_FORMATTER =
-    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-  /** 将时间统一转成字符串 */
-  private static String formatTime(Object time) {
-    if (time == null) {
-      return null;
-    }
-    if (time instanceof LocalDateTime ldt) {
-      return ldt.format(DEFAULT_TIME_FORMATTER);
-    }
-    if (time instanceof Timestamp ts) {
-      return ts.toLocalDateTime().format(DEFAULT_TIME_FORMATTER);
-    }
-    return time.toString();
-  }
-
   /**
-   * 单条 CommentEntity -> CommentDTO
+   * 单条 CommentEntity -> CommentCreateResponseDTO
+   * 用于：POST /api/blogs/{blogId}/comments
    *
-   * @param entity  评论实体
-   * @param userDTO 已经查好的评论用户信息（CommentUserDTO），可能为 null
+   * @param entity   评论实体
+   * @param author   已查好的作者信息（AuthorInfoDTO），可为 null
+   * @param parentId parentId 约定：顶级评论为 0（或你 service 传入的实际值）
    */
-  public static CommentDTO toCommentDTO(CommentEntity entity, CommentUserDTO userDTO) {
+  public static CommentCreateResponseDTO toCreateResponseDTO(
+    CommentEntity entity,
+    AuthorInfoDTO author,
+    Long parentId
+  ) {
     if (entity == null) {
       return null;
     }
-    CommentDTO dto = new CommentDTO();
+
+    CommentCreateResponseDTO dto = new CommentCreateResponseDTO();
     dto.setCommentId(entity.getCommentId());
     dto.setBlogId(entity.getBlogId());
-    dto.setUser(userDTO);
+    dto.setAuthor(author);
     dto.setContent(entity.getContent());
-    dto.setCommentTime(formatTime(entity.getCommentTime()));
+    dto.setCommentTime(DateFormatUtils.formatLocalDateTime(entity.getCommentTime()));
 
-    // parentId：顶级评论可以约定为 0 或 null，这里先约定为 0
-    Long parentId = entity.getParentCommentId();
-    if (parentId == null) {
-      parentId = 0L;
+    Long pid = parentId;
+    if (pid == null) {
+      pid = entity.getParentCommentId();
     }
-    dto.setParentId(parentId);
+    dto.setParentId(pid == null ? 0L : pid);
 
     return dto;
   }
 
   /**
-   * 多条 CommentEntity -> List<CommentDTO>
+   * 单条 CommentEntity -> CommentPageResponseDTO.CommentItem
+   * 用于：GET /api/blogs/{blogId}/comments 列表项
+   */
+  public static CommentPageResponseDTO.CommentItem toCommentItemDTO(
+    CommentEntity entity,
+    AuthorInfoDTO author
+  ) {
+    if (entity == null) {
+      return null;
+    }
+
+    CommentPageResponseDTO.CommentItem item = new CommentPageResponseDTO.CommentItem();
+    item.setCommentId(entity.getCommentId());
+    item.setAuthor(author);
+    item.setContent(entity.getContent());
+    item.setCommentTime(DateFormatUtils.formatLocalDateTime(entity.getCommentTime()));
+    return item;
+  }
+
+  /**
+   * 多条 CommentEntity -> List<CommentItem>
    *
    * @param entities 评论实体列表
-   * @param userMap  key = userId, value = CommentUserDTO
+   * @param authorMap key=userId, value=AuthorInfoDTO
    */
-  public static List<CommentDTO> toCommentDTOList(List<CommentEntity> entities,
-                                                  Map<Long, CommentUserDTO> userMap) {
+  public static List<CommentPageResponseDTO.CommentItem> toCommentItemList(
+    List<CommentEntity> entities,
+    Map<Long, AuthorInfoDTO> authorMap
+  ) {
     if (entities == null || entities.isEmpty()) {
       return Collections.emptyList();
     }
+
     return entities.stream()
       .map(e -> {
-        CommentUserDTO userDTO = null;
-        if (userMap != null) {
-          userDTO = userMap.get(e.getUserId());
+        AuthorInfoDTO author = null;
+        if (authorMap != null) {
+          author = authorMap.get(e.getUserId());
         }
-        return toCommentDTO(e, userDTO);
+        return toCommentItemDTO(e, author);
       })
       .collect(Collectors.toList());
   }
 
   /**
-   * 组装分页 CommentPageDTO：/api/blogs/{blogId}/comments
+   * 组装分页 CommentPageResponseDTO：GET /api/blogs/{blogId}/comments
    */
-  public static CommentPageDTO buildCommentPageDTO(int page,
-                                                   int size,
-                                                   long total,
-                                                   List<CommentDTO> commentList) {
-    CommentPageDTO dto = new CommentPageDTO();
+  public static CommentPageResponseDTO buildCommentPageResponseDTO(
+    int page,
+    int size,
+    long total,
+    List<CommentPageResponseDTO.CommentItem> commentList
+  ) {
+    CommentPageResponseDTO dto = new CommentPageResponseDTO();
     dto.setPage(page);
     dto.setSize(size);
     dto.setTotal(total);

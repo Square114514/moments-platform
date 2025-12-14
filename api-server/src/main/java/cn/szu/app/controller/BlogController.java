@@ -25,7 +25,7 @@ public class BlogController {
    * 获取朋友圈看板
    */
   @GetMapping("/blogs")
-  public ApiResponse<BlogBoardPageDTO> getBlogBoard(
+  public ApiResponse<BlogBoardResponseDTO> getBlogBoard(
     @RequestParam int page,
     @RequestParam int size,
     @RequestParam(required = false, defaultValue = "time") String sort) {
@@ -47,7 +47,7 @@ public class BlogController {
     }
 
     // 3. 调用服务层
-    BlogBoardPageDTO data = blogService.getBlogBoard(page, size, sort);
+    BlogBoardResponseDTO data = blogService.getBlogBoard(page, size, sort);
 
     // 4. 成功返回
     return ApiResponse.ok(data);
@@ -57,7 +57,7 @@ public class BlogController {
    * 获取我的动态列表
    */
   @GetMapping("/my/blogs")
-  public ApiResponse<MyBlogPageDTO> getMyBlogs(
+  public ApiResponse<MyBlogResponseDTO> getMyBlogs(
     @RequestAttribute("currUserId") Long currUserId,
     @RequestParam(required = false, defaultValue = "1") int page,
     @RequestParam(required = false, defaultValue = "10") int size,
@@ -78,7 +78,7 @@ public class BlogController {
     }
 
     // 2. 直接用拦截器塞进来的 currUserId
-    MyBlogPageDTO data = blogService.getMyBlogs(currUserId, page, size, sort);
+    MyBlogResponseDTO data = blogService.getMyBlogs(currUserId, page, size, sort);
 
     // 3. 返回成功
     return ApiResponse.ok(data);
@@ -88,10 +88,10 @@ public class BlogController {
    * 在指定动态下发表评论
    */
   @PostMapping("/blogs/{blogId}/comments")
-  public ApiResponse<CommentDTO> addComment(
+  public ApiResponse<CommentCreateResponseDTO> addComment(
     @RequestAttribute("currUserId") Long currUserId,
     @PathVariable("blogId") Long blogId,
-    @RequestBody CommentCreateRequest request
+    @RequestBody CommentCreateRequestDTO request
   ) {
 
     // 1. 校验 blogId
@@ -120,7 +120,7 @@ public class BlogController {
     }
 
     // 3. 直接用 currUserId
-    CommentDTO dto = commentService.addComment(blogId, currUserId, request.getContent(), parentId);
+    CommentCreateResponseDTO dto = commentService.addComment(blogId, currUserId, request.getContent(), parentId);
 
     // 4. 返回成功
     return ApiResponse.ok(dto);
@@ -132,7 +132,7 @@ public class BlogController {
    */
   @PublicApi
   @GetMapping("/blogs/{blogId}/comments")
-  public ApiResponse<CommentPageDTO> getCommentsByBlogId(
+  public ApiResponse<CommentPageResponseDTO> getCommentsByBlogId(
     @PathVariable("blogId") Long blogId,
     @RequestParam(value = "page", required = false, defaultValue = "1") int page,
     @RequestParam(value = "size", required = false, defaultValue = "10") int size) {
@@ -154,7 +154,7 @@ public class BlogController {
     }
 
     // 3. 调用服务层（内部按时间倒序）
-    CommentPageDTO data = commentService.getCommentsByBlogId(blogId, page, size);
+    CommentPageResponseDTO data = commentService.getCommentsByBlogId(blogId, page, size);
 
     // 4. 成功返回
     return ApiResponse.ok(data);
@@ -196,7 +196,7 @@ public class BlogController {
    * 获取指定动态详情
    */
   @GetMapping("/blogs/{blogId}")
-  public ApiResponse<BlogDetailDTO> getBlogDetail(@PathVariable("blogId") Long blogId) {
+  public ApiResponse<BlogDetailResponseDTO> getBlogDetail(@PathVariable("blogId") Long blogId) {
 
     // 1. 路径参数校验
     if (blogId == null || blogId <= 0) {
@@ -207,7 +207,7 @@ public class BlogController {
     }
 
     // 2. 查询详情
-    BlogDetailDTO detail = blogService.getBlogDetail(blogId);
+    BlogDetailResponseDTO detail = blogService.getBlogDetail(blogId);
 
     // 3. 动态不存在 / 已被删除
     if (detail == null) {

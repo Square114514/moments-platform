@@ -1,11 +1,14 @@
 package cn.szu.app.service;
 
+import cn.szu.app.common.enums.CommentStatus;
+import cn.szu.app.common.enums.DeleteFlag;
 import cn.szu.app.mapper.CommentMapper;
 import cn.szu.app.mapper.UserMapper;
+import cn.szu.app.model.converter.BlogConverter;
 import cn.szu.app.model.converter.CommentConverter;
-import cn.szu.app.model.dto.CommentDTO;
-import cn.szu.app.model.dto.CommentPageDTO;
-import cn.szu.app.model.dto.CommentUserDTO;
+import cn.szu.app.model.dto.AuthorInfoDTO;
+import cn.szu.app.model.dto.CommentCreateResponseDTO;
+import cn.szu.app.model.dto.CommentPageResponseDTO;
 import cn.szu.app.model.entity.CommentEntity;
 import cn.szu.app.model.entity.UserEntity;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -22,22 +25,27 @@ public class CommentServiceImpl implements CommentService {
   private final CommentMapper commentMapper;
   private final UserMapper userMapper;
 
-  public CommentServiceImpl(CommentMapper commentMapper,
-                            UserMapper userMapper) {
+  public CommentServiceImpl(CommentMapper commentMapper, UserMapper userMapper) {
     this.commentMapper = commentMapper;
     this.userMapper = userMapper;
   }
 
-  /** 新增评论 */
+  /**
+   * 新增评论
+   * POST /api/blogs/{blogId}/comments
+   */
   @Override
-  public CommentDTO addComment(Long blogId, Long userId, String content, Long parentId) {
+  public CommentCreateResponseDTO addComment(Long blogId, Long userId, String content, Long parentId) {
 
     CommentEntity entity = new CommentEntity();
     entity.setBlogId(blogId);
     entity.setUserId(userId);
     entity.setContent(content);
-    entity.setStatus(1);              // 1=启用
-    entity.setIsDeleted(0);
+
+
+    entity.setStatus(CommentStatus.ENABLED.getCode());
+    entity.setIsDeleted(DeleteFlag.NOT_DELETED.getCode());
+
     entity.setCommentTime(LocalDateTime.now());
     entity.setUpdateTime(LocalDateTime.now());
 
@@ -47,109 +55,90 @@ public class CommentServiceImpl implements CommentService {
       entity.setRootCommentId(null);
     } else {
       entity.setParentCommentId(parentId);
+
       CommentEntity parent = commentMapper.selectById(parentId);
-      if (parent != null && parent.getRootCommentId() != null) {
-        // 父评论已经有 root，则复用
-        entity.setRootCommentId(parent.getRootCommentId());
+      if (parent != null) {
+        Long rootId = parent.getRootCommentId();
+        entity.setRootCommentId(rootId != null ? rootId : parentId);
       } else {
-        // 父评论就是根评论
         entity.setRootCommentId(parentId);
       }
     }
 
-    // 插入数据库（自增 comment_id）
     commentMapper.insert(entity);
 
-    // 构造用户信息
     UserEntity userEntity = userMapper.selectById(userId);
-    CommentUserDTO userDTO = toCommentUserDTO(userEntity);
+    AuthorInfoDTO author = BlogConverter.toAuthorInfoDTO(userEntity);
 
-    // 转成 DTO 返回
-    return CommentConverter.toCommentDTO(entity, userDTO);
+    return CommentConverter.toCreateResponseDTO(entity, author, parentId);
   }
 
-  /** 按 blogId 分页查询评论 */
+  /**
+   * 按 blogId 分页查询评论
+   * GET /api/blogs/{blogId}/comments
+   */
   @Override
-  public CommentPageDTO getCommentsByBlogId(Long blogId, int page, int size) {
+  public CommentPageResponseDTO getCommentsByBlogId(Long blogId, int page, int size) {
 
     Page<CommentEntity> mpPage = new Page<>(page, size);
 
     LambdaQueryWrapper<CommentEntity> wrapper = new LambdaQueryWrapper<>();
     wrapper.eq(CommentEntity::getBlogId, blogId)
-      .eq(CommentEntity::getStatus, 1)       // 启用
-      .eq(CommentEntity::getIsDeleted, 0)    // 未删除
+
+      .eq(CommentEntity::getStatus, CommentStatus.ENABLED.getCode())
+      .eq(CommentEntity::getIsDeleted, DeleteFlag.NOT_DELETED.getCode())
       .orderByDesc(CommentEntity::getCommentTime);
 
     Page<CommentEntity> resultPage = commentMapper.selectPage(mpPage, wrapper);
     List<CommentEntity> records = resultPage.getRecords();
 
-    if (records.isEmpty()) {
-      CommentPageDTO dto = new CommentPageDTO();
-      dto.setCommentList(Collections.emptyList());
-      dto.setPage(page);
-      dto.setSize(size);
-      dto.setTotal(0L);
-      return dto;
+    if (records == null || records.isEmpty()) {
+      return CommentConverter.buildCommentPageResponseDTO(page, size, 0L, Collections.emptyList());
     }
 
-    // 批量查用户信息
     Set<Long> userIds = records.stream()
       .map(CommentEntity::getUserId)
       .collect(Collectors.toSet());
 
     List<UserEntity> userList = userMapper.selectBatchIds(userIds);
-    Map<Long, CommentUserDTO> userMap = userList.stream()
-      .collect(Collectors.toMap(
-        UserEntity::getUserId,
-        this::toCommentUserDTO
-      ));
+    Map<Long, AuthorInfoDTO> authorMap = (userList == null ? Collections.<UserEntity>emptyList() : userList)
+      .stream()
+      .collect(Collectors.toMap(UserEntity::getUserId, BlogConverter::toAuthorInfoDTO));
 
-    // entity -> dto
-    List<CommentDTO> dtoList =
-      CommentConverter.toCommentDTOList(records, userMap);
+    List<CommentPageResponseDTO.CommentItem> itemList =
+      CommentConverter.toCommentItemList(records, authorMap);
 
-    CommentPageDTO pageDTO = new CommentPageDTO();
-    pageDTO.setCommentList(dtoList);
-    pageDTO.setPage((int) resultPage.getCurrent());
-    pageDTO.setSize((int) resultPage.getSize());
-    pageDTO.setTotal(resultPage.getTotal());
-    return pageDTO;
+    return CommentConverter.buildCommentPageResponseDTO(
+      (int) resultPage.getCurrent(),
+      (int) resultPage.getSize(),
+      resultPage.getTotal(),
+      itemList
+    );
   }
 
-  /** 删除评论（只能删自己的，做软删） */
+  /**
+   * 删除评论（只能删自己的，软删）
+   */
   @Override
   public boolean deleteComment(Long commentId, Long userId) {
+
     CommentEntity entity = commentMapper.selectById(commentId);
     if (entity == null) {
       return false;
     }
-    // 只能删除自己的评论
     if (!Objects.equals(entity.getUserId(), userId)) {
       return false;
     }
-    // 已删除直接视为失败 / 或视为成功都行，这里按失败处理
-    if (entity.getIsDeleted().equals(1)) {
+
+
+    if (Objects.equals(entity.getIsDeleted(), DeleteFlag.DELETED.getCode())) {
       return false;
     }
 
-    entity.setIsDeleted(1);
-    entity.setStatus(0);                 // 禁用
+    entity.setIsDeleted(DeleteFlag.DELETED.getCode());
+    entity.setStatus(CommentStatus.DISABLED.getCode());
     entity.setUpdateTime(LocalDateTime.now());
-    int rows = commentMapper.updateById(entity);
-    return rows > 0;
-  }
 
-  /** UserEntity -> CommentUserDTO */
-  private CommentUserDTO toCommentUserDTO(UserEntity user) {
-    if (user == null) {
-      return null;
-    }
-    CommentUserDTO dto = new CommentUserDTO();
-    dto.setUserId(user.getUserId());
-    // 没有 nickname 字段就先用 account 当昵称
-    dto.setNickname(user.getNickname());
-    // 头像字段暂时不知道叫什么，先给 null，后面根据表结构再改
-    dto.setAvatar(user.getAvatar());
-    return dto;
+    return commentMapper.updateById(entity) > 0;
   }
 }

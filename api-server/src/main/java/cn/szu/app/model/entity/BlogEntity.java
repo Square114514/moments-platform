@@ -25,7 +25,7 @@ public class BlogEntity {
   @TableField("content")
   private String content;
 
-  /** 状态：0-待发布，1-已发布，2-禁用, 3删除, 默认 1 */
+  /** 状态：0-待发布，1-已发布，2-禁用，3-已删除；默认 1 */
   @TableField("status")
   private BlogStatus status;
 
