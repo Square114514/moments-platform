@@ -3,7 +3,6 @@ package cn.szu.app.controller;
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.model.dto.UploadResultDTO;
 import cn.szu.app.service.UploadService;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

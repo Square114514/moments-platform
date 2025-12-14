@@ -28,12 +28,6 @@ app:
     public-prefix: /uploads
     thumb-width: 300
 
-
-mybatis-plus:
-  configuration:
-    # sql打印到控制台
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
-
 # springdoc配置
 springdoc:
   api-docs:
@@ -44,6 +38,10 @@ springdoc:
 logging:
   file:
     name: logs/app.log
+  level: 
+    root: INFO
+    cn.szu.app: INFO
+    cn.szu.app.mapper: DEBUG
   logback:
     rollingpolicy:
       file-name-pattern: logs/app.%d{yyyy-MM-dd}.%i.log.gz
