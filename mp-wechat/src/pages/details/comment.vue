@@ -42,7 +42,6 @@ async function submitComment() {
     content: myComment.value,
     commentTime: new Date().toLocaleString(),
   };
-  console.log('准备发布评论:', newComment);
   try {
     await post(`/api/blogs/${props.blogId}/comments`, {
       content: myComment.value,

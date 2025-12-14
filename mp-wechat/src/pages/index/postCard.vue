@@ -96,10 +96,9 @@ function goToDetail(id){
 .post-card{
 	background-color: #fff;
 	width: 100%;
-	margin-bottom: 8px;
+	margin-bottom: 4px;
 	border-radius: 8px;
-	box-shadow: 1px 1px 5px rgba(0,0,0,0.3);
-
+  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
 }
 .post-author-avatar{
 	width: 44px;

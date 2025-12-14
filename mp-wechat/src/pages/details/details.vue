@@ -89,7 +89,6 @@ const fetchDetail = async () => {
   try {
     const path = `/api/blogs/${detailId}`; 
     const responseBody = await get(path);
-    console.log('帖子详情响应:', responseBody);
     if (responseBody && responseBody.code === 0) {
       Object.assign(postData, responseBody.data);
     }

@@ -72,7 +72,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, reactive, ref, computed } from 'vue';
+import { nextTick, onMounted, ref, computed } from 'vue';
 import { onReachBottom } from '@dcloudio/uni-app';
 import TabBar from '../../components/TabBar.vue';
 import postCard from './postCard.vue';
@@ -88,7 +88,6 @@ let rightColumn = ref([]);
 let leftHeight = 0;
 let rightHeight = 0;
 const measureList = ref([]);
-let me=reactive({});
 // 分页控制
 let page = 1;
 const pageSize = 10;
@@ -192,16 +191,16 @@ function goToPost(){
 
 <style scoped>
 	.home {
-		margin: 0 16px;
+		padding: 0 4px;
 		padding-bottom: 75px;
-		background-color: #fff;
+		background-color: #fcfcfc;
 	}
 
 	.user-card {
 		height: 222px;
 		border-radius: 0px 0px 8px 8px;
-		box-shadow: 1px 1px 10px rgba(0, 0, 0, 0.3);
 		background-color: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
 	}
   .guest{
 		font-size: 20px;
@@ -242,9 +241,9 @@ function goToPost(){
 
 	.waterfall {
 		display: flex;
-		gap: 8px;
-		background-color: #fff;
-		margin-top: 3px;
+		gap: 4px;
+		background-color: #fcfcfc;
+		margin-top: 4px;
 	}
 
 	.column {
