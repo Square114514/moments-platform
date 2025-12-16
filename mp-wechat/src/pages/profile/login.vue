@@ -1,5 +1,8 @@
 <template>
   <view class="login-container">
+    <view class="login-header">
+      <text>登录</text>
+    </view>
     <view class="login-form">
       <view class="form-item">
         <input
@@ -96,12 +99,6 @@ const handleLogin = async () => {
         duration: 2000,
       });
       
-      // 登录成功后跳转到首页
-      setTimeout(() => {
-        uni.reLaunch({
-          url: '/pages/index/index',
-        });
-      }, 2000);
     } else {
       // 处理业务错误
       uni.showToast({
@@ -160,8 +157,13 @@ const navigateToRegister = () => {
   align-items: center;
   justify-content: center;
   padding: 40rpx;
+	flex-direction: column;
+	gap: 40rpx;
 }
-
+.login-header{
+	font-size: 40rpx;
+	font-weight: bold;
+}
 .login-form {
   width: 100%;
   max-width: 600rpx;

@@ -1,5 +1,8 @@
 <template>
   <view class="register-container">
+    <view class="register-header">
+      <text>注册</text>
+    </view>
     <view class="register-form">
       <view class="form-item">
         <input
@@ -199,6 +202,10 @@ const navigateToLogin = () => {
 </script>
 
 <style scoped>
+.register-header{
+	font-size: 40rpx;
+	font-weight: bold;
+}
 .register-container {
   min-height: 100vh;
   background-color: #fff;
@@ -206,6 +213,8 @@ const navigateToLogin = () => {
   align-items: center;
   justify-content: center;
   padding: 40rpx;
+	flex-direction: column;
+	gap: 40rpx;
 }
 
 .register-form {
