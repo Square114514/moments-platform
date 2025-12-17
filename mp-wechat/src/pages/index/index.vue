@@ -1,6 +1,9 @@
 <template>
   <view class="home">
-    <view class="user-card">
+    <view
+      class="user-card"
+      @click="toProfile"
+    >
       <view class="background">
         <view class="ring" />
       </view>
@@ -185,6 +188,12 @@ onReachBottom(() => {
 function goToPost(){
   uni.navigateTo({
     url:'/pages/post/post',
+  });
+}
+
+function toProfile(){
+  uni.switchTab({
+    url:'/pages/profile/profile',
   });
 }
 </script>
