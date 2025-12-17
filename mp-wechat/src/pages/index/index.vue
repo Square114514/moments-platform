@@ -267,16 +267,16 @@ function toProfile(){
 		font-size: 12px;
 	}
 	.toPost{
-    position:fixed;
-		width: 60px;
-		height: 60px;
-		background-color: #66ccff;
-    right:24px;
-    bottom: 60px;
+    position: fixed;
+    right: 22px;
+    bottom: 100px;
+    width: 64px;
+    height: 64px;
     border-radius: 50%;
+    background: linear-gradient(120deg, #73c1ff, #66ccff);
     display: flex;
-    justify-content: center;
     align-items: center;
-    color:#fff;
+    justify-content: center;
+    box-shadow: 0 10px 24px rgba(102, 204, 255, 0);
 	}
 </style>
