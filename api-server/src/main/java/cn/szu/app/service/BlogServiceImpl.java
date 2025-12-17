@@ -3,7 +3,6 @@ package cn.szu.app.service;
 import cn.szu.app.common.enums.BlogStatus;
 import cn.szu.app.common.enums.DeleteFlag;
 import cn.szu.app.common.enums.ErrorCode;
-import cn.szu.app.common.enums.CommentStatus;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.mapper.*;

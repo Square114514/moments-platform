@@ -1,6 +1,8 @@
 package cn.szu.app.model.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+
+import cn.szu.app.common.enums.MediaTypeEnum;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -13,7 +15,7 @@ public class MediaEntity {
 
   @TableField("uploader_id")
   private Long uploaderId; // 上传者ID，对应用户ID或管理员ID
-  private Integer mediaType; // 1 - 图片, 2 - 视频, 3 - 音频
+  private MediaTypeEnum mediaType; // 1 - 图片, 2 - 视频, 3 - 音频
 
   @TableField("media_url")
   private String mediaPath;

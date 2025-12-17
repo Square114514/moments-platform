@@ -1,12 +1,14 @@
 package cn.szu.app.service;
 
 import cn.szu.app.common.enums.ErrorCode;
+import cn.szu.app.common.enums.MediaTypeEnum;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.ImageThumbnailUtils;
 import cn.szu.app.config.UploadProperties;
 import cn.szu.app.mapper.MediaMapper;
 import cn.szu.app.model.dto.UploadResultDTO;
 import cn.szu.app.model.entity.MediaEntity;
+
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -41,6 +43,7 @@ public class UploadServiceImpl implements UploadService {
 
     String root = uploadProperties.getRoot();
     String publicPrefix = uploadProperties.getPublicPrefix();
+    String baseURL = uploadProperties.getBaseUrl();
 
     String originalFilename = file.getOriginalFilename();
     String ext = getExtension(originalFilename).toLowerCase();
@@ -49,8 +52,8 @@ public class UploadServiceImpl implements UploadService {
     String thumbName = "thumb_" + safeName;
     LocalDate today = LocalDate.now();
 
-    int width;
-    int height;
+    Integer width;
+    Integer height;
 
     Path dir = Paths.get(root, "images", today.toString());
     Path originalPath = dir.resolve(safeName);
@@ -86,14 +89,14 @@ public class UploadServiceImpl implements UploadService {
 
 
     // 对外 URL（返回给前端）
-    String originalUrl = publicPrefix + "/" + relativeOriginalPath;
-    String thumbnailUrl = publicPrefix + "/" + relativeThumbPath;
+    String originalUrl = baseURL + publicPrefix + "/" + relativeOriginalPath;
+    String thumbnailUrl = baseURL + publicPrefix + "/" + relativeThumbPath;
 
     // 落库
     MediaEntity media = new MediaEntity();
-     media.setUploaderId(uploaderId);
-    // TODO: 之后更新为成常量/枚举
-    media.setMediaType(1);
+    media.setUploaderId(uploaderId);
+    
+    media.setMediaType(MediaTypeEnum.IMAGE);
     media.setMediaPath(relativeOriginalPath);
     media.setThumbnailPath(relativeThumbPath);
     media.setFileSize(file.getSize());
@@ -111,7 +114,15 @@ public class UploadServiceImpl implements UploadService {
       throw new BusinessException(ErrorCode.SERVER_ERROR.getCode(), "文件记录保存失败");
     }
 
-    return new UploadResultDTO(originalUrl);
+    return new UploadResultDTO(
+      media.getMediaId(),
+      originalUrl,
+      thumbnailUrl,
+      file.getOriginalFilename(),
+      width,
+      height,
+      file.getSize()
+    );
   }
 
 

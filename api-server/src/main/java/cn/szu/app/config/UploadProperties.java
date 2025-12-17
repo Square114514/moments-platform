@@ -11,4 +11,5 @@ public class UploadProperties {
   private String root;
   private String publicPrefix;
   private Integer thumbWidth;
+  private String baseUrl;
 }

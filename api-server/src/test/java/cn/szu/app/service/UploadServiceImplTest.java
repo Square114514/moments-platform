@@ -12,6 +12,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -51,6 +52,9 @@ class UploadServiceImplTest {
     uploadProperties.setThumbWidth(50);
 
     uploadService = new UploadServiceImpl(uploadProperties, mediaMapper);
+
+    ReflectionTestUtils.setField(uploadProperties, "baseUrl", "");
+
   }
 
   @Test

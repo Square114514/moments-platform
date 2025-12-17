@@ -27,6 +27,7 @@ app:
     root: ./data/uploads
     public-prefix: /uploads
     thumb-width: 300
+    base-url: localhost:8080
 
 # springdoc配置
 springdoc:
