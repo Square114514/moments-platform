@@ -55,6 +55,7 @@
 </template>
 
 <script setup>
+import { onShow } from '@dcloudio/uni-app';
 import { ref, onMounted } from 'vue';
 
 // 要添加按钮在这增加即可
@@ -106,12 +107,8 @@ const handleTabClick = (item, index) => {
     return;
   }
 
-  uni.navigateTo({
+  uni.switchTab({
     url: item.pagePath,
-    success: () => {
-      currentPage.value = item.pagePath;
-      emit('tabChange', { type: 'switch', item, index });
-    },
   });
 };
 
@@ -122,6 +119,9 @@ const updateBadge = (pagePath, count) => {
   }
 };
 
+onShow(() => {
+  updateCurrentPage();
+});
 defineExpose({ updateBadge, updateCurrentPage });
 </script>
 

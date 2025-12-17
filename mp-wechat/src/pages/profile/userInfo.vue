@@ -118,8 +118,6 @@
         color="#fff"
       />
     </view>
-
-    <TabBar />
   </view>
 </template>
 
@@ -129,7 +127,7 @@ import { onShow } from '@dcloudio/uni-app';
 import { get, del } from '@/utils/api-utils/request';
 import { getToken } from '@/utils/storage';
 import { useUserStore } from '@/store/user';
-import TabBar from '../../components/TabBar.vue';
+
 
 const userStore = useUserStore();
 const blogs = ref([]);
