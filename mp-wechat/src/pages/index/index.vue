@@ -81,7 +81,9 @@ import TabBar from '../../components/TabBar.vue';
 import postCard from './postCard.vue';
 import { get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
+import { useNavStore } from '../../store/nav.js';
 
+const navStore = useNavStore();
 const userStore = useUserStore();
 let isLoggin = computed(() => {
   return !!userStore.token;
@@ -186,8 +188,9 @@ onReachBottom(() => {
   }
 });
 function goToPost(){
-  uni.navigateTo({
-    url:'/pages/post/post',
+  navStore.setFromPage('/pages/index/index');
+  uni.switchTab({
+    url: '/pages/post/post',
   });
 }
 

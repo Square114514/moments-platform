@@ -127,8 +127,9 @@ import { onShow } from '@dcloudio/uni-app';
 import { get, del } from '@/utils/api-utils/request';
 import { getToken } from '@/utils/storage';
 import { useUserStore } from '@/store/user';
+import { useNavStore } from '@/store/nav.js';
 
-
+const navStore = useNavStore();
 const userStore = useUserStore();
 const blogs = ref([]);
 const loading = ref(false);
@@ -212,8 +213,10 @@ const deleteBlog = async (blogId) => {
 };
 
 const goPost = () => {
-  if (!ensureLogin()) return;
-  uni.navigateTo({ url: '/pages/post/post' });
+  navStore.setFromPage('/pages/profile/profile');
+  uni.switchTab({
+    url: '/pages/post/post',
+  });
 };
 
 // 每次页面展示刷新

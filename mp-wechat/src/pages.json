@@ -45,6 +45,14 @@
       {
         "pagePath": "pages/profile/profile",
         "text": "我的"
+      },
+      {
+        "pagePath": "pages/post/post",
+        "text": "发表"
+      },
+      {
+        "pagePath": "pages/details/details",
+        "text": "详情"
       }
     ]
   },

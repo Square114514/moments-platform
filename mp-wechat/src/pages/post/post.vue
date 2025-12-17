@@ -105,7 +105,9 @@
 import { computed, ref } from 'vue';
 import { post } from '@/utils/api-utils/request';
 import { getToken } from '@/utils/storage';
+import { useNavStore } from '@/store/nav.js';
 
+const navStore = useNavStore();
 const MAX_LEN = 233;
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 
@@ -125,7 +127,7 @@ const onContentInput = () => {
 };
 
 const handleBack = () => {
-  uni.navigateBack();
+  navStore.myHandleBack();
 };
 
 const ensureLogin = () => {

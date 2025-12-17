@@ -1,5 +1,28 @@
 <template>
   <view class="detail">
+    <view class="nav">
+      <view
+        class="nav-icon"
+        @click="handleBack"
+      >
+        <uni-icons
+          type="back"
+          size="22"
+          color="#111"
+        />
+      </view>
+      <text class="nav-title">
+        动态详情
+      </text>
+      <view class="nav-actions">
+        <uni-icons
+          type="more"
+          size="20"
+          color="#111"
+        />
+        <view class="scope-dot" />
+      </view>
+    </view>
     <scroll-view
       class="scroll-area"
       scroll-y="true"
@@ -76,7 +99,9 @@ import commentItem from './commentItem.vue';
 import comment from './comment.vue';
 import { get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
+import { useNavStore } from '@/store/nav.js';
 
+const navStore = useNavStore();
 const userStore = useUserStore();
 let page = ref(1);
 let size = ref(10);
@@ -162,6 +187,10 @@ function previewImage(index) {
 function addComment(newComment){
   commentList.value.unshift(newComment);
 }
+
+function handleBack() {
+  navStore.myHandleBack();
+}
 </script>
 
 <style scoped>
@@ -170,6 +199,42 @@ function addComment(newComment){
 	width: 45px;
 	height: 46px;
 }
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.nav-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f7fb;
+}
+
+.nav-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scope-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  border: 1px solid #e5e7eb;
+}
+
 .post{
 	width: 100%;
 }
@@ -221,8 +286,11 @@ function addComment(newComment){
 	margin-top: 10px;
 }
 .detail {
-  height: 100vh;
   display: flex;
   flex-direction: column;
+  min-height: 100vh;
+  background: #ffffff;
+  padding: 16px 16px 90px;
+  box-sizing: border-box;
 }
 </style>

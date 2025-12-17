@@ -63,6 +63,8 @@
 
 <script setup>
 import { defineProps, computed } from 'vue';
+import { useNavStore } from '@/store/nav.js';
+const navStore = useNavStore();
 const props=defineProps({
   data:{
     type:Object,
@@ -80,7 +82,8 @@ const gridClass = computed(() => {
 });
 
 function goToDetail(id){
-  uni.navigateTo({
+  navStore.setFromPage('/pages/index/index');
+  uni.switchTab({
     url: `/pages/details/details?id=${id}`,
   });
 } 
