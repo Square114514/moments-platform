@@ -75,8 +75,8 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref, computed } from 'vue';
-import { onReachBottom } from '@dcloudio/uni-app';
+import { nextTick, ref, computed } from 'vue';
+import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import TabBar from '../../components/TabBar.vue';
 import postCard from './postCard.vue';
 import { get } from '../../utils/api-utils/request.js';
@@ -178,7 +178,7 @@ const loadData = async () => {
   }
 };
 
-onMounted(() => {
+onShow(() => {
   loadData();
 });
 

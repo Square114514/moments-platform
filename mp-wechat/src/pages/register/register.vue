@@ -145,14 +145,16 @@ const handleRegister = async () => {
       uni.showToast({
         title: '注册成功',
         icon: 'success',
-        duration: 2000,
+        duration: 1000,
       });
       
       // 注册成功后跳转到登录页
       // 等待时间设置为2500ms，确保提示完全显示并有足够缓冲时间，避免网络延迟或设备性能差异导致用户看不到提示
       setTimeout(() => {
-        uni.navigateBack();
-      }, 2500);
+        uni.switchTab({
+          url: '/pages/profile/profile',
+        });
+      }, 1000);
     } else {
       // 处理业务错误
       uni.showToast({
@@ -197,7 +199,9 @@ const handleRegister = async () => {
 };
 
 const navigateToLogin = () => {
-  uni.navigateBack();
+  uni.switchTab({
+    url: '/pages/profile/profile',
+  });
 };
 </script>
 

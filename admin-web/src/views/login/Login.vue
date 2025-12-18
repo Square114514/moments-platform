@@ -7,7 +7,8 @@
       </div>
       <div class="welcome-section">
         <div class="main-image-placeholder">
-          </div>
+          <img></img>
+        </div>
         <h1 class="welcome-text">欢迎进入后台管理系统</h1>
       </div>
     </div>
