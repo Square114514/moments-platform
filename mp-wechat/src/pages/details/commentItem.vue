@@ -3,13 +3,13 @@
     <view class="user-avatar">
       <img
         class="avatar"
-        :src="props.data.userAvatar"
+        :src="props.data.authorAvatar"
       >
     </view>
     <view class="info">
       <view class="basic-info">
         <text class="user-nickname">
-          {{ props.data.nickName }}
+          {{ props.data.authorName }}
         </text>
         <text class="comment-date">
           {{ props.data.commentTime }}

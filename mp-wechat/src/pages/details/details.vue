@@ -145,10 +145,10 @@ const fetchComment = async () => {
       // 字段转换和添加新评论
       const formattedItems = newItems.map(item => ({
         commentId: item.commentId,
-        userId: item.user.userId,
-        nickName: item.user.nickname, 
+        authorId: item.author.userId,
+        authorName: item.author.nickname, 
         commentTime: item.commentTime,
-        userAvatar: item.user.avatar? item.user.avatar : '../../static/default-avatar.png',
+        authorAvatar: item.author.avatar? item.author.avatar : '../../static/default-avatar.png',
         content: item.content,
       }));
             

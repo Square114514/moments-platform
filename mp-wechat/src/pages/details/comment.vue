@@ -17,8 +17,6 @@
 <script setup>
 import { ref } from 'vue';
 import { post } from '../../utils/api-utils/request.js';
-import { useUserStore } from '../../store/user.js';
-const userStore = useUserStore();
 const myComment = ref('');
 const emit = defineEmits(['comment']);
 const props = defineProps({
@@ -35,19 +33,22 @@ async function submitComment() {
     });
     return;
   }
-  const newComment = {
-    commentId: Date.now(),
-    authorName: userStore.userInfo.nickname,
-    authorAvatar: userStore.userInfo.avatar?userStore.userInfo.avatar:'../../static/default-avatar.png',
-    content: myComment.value,
-    commentTime: new Date().toLocaleString(),
-  };
+
   try {
-    await post(`/api/blogs/${props.blogId}/comments`, {
+    const responseBody = await post(`/api/blogs/${props.blogId}/comments`, {
       content: myComment.value,
       parentId: 0,
     });
-
+    let newComment = {};
+    if(responseBody.code === 0){
+      newComment = {
+        commentId: responseBody.data.commentId,
+        authorName: responseBody.data.author.nickname,
+        authorAvatar: responseBody.data.author.avatar?responseBody.data.author.avatar:'../../static/default-avatar.png',
+        content: responseBody.data.content,
+        commentTime: responseBody.data.commentTime,
+      };
+    }      
     emit('comment', newComment);
 
     myComment.value = '';
