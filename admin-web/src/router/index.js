@@ -12,8 +12,18 @@ import { useBreadCrumbStore } from '../store/modules/breadcrumb';
 
 const routes = [
   {
+    path: '/login',
+    name: 'login',
+    component: () => import('../views/login/Login.vue'),
+  },
+  {
     path:'/',
+    component: () => import('../components/layout/MainLayout.vue'),
     redirect:'/home/analysis',
+    children: [
+      ...homeRoutes,
+      ...authRoutes,
+    ],
   },
   
   //仅用于测试，后续可删除
@@ -24,10 +34,6 @@ const routes = [
     component: () => import('../utils/api-utils/test.vue'),
   },
   //end
-
-  ...homeRoutes,
-  ...authRoutes,
-
 ];
 
 const router = createRouter({

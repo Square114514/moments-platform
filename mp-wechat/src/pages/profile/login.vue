@@ -143,7 +143,7 @@ const handleLogin = async () => {
 };
 
 const navigateToRegister = () => {
-  uni.navigateTo({
+  uni.switchTab({
     url: '/pages/register/register',
   });
 };

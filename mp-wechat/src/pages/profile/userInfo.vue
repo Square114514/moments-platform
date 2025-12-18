@@ -125,7 +125,6 @@
 import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { get, del } from '@/utils/api-utils/request';
-import { getToken } from '@/utils/storage';
 import { useUserStore } from '@/store/user';
 import { useNavStore } from '@/store/nav.js';
 
@@ -143,20 +142,7 @@ const displayName = computed(() => {
   return userStore.userInfo?.nickname || userStore.userInfo?.account || '未登录用户';
 });
 
-const ensureLogin = () => {
-  const token = getToken();
-  if (!token) {
-    uni.showToast({ title: '请先登录', icon: 'none' });
-    setTimeout(() => {
-      uni.navigateTo({ url: '/pages/login/login' });
-    }, 500);
-    return false;
-  }
-  return true;
-};
-
 const fetchMyBlogs = async () => {
-  if (!ensureLogin()) return;
   loading.value = true;
   try {
     const res = await get('/api/my/blogs', { params: { page: 1, size: 10 } });
@@ -222,11 +208,6 @@ const goPost = () => {
 // 每次页面展示刷新
 onShow(() => {
   fetchMyBlogs();
-  if (!userStore.token) {
-    uni.navigateTo({
-      url: '/pages/login/login',
-    });
-  }
 });
 </script>
 

@@ -53,6 +53,10 @@
       {
         "pagePath": "pages/details/details",
         "text": "详情"
+      },
+      {
+        "pagePath": "pages/register/register",
+        "text": "注册"
       }
     ]
   },

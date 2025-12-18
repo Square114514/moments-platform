@@ -130,21 +130,7 @@ const handleBack = () => {
   navStore.myHandleBack();
 };
 
-const ensureLogin = () => {
-  const token = getToken();
-  if (!token) {
-    uni.showToast({ title: '请先登录', icon: 'none' });
-    setTimeout(() => {
-      uni.navigateTo({ url: '/pages/login/login' });
-    }, 600);
-    return false;
-  }
-  return true;
-};
-
 const chooseImages = () => {
-  if (!ensureLogin()) return;
-
   const remain = 9 - images.value.length;
   if (remain <= 0) {
     uni.showToast({ title: '最多选择9张图片', icon: 'none' });
@@ -206,7 +192,6 @@ const uploadAllImages = async () => {
 };
 
 const handlePublish = async () => {
-  if (!ensureLogin()) return;
   if (!canSubmit.value) {
     uni.showToast({ title: '写点内容或选择图片', icon: 'none' });
     return;
@@ -225,7 +210,9 @@ const handlePublish = async () => {
       uni.showToast({ title: '发布成功', icon: 'success' });
       content.value = '';
       images.value = [];
-      setTimeout(() => uni.navigateBack(), 800);
+      setTimeout(() => {
+        navStore.myHandleBack();
+      }, 800);
     } else {
       throw new Error(resp.msg || '发布失败');
     }
