@@ -9,8 +9,8 @@
 import { defineStore } from 'pinia';
 export const useUserStore = defineStore('user', {
   state: () => ({
-    userName: '用户114514',
-    avatarUrl: 'https://i.pravatar.cc/150?img=1',
+    userName: null,
+    avatarUrl: null,
   }),
 
   actions: {
@@ -22,7 +22,6 @@ export const useUserStore = defineStore('user', {
      */
     updateUser(user) {
       this.userName = user.userName;
-      this.avatarUrl = user.avatarUrl;
     },
   },
 });
