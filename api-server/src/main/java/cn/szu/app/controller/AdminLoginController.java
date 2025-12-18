@@ -2,10 +2,10 @@ package cn.szu.app.controller;
 
 
 import cn.szu.app.common.ApiResponse;
-import cn.szu.app.model.dto.AdminInfoDTO;
-import cn.szu.app.model.dto.AdminLoginRequestDTO;
-import cn.szu.app.model.dto.AdminLoginRespDTO;
-import cn.szu.app.service.AdminService;
+import cn.szu.app.model.dto.admin.AdminInfoDTO;
+import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.admin.AdminLoginRespDTO;
+import cn.szu.app.service.admin.AdminService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

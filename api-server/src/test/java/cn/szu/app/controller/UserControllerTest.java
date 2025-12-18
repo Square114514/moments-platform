@@ -25,10 +25,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.handler.GlobalExceptionHandler;
-import cn.szu.app.model.dto.UserInfoDTO;
-import cn.szu.app.model.dto.UserUpdateRequestDTO;
-import cn.szu.app.model.dto.UserUpdateResponseDTO;
-import cn.szu.app.service.UserService;
+import cn.szu.app.model.dto.user.UserInfoDTO;
+import cn.szu.app.model.dto.user.UserUpdateRequestDTO;
+import cn.szu.app.model.dto.user.UserUpdateResponseDTO;
+import cn.szu.app.service.user.UserService;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("用户控制器测试")

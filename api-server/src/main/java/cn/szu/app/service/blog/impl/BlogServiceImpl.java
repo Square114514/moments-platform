@@ -1,0 +1,340 @@
+package cn.szu.app.service.blog.impl;
+
+import cn.szu.app.common.enums.BlogStatus;
+import cn.szu.app.common.enums.DeleteFlag;
+import cn.szu.app.common.enums.ErrorCode;
+import cn.szu.app.common.exception.BusinessException;
+import cn.szu.app.common.utils.DateFormatUtils;
+import cn.szu.app.mapper.*;
+import cn.szu.app.model.converter.blog.BlogConverter;
+import cn.szu.app.model.dto.blog.*;
+import cn.szu.app.model.dto.user.AuthorInfoDTO;
+import cn.szu.app.model.entity.*;
+import cn.szu.app.service.blog.BlogService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+public class BlogServiceImpl implements BlogService {
+
+  private final BlogMapper blogMapper;
+  private final CommentMapper commentMapper;
+  private final UserMapper userMapper;
+  private final MediaMapper mediaMapper;
+  private final BlogMediaMapper blogMediaMapper;
+
+  public BlogServiceImpl(
+    BlogMapper blogMapper,
+    CommentMapper commentMapper,
+    UserMapper userMapper,
+    MediaMapper mediaMapper,
+    BlogMediaMapper blogMediaMapper
+  ) {
+    this.blogMapper = blogMapper;
+    this.commentMapper = commentMapper;
+    this.userMapper = userMapper;
+    this.mediaMapper = mediaMapper;
+    this.blogMediaMapper = blogMediaMapper;
+  }
+
+  /**
+   * 批量查询博客对应的图片 URL 列表（按 sortOrder 排序）
+   * key = blogId, value = 该动态的图片 URL 列表
+   */
+  private Map<Long, List<String>> queryImagesByBlogIds(Collection<Long> blogIds) {
+    if (blogIds == null || blogIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    LambdaQueryWrapper<BlogMediaEntity> bmQw = new LambdaQueryWrapper<>();
+    bmQw.in(BlogMediaEntity::getBlogId, blogIds)
+      .orderByAsc(BlogMediaEntity::getSortOrder);
+
+    List<BlogMediaEntity> blogMediaList = blogMediaMapper.selectList(bmQw);
+    if (blogMediaList == null || blogMediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Set<Long> mediaIds = blogMediaList.stream()
+      .map(BlogMediaEntity::getMediaId)
+      .collect(Collectors.toSet());
+
+    List<MediaEntity> mediaList = mediaMapper.selectBatchIds(mediaIds);
+    if (mediaList == null || mediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Map<Long, MediaEntity> mediaMap = mediaList.stream()
+      .collect(Collectors.toMap(MediaEntity::getMediaId, m -> m));
+
+    Map<Long, List<String>> result = new HashMap<>();
+    for (BlogMediaEntity bm : blogMediaList) {
+      MediaEntity media = mediaMap.get(bm.getMediaId());
+      if (media == null) continue;
+
+      String url = media.getMediaPath();
+      if (url == null || url.isBlank()) continue;
+
+      result.computeIfAbsent(bm.getBlogId(), id -> new ArrayList<>()).add(url);
+    }
+    return result;
+  }
+
+  /**
+   * 一次性统计评论数：blogId -> count
+   * 只统计：status=1 且 is_deleted=0
+   */
+  private Map<Long, Integer> queryCommentCountByBlogIds(Collection<Long> blogIds) {
+    if (blogIds == null || blogIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    QueryWrapper<CommentEntity> qw = new QueryWrapper<>();
+    qw.in("blog_id", blogIds)
+      .eq("status", BlogStatus.PUBLISHED.getCode())
+      .eq("is_deleted", DeleteFlag.NOT_DELETED.getCode())
+      .select("blog_id AS blogId", "COUNT(1) AS cnt")
+      .groupBy("blog_id");
+
+    List<Map<String, Object>> rows = commentMapper.selectMaps(qw);
+    if (rows == null || rows.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Map<Long, Integer> map = new HashMap<>();
+    for (Map<String, Object> row : rows) {
+      Object blogIdObj = row.get("blogId");
+      if (blogIdObj == null) blogIdObj = row.get("blog_id");
+      Object cntObj = row.get("cnt");
+      if (blogIdObj == null) continue;
+
+      long bid = ((Number) blogIdObj).longValue();
+      int cnt = (cntObj == null) ? 0 : ((Number) cntObj).intValue();
+      map.put(bid, cnt);
+    }
+    return map;
+  }
+
+  // ===== 1. 公共动态看板 /api/blogs =====
+  @Override
+  public BlogBoardResponseDTO getBlogBoard(int page, int size, String sort) {
+
+    Page<BlogEntity> mpPage = new Page<>(page, size);
+    LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
+
+    wrapper.eq(BlogEntity::getStatus, BlogStatus.PUBLISHED)
+      .eq(BlogEntity::getIsDeleted, DeleteFlag.NOT_DELETED.getCode());
+
+    if ("time".equals(sort)) {
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
+    }
+
+    Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
+    List<BlogEntity> blogs = resultPage.getRecords();
+
+    if (blogs == null || blogs.isEmpty()) {
+      return BlogConverter.buildBoardResponseDTO(page, size, 0L, Collections.emptyList());
+    }
+
+    List<Long> blogIds = blogs.stream().map(BlogEntity::getBlogId).toList();
+    Map<Long, List<String>> imagesMap = queryImagesByBlogIds(blogIds);
+
+    Set<Long> userIds = blogs.stream().map(BlogEntity::getUserId).collect(Collectors.toSet());
+    List<UserEntity> userList = userMapper.selectBatchIds(userIds);
+
+    Map<Long, AuthorInfoDTO> authorMap = (userList == null ? Collections.<UserEntity>emptyList() : userList)
+      .stream()
+      .collect(Collectors.toMap(UserEntity::getUserId, BlogConverter::toAuthorInfoDTO));
+
+    Map<Long, Integer> commentCountMap = queryCommentCountByBlogIds(blogIds);
+
+    List<BlogBoardResponseDTO.BlogItem> items = blogs.stream()
+      .map(blog -> BlogConverter.toBoardItemDTO(
+        blog,
+        authorMap.get(blog.getUserId()),
+        commentCountMap.getOrDefault(blog.getBlogId(), 0),
+        imagesMap.getOrDefault(blog.getBlogId(), Collections.emptyList())
+      ))
+      .collect(Collectors.toList());
+
+    return BlogConverter.buildBoardResponseDTO(
+      (int) resultPage.getCurrent(),
+      (int) resultPage.getSize(),
+      resultPage.getTotal(),
+      items
+    );
+  }
+
+  // ===== 2. 我的动态 /api/my/blogs =====
+  @Override
+  public MyBlogResponseDTO getMyBlogs(Long userId, int page, int size, String sort) {
+
+    Page<BlogEntity> mpPage = new Page<>(page, size);
+    LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
+    wrapper.eq(BlogEntity::getUserId, userId)
+      .eq(BlogEntity::getIsDeleted, DeleteFlag.NOT_DELETED.getCode());
+
+    if ("time".equals(sort)) {
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
+    }
+
+    Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
+    List<BlogEntity> blogs = resultPage.getRecords();
+
+    if (blogs == null || blogs.isEmpty()) {
+      return BlogConverter.buildMyBlogResponseDTO(page, size, 0L, Collections.emptyList());
+    }
+
+    List<Long> blogIds = blogs.stream().map(BlogEntity::getBlogId).toList();
+    Map<Long, List<String>> imagesMap = queryImagesByBlogIds(blogIds);
+    Map<Long, Integer> commentCountMap = queryCommentCountByBlogIds(blogIds);
+
+    List<MyBlogResponseDTO.BlogItem> items = blogs.stream()
+      .map(blog -> BlogConverter.toMyBlogItemDTO(
+        blog,
+        commentCountMap.getOrDefault(blog.getBlogId(), 0),
+        imagesMap.getOrDefault(blog.getBlogId(), Collections.emptyList())
+      ))
+      .collect(Collectors.toList());
+
+    return BlogConverter.buildMyBlogResponseDTO(
+      (int) resultPage.getCurrent(),
+      (int) resultPage.getSize(),
+      resultPage.getTotal(),
+      items
+    );
+  }
+
+  // ===== 3. 动态详情 /api/blogs/{blogId} =====
+  @Override
+  public BlogDetailResponseDTO getBlogDetail(Long blogId) {
+    BlogEntity blog = blogMapper.selectById(blogId);
+    if (blog == null || Objects.equals(blog.getIsDeleted(), DeleteFlag.DELETED.getCode())) {
+      return null;
+    }
+
+    UserEntity user = userMapper.selectById(blog.getUserId());
+    AuthorInfoDTO author = (user == null) ? null : BlogConverter.toAuthorInfoDTO(user);
+
+    LambdaQueryWrapper<CommentEntity> cqw = new LambdaQueryWrapper<>();
+    cqw.eq(CommentEntity::getBlogId, blogId)
+      .eq(CommentEntity::getStatus, BlogStatus.PUBLISHED)
+      .eq(CommentEntity::getIsDeleted, DeleteFlag.NOT_DELETED.getCode());
+    long commentCount = commentMapper.selectCount(cqw);
+
+    Map<Long, List<String>> imagesMap = queryImagesByBlogIds(List.of(blogId));
+    List<String> images = imagesMap.getOrDefault(blogId, Collections.emptyList());
+
+    return BlogConverter.toDetailDTO(blog, author, (int) commentCount, images);
+  }
+
+  // ====== 发布动态：用远程分支（imageIdList） ======
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public BlogPostRespDTO postBlog(HttpServletRequest request, BlogPostRequestDTO dto) {
+
+    Long currUserId = (Long) request.getAttribute("currUserId");
+    if (currUserId == null || currUserId <= 0) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "用户未登录");
+    }
+
+    BlogEntity blog = new BlogEntity();
+    blog.setUserId(currUserId);
+    blog.setContent(dto.getContent());
+    blog.setPublishTime(LocalDateTime.now());
+    blog.setStatus(BlogStatus.PUBLISHED);
+    blog.setIsDeleted(0);
+
+    int blogInsertCount = blogMapper.insert(blog);
+    if (blogInsertCount != 1) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "动态发布失败，请重试");
+    }
+
+    // 远程分支方案：通过 imageIdList 关联媒体
+    if (dto.getImageIdList() != null && dto.getImageIdList().length > 0) {
+
+      if (dto.getImageIdList().length > 9) {
+        throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "单次发布博客最多可关联9张图片");
+      }
+
+      int sortOrder = 1;
+      for (Long imageId : dto.getImageIdList()) {
+        if (imageId == null || imageId <= 0) {
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "图片ID不合法：" + imageId);
+        }
+
+        MediaEntity media = mediaMapper.selectById(imageId);
+        if (media == null) {
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "图片不存在");
+        }
+
+        if (media.getUploaderId() == null || !Objects.equals(media.getUploaderId(), blog.getUserId())) {
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "存在非本人的图片ID，发布失败");
+        }
+
+        BlogMediaEntity blogMedia = new BlogMediaEntity();
+        blogMedia.setBlogId(blog.getBlogId());
+        blogMedia.setMediaId(imageId);
+        blogMedia.setSortOrder(sortOrder);
+
+        try {
+          blogMediaMapper.insert(blogMedia);
+        } catch (Exception e) {
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "图片关联失败，发布失败");
+        }
+
+        sortOrder++;
+      }
+    }
+
+    BlogPostRespDTO resp = new BlogPostRespDTO();
+    resp.setBlogId(blog.getBlogId());
+    resp.setStatus(blog.getStatus());
+    resp.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+    return resp;
+  }
+
+  // ====== 删除动态：用远程分支（BlogStatus.DELETED） ======
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public BlogDeleteRespDTO deleteBlog(Long userId, Long blogId) {
+
+    BlogEntity blog = blogMapper.selectById(blogId);
+    if (blog == null || Objects.equals(blog.getIsDeleted(), DeleteFlag.DELETED.getCode())) {
+      throw new BusinessException(1001, "动态不存在或已删除");
+    }
+
+    if (!Objects.equals(blog.getUserId(), userId)) {
+      throw new BusinessException(1001, "用户没有删除该动态的权限");
+    }
+
+    LambdaUpdateWrapper<BlogEntity> updateWrapper = new LambdaUpdateWrapper<>();
+    updateWrapper.eq(BlogEntity::getBlogId, blogId)
+      .set(BlogEntity::getIsDeleted, 1)
+      .set(BlogEntity::getStatus, BlogStatus.DELETED)
+      .set(BlogEntity::getUpdateTime, LocalDateTime.now());
+    blogMapper.update(null, updateWrapper);
+
+    LambdaUpdateWrapper<CommentEntity> commentWrapper = new LambdaUpdateWrapper<>();
+    commentWrapper.eq(CommentEntity::getBlogId, blogId)
+      .set(CommentEntity::getIsDeleted, 1)
+      .set(CommentEntity::getStatus, 0)
+      .set(CommentEntity::getUpdateTime, LocalDateTime.now());
+    commentMapper.update(null, commentWrapper);
+
+    BlogDeleteRespDTO resp = new BlogDeleteRespDTO();
+    resp.setBlogId(blog.getBlogId());
+    resp.setStatus(BlogStatus.DELETED);
+    return resp;
+  }
+}

@@ -3,9 +3,12 @@ package cn.szu.app.controller;
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.auth.PublicApi;
-import cn.szu.app.model.dto.*;
-import cn.szu.app.service.BlogService;
-import cn.szu.app.service.CommentService;
+import cn.szu.app.model.dto.blog.*;
+import cn.szu.app.model.dto.comment.CommentCreateRequestDTO;
+import cn.szu.app.model.dto.comment.CommentCreateResponseDTO;
+import cn.szu.app.model.dto.comment.CommentPageResponseDTO;
+import cn.szu.app.service.blog.BlogService;
+import cn.szu.app.service.comment.CommentService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 

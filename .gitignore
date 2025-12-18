@@ -42,3 +42,8 @@ lerna-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# ============================
+# Others
+# ============================
+api-server/data
