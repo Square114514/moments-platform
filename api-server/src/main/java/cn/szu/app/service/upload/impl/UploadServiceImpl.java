@@ -4,6 +4,7 @@ import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.enums.MediaTypeEnum;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.ImageThumbnailUtils;
+import cn.szu.app.common.utils.UrlGenerator;
 import cn.szu.app.config.UploadProperties;
 import cn.szu.app.mapper.MediaMapper;
 import cn.szu.app.model.dto.upload.UploadResultDTO;
@@ -43,8 +44,6 @@ public class UploadServiceImpl implements UploadService {
     validate(file);
 
     String root = uploadProperties.getRoot();
-    String publicPrefix = uploadProperties.getPublicPrefix();
-    String baseURL = uploadProperties.getBaseUrl();
 
     String originalFilename = file.getOriginalFilename();
     String ext = getExtension(originalFilename).toLowerCase();
@@ -90,8 +89,8 @@ public class UploadServiceImpl implements UploadService {
 
 
     // 对外 URL（返回给前端）
-    String originalUrl = baseURL + publicPrefix + "/" + relativeOriginalPath;
-    String thumbnailUrl = baseURL + publicPrefix + "/" + relativeThumbPath;
+    String originalUrl = UrlGenerator.makeResourseUrl(relativeOriginalPath, uploadProperties);
+    String thumbnailUrl = UrlGenerator.makeResourseUrl(relativeThumbPath, uploadProperties);
 
     // 落库
     MediaEntity media = new MediaEntity();
