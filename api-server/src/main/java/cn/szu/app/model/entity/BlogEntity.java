@@ -29,6 +29,10 @@ public class BlogEntity {
   @TableField("status")
   private BlogStatus status;
 
+  /** 是否被编辑（24小时内）：0-未编辑，1-已编辑 */
+  @TableField("is_edited")
+  private Integer isEdited;
+
   /** 创建时间，默认 CURRENT_TIMESTAMP */
   @TableField("create_time")
   private LocalDateTime createTime;
