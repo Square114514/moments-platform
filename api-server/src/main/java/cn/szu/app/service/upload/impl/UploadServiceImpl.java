@@ -99,7 +99,7 @@ public class UploadServiceImpl implements UploadService {
     
     media.setMediaType(MediaTypeEnum.IMAGE);
     media.setMediaPath(relativeOriginalPath);
-    media.setThumbnailPath(relativeThumbPath);
+    media.setPreviewPath(relativeThumbPath);
     media.setFileSize(file.getSize());
     media.setFileFormat(ext);
     media.setWidth(width);

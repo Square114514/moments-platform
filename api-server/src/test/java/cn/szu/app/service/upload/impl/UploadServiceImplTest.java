@@ -84,7 +84,7 @@ class UploadServiceImplTest {
     assertThat(saved.getWidth()).isEqualTo(20);
     assertThat(saved.getHeight()).isEqualTo(10);
     assertThat(saved.getMediaPath()).contains("images/" + LocalDate.now());
-    assertThat(saved.getThumbnailPath()).contains("thumb_");
+    assertThat(saved.getPreviewPath()).contains("thumb_");
   }
 
   @Test
