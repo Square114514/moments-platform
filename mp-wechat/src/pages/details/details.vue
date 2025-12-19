@@ -44,7 +44,7 @@
             </text>
 					
             <view
-              v-if="postData.img&&postData.images.length>0"
+              v-if="postData.images&&postData.images.length>0"
               class="post-images-swiper"
             >
               <swiper
@@ -116,6 +116,11 @@ const fetchDetail = async () => {
     const responseBody = await get(path);
     if (responseBody && responseBody.code === 0) {
       Object.assign(postData, responseBody.data);
+      postData.images = postData.images.map(img => {
+        img = img.replace(/^"|"$/g, '');  // 去掉首尾的双引号
+        img = img.replace(/^\//, '');     // 去掉开头的斜杠
+        return 'http://localhost:8080/' + img;
+      });
     }
   } catch (error) {
     console.error('获取帖子详情请求失败:', error.message);
@@ -261,12 +266,12 @@ function handleBack() {
 .post-image-swiper{
 	border-radius: 6px;
 	width: 100%;
-	height: 100%;
+  display: block;
 }
 .post-images-swiper{
 	margin-top: 14px;
 	width: 100%;
-	height: calc(100vw - 28px);
+  height: 300px;
 }
 .date{
 	margin-top: 10px;
@@ -280,7 +285,6 @@ function handleBack() {
 }
 .my-swiper{
 	width: 100%;
-	height: 100%;
 }
 .comment-list{
 	margin-top: 10px;

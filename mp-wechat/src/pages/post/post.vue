@@ -60,12 +60,12 @@
       <view class="thumb-list">
         <view
           v-for="(img, idx) in images"
-          :key="img.localPath || img.remoteUrl || idx"
+          :key="img.localPath || idx"
           class="thumb-item"
         >
           <image
             class="thumb-img"
-            :src="img.localPath || img.remoteUrl"
+            :src="img.localPath"
             mode="aspectFill"
           />
           <view
@@ -144,51 +144,46 @@ const chooseImages = () => {
     success: (res) => {
       const list = (res.tempFilePaths || []).map((path) => ({
         localPath: path,
-        remoteUrl: '',
+        id: null,
       }));
       images.value = images.value.concat(list);
+      list.forEach(item => {
+        uploadSingleImage(item);
+      });
     },
   });
 };
+
 
 const removeImage = (idx) => {
   images.value.splice(idx, 1);
 };
 
-const uploadAllImages = async () => {
+const uploadSingleImage = (item) => {
   const token = getToken();
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
-  const uploadUrl = `${API_BASE}/upload/image`;
 
-  const tasks = images.value.map((img, index) => {
-    if (img.remoteUrl) return Promise.resolve(img.remoteUrl);
-
-    return new Promise((resolve, reject) => {
-      uni.uploadFile({
-        url: uploadUrl,
-        filePath: img.localPath,
-        name: 'file',
-        header: headers,
-        success: (res) => {
-          try {
-            const data = JSON.parse(res.data || '{}');
-            if (data.code === 0 && data.data?.imageURL) {
-              images.value[index].remoteUrl = data.data.imageURL;
-              resolve(data.data.imageURL);
-            } else {
-              reject(new Error(data.msg || '上传失败'));
-            }
-          } catch (_err) {
-            console.error('上传响应解析失败', _err);
-            reject(new Error('上传响应解析失败'));
-          }
-        },
-        fail: (err) => reject(err),
-      });
-    });
+  uni.uploadFile({
+    url: `${API_BASE}/upload/image`,
+    filePath: item.localPath,
+    name: 'file',
+    header: headers,
+    success: (res) => {
+      try {
+        const data = JSON.parse(res.data || '{}');
+        if (data.code === 0 && data.data?.imageId) {
+          item.id = data.data.imageId;
+        } else {
+          console.error('上传失败:', data.msg);
+        }
+      } catch (err) {
+        console.error('响应解析失败', err);
+      }
+    },
+    fail: (err) => {
+      console.error('网络请求失败', err);
+    },
   });
-
-  return Promise.all(tasks);
 };
 
 const handlePublish = async () => {
@@ -199,13 +194,12 @@ const handlePublish = async () => {
 
   submitting.value = true;
   uni.showLoading({ title: '发布中...' });
+  const imageIdList = images.value.filter(img => img.id !== null).map(img => img.id);
   try {
-    const imageUrls = await uploadAllImages();
     const resp = await post('/api/blogs', {
       content: content.value.trim(),
-      images: imageUrls,
+      imageIdList,
     });
-
     if (resp.code === 0) {
       uni.showToast({ title: '发布成功', icon: 'success' });
       content.value = '';

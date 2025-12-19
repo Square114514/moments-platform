@@ -137,11 +137,12 @@ const fetchData = async () => {
         authorName: item.author.nickname,
         avatarUrl: item.author.avatar? item.author.avatar : '../../static/default-avatar.png',
         text: item.content,
-        images: item.images || [],
+        images: (item.images || []).map(img => {
+          return 'http://localhost:8080/uploads/' + img;
+        }), 
         commentCount: item.commentCount,
         publishTime: item.publishTime,
       }));
-            
       page++;
       return newItems;
             
