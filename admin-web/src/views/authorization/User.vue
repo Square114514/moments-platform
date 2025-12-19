@@ -1,344 +1,289 @@
-<!--
-  * @FileDescription: 用户管理页
-  * @Author: 陈睿
-  * @Date: 2025-11-07 11:30:00
-  * @LastEditors: 陈睿
-  * @LastEditTime: 2025-11-08 19:47:00 
-  * @TODO: 细分为小组件，并分离ts逻辑
--->
 <template>
-  <div>
-    <el-card class="user-page">
-      <!-- TODO：要细分的组件
-      <SearchBar />
-      <ActionButton />
-      <UserTable />
-      <UserDialogs />
-      -->
-
-      <!-- 搜索栏 -->
-      <el-form :inline="true">
-        <el-form-item label="用户名">
-          <el-input 
-            v-model="keyword" 
-            placeholder="请输入" 
-            style="width: 240px" 
-            clearable
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button 
-            type="primary" 
-            :icon="Search"
-            @click="onSubmit"
-          >
-            查询
-          </el-button>
-          <el-button
-            :icon="RefreshRight"
-            @click="resetQuery"
-          >
-            重置
-          </el-button>
-        </el-form-item>
-      </el-form>
-
-      <!-- 操作按钮 -->
-      <div class="mb-2">
-        <el-button 
+  <el-card
+    class="box-card"
+    shadow="never"
+    :body-style="{padding: '10px'}"
+  >
+    <div class="header-container">
+      <h2 class="page-title">
+        用户管理
+      </h2>
+      <div class="search-area">
+        <el-input
+          v-model="searchKeyword"
+          placeholder="搜索用户"
+          class="search-input"
+          clearable
+        />
+        <el-button
           type="primary"
-          :icon="Plus"
-          @click="openAddDialog()"
+          :icon="Search"
+          @click="handleSearch"
         >
-          新增
+          搜索
         </el-button>
         <el-button
-          type="danger"
-          :icon="Delete"
-          @click="deleteSelected"
+          :icon="Refresh"
+          @click="handleReset"
         >
-          删除
+          重置
         </el-button>
       </div>
+    </div>
 
-      <!-- 用户表格 -->
-      <el-table 
-        v-loading="loading"
-        :data="tableData" 
-        border
-        style="width: 100%"
-        @selection-change="handleSelectionChange"
+    <div class="divider" />
+
+    <div class="action-bar">
+      <el-button
+        type="danger"
+        @click="handleBatchBan"
       >
-        <el-table-column 
-          type="selection" 
-          width="55" 
-        />
-        <el-table-column 
-          prop="id"
-          label="ID" 
-          width="80"
-        />
-        <el-table-column
-          prop="nickname" 
-          label="用户名" 
-        />
-        <el-table-column
-          prop="avatarUrl"
-          label="头像"
-          width="120"
-          show-overflow-tooltip
-        />
-        <el-table-column
-          prop="createdAt"
-          label="创建时间"
-          width="240"
-        />
-        <el-table-column
-          prop="updatedAt"
-          label="修改时间"
-          width="240"
-        />
-        <el-table-column
-          label="操作"
-          width="300"
-        >
-          <template #default="{ row }">
-            <el-button 
-              type="primary"
-              @click="openEditDialog(row)"
-            >
-              编辑
-            </el-button>
-            <el-button 
-              type="success"
-              @click="showDetail(row)"
-            >
-              详情
-            </el-button>
-            <el-button 
-              type="danger"
-              @click="deleteRow(row)"
-            >
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      
-      <!-- 分页 -->
-      <div class="pagination">
-        <el-pagination
-          v-model:current-page="page"
-          v-model:page-size="pageSize"
-          :page-sizes="[5, 10, 20]"
-          layout="sizes, prev, pager, next, jumper, ->, total"
-          :total="total"
-          @size-change="handlePageChange"
-          @current-change="handlePageChange"
-        />
+        批量封禁
+      </el-button>
+      <div class="total-info">
+        共 {{ total }} 条
       </div>
-    </el-card>
+    </div>
 
-    <!-- 编辑、新增弹窗 -->
-    <el-dialog
-      v-model="dialogVisible"
-      :title="dialogMode==='add'?'新增用户信息':'编辑用户信息'"
-      width="600px"
-    >
-      <el-form v-model="form">
-        <el-form-item label="头像">
-          <el-input 
-            v-model="form.avatarUrl" 
-            placeholder="请输入头像URL" 
-            style="width: 240px" 
-          />
-        </el-form-item>
-        <el-form-item label="用户名">
-          <el-input 
-            v-model="form.nickname" 
-            placeholder="请输入用户名" 
-            style="width: 240px" 
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="dialogVisible = false">
-          取消
-        </el-button>
-        <el-button 
-          type="primary" 
-          @click="saveUser"
-        >
-          确定
-        </el-button>
-      </template>
-    </el-dialog>
+    <div class="divider" />
 
-    <!-- 详情弹窗 -->
-    <el-dialog 
-      v-model="detailVisible" 
-      title="用户信息详情" 
-      width="600px"
+    <el-table
+      :data="tableData"
+      style="width: 100%"
+      border
+      :header-cell-style="{ background: '#f5f7fa', color: '#606266' }"
+      @selection-change="handleSelectionChange"
     >
-      <el-descriptions>
-        <el-descriptions-item label="头像">
-          <img 
-            :src="detail.avatarUrl"
-            alt="avatar" 
-            style="width:80px;height:80px;border-radius:8px" 
+      <el-table-column
+        type="selection"
+        width="55"
+        align="center"
+      />
+      
+      <el-table-column
+        type="index"
+        label="序号"
+        width="60"
+        align="center"
+      />
+      
+      <el-table-column
+        prop="account"
+        label="用户账号"
+      />
+      <el-table-column
+        prop="nickname"
+        label="用户昵称"
+      />
+      <el-table-column
+        prop="phone"
+        label="用户手机号"
+        width="140"
+      />
+      <el-table-column
+        prop="regTime"
+        label="注册时间"
+        width="180"
+      />
+      
+      <el-table-column
+        label="封禁状态"
+        width="100"
+      >
+        <template>
+          <span>未封禁</span>
+        </template>
+      </el-table-column>
+
+      <el-table-column
+        label="操作"
+        width="180"
+        fixed="right"
+      >
+        <template #default="scope">
+          <el-button
+            type="primary"
+            size="small"
+            @click="handleDetail(scope.row)"
           >
-        </el-descriptions-item>
-        <el-descriptions-item label="用户ID">
-          {{ detail.id }}
-        </el-descriptions-item>
-        <el-descriptions-item label="用户名">
-          {{ detail.nickname }}
-        </el-descriptions-item>
-        <el-descriptions-item label="创建时间">
-          {{ detail.createdAt }}
-        </el-descriptions-item>
-        <el-descriptions-item label="修改时间">
-          {{ detail.updatedAt }}
-        </el-descriptions-item>
-      </el-descriptions>
-    </el-dialog>
-  </div>
+            详情
+          </el-button>
+          <el-button
+            type="danger"
+            size="small"
+            @click="handleBan(scope.row)"
+          >
+            封禁
+          </el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <div class="divider" />
+    
+    <div class="pagination-container">
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :total="total"
+        layout="prev, pager, next, jumper, slot"
+        background
+        @current-change="handlePageChange"
+      >
+        <span class="jump-suffix">页</span>
+      </el-pagination>
+    </div>
+  </el-card>
 </template>
 
-<script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { get, post, put, del } from '../../api/fakeApi.js';
-import { Search, RefreshRight, Plus, Delete } from '@element-plus/icons-vue';
-
-const loading = ref(false);
-const keyword = ref('');
-const selectedRows = ref([]);
-const page = ref(1);
+<script setup>
+import { ref, computed } from 'vue';
+import { Search, Refresh } from '@element-plus/icons-vue'; // 记得安装图标库
+import { ElMessage, ElMessageBox } from 'element-plus';
+import 'element-plus/theme-chalk/el-message.css';
+// --- 数据定义 ---
+const searchKeyword = ref('');
+const currentPage = ref(1);
 const pageSize = ref(10);
 
-// 真实分页的总数
-const total = ref(0); 
 
-// 全部数据（一次请求全部）
-const tableData = ref([]); 
+// 模拟表格数据（还原图片内容）
+const tableData = ref([
+  { id: 1, account: 'Linda', nickname: '卢磊', phone: '137****134', regTime: '2025-12-01 16:37:21' },
+  { id: 2, account: 'Laura', nickname: '薛敏', phone: '137****231', regTime: '2025-12-01 15:23:25' },
+  { id: 3, account: 'Eric', nickname: '彭秀英', phone: '137****365', regTime: '2025-12-01 15:12:31' },
+  { id: 4, account: 'Daniel', nickname: '吴伟', phone: '139****217', regTime: '2025-12-01 15:07:02' },
+  { id: 5, account: 'Anthony', nickname: '范平', phone: '138****641', regTime: '2025-12-01 15:05:32' },
+  { id: 6, account: 'George', nickname: '汤娟', phone: '135****294', regTime: '2025-12-01 15:00:01' },
+  { id: 7, account: 'Sharon', nickname: '曾磊', phone: '137****195', regTime: '2025-12-01 14:56:25' },
+  { id: 8, account: 'Robert', nickname: '宋刚', phone: '138****209', regTime: '2025-12-01 14:53:13' },
+  { id: 9, account: 'Jessica', nickname: '雷洋', phone: '137****167', regTime: '2025-12-01 14:53:03' },
+  { id: 10, account: 'William', nickname: '高明', phone: '135****113', regTime: '2025-12-01 14:52:57' },
+  { id: 11, account: 'Ruth', nickname: '乔洋', phone: '139****924', regTime: '2025-12-01 13:21:32' },
+  { id: 12, account: 'Edith', nickname: '杯糕', phone: '135****942', regTime: '2025-12-01 13:05:12' },
+  { id: 13, account: 'Puthie', nickname: '施柔儿', phone: '189****321', regTime: '2025-12-01 12:00:05' },
+  { id: 14, account: 'Edith', nickname: '杯糕', phone: '135****942', regTime: '2025-12-01 13:05:12' },
+  { id: 15, account: 'Puthie', nickname: '施柔儿', phone: '189****321', regTime: '2025-12-01 12:00:05' },
+]);
 
-// 弹窗状态
-const dialogVisible = ref(false);
-const dialogMode = ref('');
-const form = ref({ id: null, nickname: '', avatarUrl: '' });
-const detailVisible = ref(false);
-const detail = ref({});
+const total = computed(() => {
+  return tableData.value.length;
+}); // 模拟图片中的总数
 
-// 抓取用户数据
-const fetchUsers = async () => {
-  loading.value = true;
-  try {
-    const res = await get(
-      `/api/admin/users?page=${page.value}&pageSize=${pageSize.value}&keyword=${keyword.value || ''}`,
-    );
-    if (res.code === 0) {
-      tableData.value = res.data.records; 
-      total.value = res.data.total; 
-    }
-  } finally {
-    loading.value = false;
-  }
+const multipleSelection = ref([]);
+
+// --- 方法定义 ---
+
+// 搜索
+const handleSearch = () => {
+  ElMessage.success(`搜索内容: ${searchKeyword.value}`);
 };
 
-// 翻页触发
-const handlePageChange = () => {
-  fetchUsers();
+// 重置
+const handleReset = () => {
+  searchKeyword.value = '';
+  ElMessage.info('重置成功');
 };
 
-// 提交新增用户数据
-const onSubmit = () => {
-  page.value = 1;
-  fetchUsers();
-};
-
-// 重置搜索栏
-const resetQuery = () => {
-  keyword.value = '';
-  page.value = 1;
-  fetchUsers();
-};
-
-// 打开新增弹窗
-const openAddDialog = () => {
-  dialogMode.value = 'add';
-  form.value = { id: null, nickname: '', avatarUrl: '' };
-  dialogVisible.value = true;
-};
-
-// 打开编辑弹窗
-const openEditDialog = (row) => {
-  dialogMode.value = 'edit';
-  form.value = { ...row };
-  dialogVisible.value = true;
-};
-
-// 打开详情弹窗
-const showDetail = (row) => {
-  detail.value = { ...row };
-  detailVisible.value = true;
-};
-
-// 删除当前行
-const deleteRow = async (row) => {
-  if (!confirm(`确定要删除用户 ${row.nickname} 吗？`)) return;
-  const res = await del(`/api/admin/users/${row.id}`);
-  if (res.code === 0) {
-    await fetchUsers();
-  }
-};
-
-// 获取选中行数据
+// 多选变化
 const handleSelectionChange = (val) => {
-  selectedRows.value = val;
+  multipleSelection.value = val;
 };
 
-// 删除选中行
-const deleteSelected = async () => {
-  if (selectedRows.value.length === 0) return alert('先选择要删除的用户');
-  if (!confirm('确定要删除选中的用户吗？')) return;
-  for (const row of selectedRows.value) {
-    await del(`/api/admin/users/${row.id}`);
-    await fetchUsers();
+// 批量封禁
+const handleBatchBan = () => {
+  if (multipleSelection.value.length === 0) {
+    ElMessage.warning('请先选择用户');
+    return;
   }
+  ElMessage.warning(`正在批量封禁 ${multipleSelection.value.length} 个用户`);
 };
 
-// 提交用户数据
-const saveUser = async () => {
-  if (dialogMode.value === 'add') {
-    await post('/api/admin/users', {
-      nickname: form.value.nickname,
-      avatarUrl: form.value.avatarUrl,
-    });
-  } else {
-    await put(`/api/admin/users/${form.value.id}`, {
-      id: form.value.id,
-      nickname: form.value.nickname,
-      avatarUrl: form.value.avatarUrl,
-    });
-  }
-  dialogVisible.value = false;
-  await fetchUsers();
+// 单个详情
+const handleDetail = (row) => {
+  console.log('查看详情', row);
 };
 
-// 页面加载时初始化
-onMounted(() => {
-  fetchUsers();
-});
+// 单个封禁
+const handleBan = (row) => {
+  ElMessageBox.confirm(`确定要封禁用户 ${row.nickname} 吗?`, '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  })
+    .then(() => {
+      ElMessage.success('封禁成功');
+    })
+    .catch(() => {});
+};
+
+// 分页变化
+const handlePageChange = (page) => {
+  console.log(`当前页: ${page}`);
+  // 这里调用后端接口刷新数据
+};
 </script>
 
 <style scoped>
-.mb-2{
+/* 调整卡片内边距，使其更紧凑 */
+.box-card {
+  margin: 10px;
+}
+
+/* 顶部 Header */
+.header-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 10px;
 }
-.user-page{
-  margin:20px;
- }
-.pagination {
-  margin-top: 12px;
+
+.page-title {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 0;
+}
+
+.search-area {
+  display: flex;
+  gap: 10px;
+}
+
+.search-input {
+  width: 240px;
+}
+
+/* 虚线分割线 - 还原图片特征 */
+.divider {
+  border-bottom: 1px dashed #e4e7ed;
+  margin: 10px -10px 10px -10px; /* 负边距让线撑满整个卡片宽度 */
+}
+
+/* 操作栏 */
+.action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.total-info {
+  font-size: 14px;
+  color: #606266;
+}
+
+/* 分页 */
+.pagination-container {
+  display: flex;
+  justify-content: center; /* Element Plus 分页默认居左，这里改为居中 */
+  margin-top: 25px;
+}
+
+/* 补充样式：微调分页器右侧的 "页" 字 */
+.jump-suffix {
+  margin-left: 5px;
+  font-size: 14px;
+  color: #606266;
+  line-height: 32px; /* 与分页器高度对齐 */
 }
 </style>
