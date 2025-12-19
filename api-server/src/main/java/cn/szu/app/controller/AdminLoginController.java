@@ -2,9 +2,10 @@ package cn.szu.app.controller;
 
 
 import cn.szu.app.common.ApiResponse;
+import cn.szu.app.common.auth.PublicApi;
 import cn.szu.app.model.dto.admin.AdminInfoDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
-import cn.szu.app.model.dto.admin.AdminLoginRespDTO;
+import cn.szu.app.model.dto.admin.AdminLoginResponseDTO;
 import cn.szu.app.service.admin.AdminService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,12 +22,13 @@ public class AdminLoginController {
     this.adminService = adminService;
   }
 
+  @PublicApi
   @PostMapping("/login")
-  public ApiResponse<AdminLoginRespDTO> login(HttpServletRequest request, @RequestBody AdminLoginRequestDTO dto) {
+  public ApiResponse<AdminLoginResponseDTO> login(HttpServletRequest request, @RequestBody AdminLoginRequestDTO dto) {
       String token = adminService.login(dto);
 
       AdminInfoDTO infoDto = new AdminInfoDTO();
-      AdminLoginRespDTO respDto = new AdminLoginRespDTO();
+      AdminLoginResponseDTO respDto = new AdminLoginResponseDTO();
 
       infoDto.setUserId((Long) request.getAttribute("currAdminId"));
       infoDto.setUsername(adminService.getAccountByToken(token));

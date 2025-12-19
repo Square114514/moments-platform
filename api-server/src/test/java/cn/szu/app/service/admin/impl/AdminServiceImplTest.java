@@ -2,6 +2,7 @@ package cn.szu.app.service.admin.impl;
 
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.TokenManager;
+import cn.szu.app.common.enums.AdminStatus;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.PasswordUtil;
 import cn.szu.app.common.utils.TokenGenerator;
@@ -71,14 +72,14 @@ class AdminServiceImplTest {
     validAdmin.setAdminId(ADMIN_ID);
     validAdmin.setAccount(ADMIN_ACCOUNT);
     validAdmin.setPasswordHash(adminPasswordHash);
-    validAdmin.setStatus(1); // 启用状态
+    validAdmin.setStatus(AdminStatus.ENABLED); // 启用状态
 
     // 初始化禁用管理员实体
     disabledAdmin = new AdminEntity();
     disabledAdmin.setAdminId(ADMIN_ID);
     disabledAdmin.setAccount(ADMIN_ACCOUNT);
     disabledAdmin.setPasswordHash(adminPasswordHash);
-    disabledAdmin.setStatus(0); // 禁用状态
+    disabledAdmin.setStatus(AdminStatus.DISABLED); // 禁用状态
   }
 
   /**

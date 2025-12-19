@@ -1,5 +1,6 @@
 package cn.szu.app.model.entity;
 
+import cn.szu.app.common.enums.AdminStatus;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
@@ -24,7 +25,7 @@ public class AdminEntity {
   private Integer role;
 
   @TableField("status")
-  private Integer status;
+  private AdminStatus status;
 
   @TableField(fill = FieldFill.INSERT)
   private LocalDateTime createTime;

@@ -2,6 +2,7 @@ package cn.szu.app.service.admin.impl;
 
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.TokenManager;
+import cn.szu.app.common.enums.AdminStatus;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.PasswordUtil;
 import cn.szu.app.common.utils.TokenGenerator;
@@ -35,10 +36,6 @@ public class AdminServiceImpl implements AdminService {
   @Override
   public String login(AdminLoginRequestDTO dto) {
 
-//    if (dto.getLoginIdentifier() == null || dto.getPassword() == null) {
-//      throw new BusinessException(PARAM_INVALID);
-//    }
-
     //验证用户名和密码是否正确
     LambdaQueryWrapper<AdminEntity> queryWrapper = new LambdaQueryWrapper<AdminEntity>()
       .eq(AdminEntity::getAccount, dto.getLoginIdentifier());
@@ -48,7 +45,7 @@ public class AdminServiceImpl implements AdminService {
         throw new BusinessException(ACCOUNT_NOT_FOUND);
     }
 
-    if (admin.getStatus().equals(0)) {
+    if (admin.getStatus() == AdminStatus.DISABLED) {
         throw new BusinessException(ACCOUNT_DISABLED);
     }
 
