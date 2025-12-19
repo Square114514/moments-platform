@@ -71,7 +71,7 @@
       />
     </view>
   </view>
-  <TabBar />
+  <TabBar @tab-change="onTabChange" />
 </template>
 
 <script setup>
@@ -93,6 +93,7 @@ let rightColumn = ref([]);
 let leftHeight = 0;
 let rightHeight = 0;
 const measureList = ref([]);
+const isLoading = ref(false);
 // 分页控制
 let page = 1;
 const pageSize = 10;
@@ -172,14 +173,19 @@ const appendToWaterfall = async (list) => {
 };
 
 const loadData = async () => {
+  if(isLoading.value) return;
+  isLoading.value = true;
   const newList = await fetchData();
   if ( newList && newList.length > 0) {
     await appendToWaterfall(newList);
   }
-};
+  isLoading.value = false;
+};  
 
 onShow(() => {
-  loadData();
+  if(leftColumn.value.length === 0 && rightColumn.value.length === 0){
+    loadData();
+  }
 });
 
 onReachBottom(() => {
@@ -199,6 +205,32 @@ function toProfile(){
     url:'/pages/profile/profile',
   });
 }
+
+const onTabChange = async (e) => {
+  if(e.type === 'refresh' && e.item.pagePath === '/pages/index/index'){
+    if(isLoading.value) return;
+    // 重置分页
+    page = 1;
+    hasMore.value = true;
+    leftColumn.value = [];
+    rightColumn.value = [];
+    leftHeight = 0;
+    rightHeight = 0;
+    uni.pageScrollTo({
+      scrollTop: 0,
+      duration: 300,
+    });
+    uni.showLoading({
+      title: '正在刷新...',
+    });
+    await loadData();
+    uni.hideLoading();
+    uni.showToast({
+      title: '刷新完成',
+      duration: 1000,
+    });
+  }
+};
 </script>
 
 <style scoped>
