@@ -94,7 +94,7 @@
 
 <script setup>
 import { reactive, ref } from 'vue';
-import { onLoad, onReachBottom } from '@dcloudio/uni-app';
+import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
 import { get } from '../../utils/api-utils/request.js';
@@ -169,15 +169,17 @@ const fetchComment = async () => {
   }
 };
 
-onLoad((options) => {
-  detailId = options.id;
+onShow(() => {
+  detailId = navStore.currentBlogId;
   page.value=1;
   size.value=10;
   isLoading.value = true;
   commentList.value = [];
+  hasMore.value = true;
   fetchDetail();
   fetchComment();
 });
+
 onReachBottom(() => {
   if( hasMore.value ){
     fetchComment();
@@ -242,6 +244,9 @@ function handleBack() {
 
 .post{
 	width: 100%;
+  padding: 0 16px 9px;
+  border: solid #e5e7eb;
+  border-width: 0 0 1px 0;
 }
 .author-info{
 	display: flex;
@@ -279,22 +284,18 @@ function handleBack() {
 .scroll-area {
   flex: 1;             
   overflow: auto;
-  padding: 14px;
   box-sizing: border-box;
 	padding-bottom: 77px;
 }
 .my-swiper{
 	width: 100%;
 }
-.comment-list{
-	margin-top: 10px;
-}
 .detail {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   background: #ffffff;
-  padding: 16px 16px 90px;
+  padding: 0 0 90px 0;
   box-sizing: border-box;
 }
 </style>

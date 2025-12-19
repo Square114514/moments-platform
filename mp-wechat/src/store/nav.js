@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 export const useNavStore = defineStore('nav', {
   state: () => ({
     fromPage: null,
+    currentBlogId: null,
   }),
   actions: {
     myHandleBack() {
@@ -13,6 +14,9 @@ export const useNavStore = defineStore('nav', {
     },
     setFromPage(page) {
       this.fromPage = page;
+    },
+    setCurrentBlogId(id) {
+      this.currentBlogId = id;
     },
   },
 });
