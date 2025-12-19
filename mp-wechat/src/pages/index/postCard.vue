@@ -114,19 +114,23 @@ function goToDetail(id){
 	flex-direction: column;
 	gap: 2px;
 }
-.post-author-name{
-	font-size: 16px;
-	color: #1f2937;
-	font-weight: bold;
+.post-author-name {
+  font-size: 28rpx; 
+  color: #1a1a1a;
+  font-weight: 600;
+  line-height: 1.2;
 }
-.post-date{
-	font-size: 12px;
-	color: #6b7280;
+.post-date {
+  font-size: 22rpx; 
+  color: #94a3b8; 
+  margin-top: 4rpx;
 }
-.post-text{
-	margin-top: 14px;
-	padding: 0 11px 0 11px;
-	font-size: 16px;
+.post-text {
+  margin: 16rpx 22rpx 0 22rpx; 
+  font-size: 28rpx;
+  color: #334155; 
+  line-height: 1.5;
+  word-break: break-all;
 }
 .grid-1 .post-image{
 	width: 100%;
@@ -151,13 +155,13 @@ function goToDetail(id){
 	aspect-ratio: 1 / 1;
 	height: auto;
 }
-.post-actions{
-	padding: 0 11px;
-	margin-top: 14px;
-	display: flex;
-	align-items: center;
-	border-top: solid 1px #efefef;
-	height: 45px;
+.post-actions {
+  padding: 0 22rpx;
+  margin-top: 20rpx;
+  display: flex;
+  align-items: center;
+  border-top: 1rpx solid #f1f5f9;
+  height: 70rpx;
 }
 .post-comment{
 	display: flex;
@@ -178,5 +182,10 @@ function goToDetail(id){
 	top: 70%;
 	transform: translateX(-50%) translateY(-50%);
 	right: 10px;
+}
+.comment-number {
+  font-size: 24rpx;
+  color: #64748b;
+  font-weight: 500;
 }
 </style>

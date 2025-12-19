@@ -62,6 +62,7 @@
                   <image
                     class="post-image-swiper"
                     :src="item"
+                    mode="aspectFit"
                     @click="previewImage(index)"
                   />
                 </swiper-item>
@@ -117,8 +118,8 @@ const fetchDetail = async () => {
     if (responseBody && responseBody.code === 0) {
       Object.assign(postData, responseBody.data);
       postData.images = postData.images.map(img => {
-        img = img.replace(/^"|"$/g, '');  // 去掉首尾的双引号
-        img = img.replace(/^\//, '');     // 去掉开头的斜杠
+        img = img.replace(/^"|"$/g, '');
+        img = img.replace(/^\//, '');  
         return 'http://localhost:8080/' + img;
       });
     }
@@ -212,7 +213,6 @@ function handleBack() {
   justify-content: space-between;
   margin-bottom: 20px;
 }
-
 .nav-icon {
   width: 40px;
   height: 40px;
@@ -222,29 +222,25 @@ function handleBack() {
   justify-content: center;
   background: #f5f7fb;
 }
-
 .nav-title {
   font-size: 32rpx;
   font-weight: 700;
   color: #0f172a;
 }
-
 .nav-actions {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-
 .scope-dot {
   width: 32px;
   height: 32px;
   border-radius: 16px;
   border: 1px solid #e5e7eb;
 }
-
 .post{
 	width: 100%;
-  padding: 0 16px 9px;
+  padding: 0 16px 9px 16px;
   border: solid #e5e7eb;
   border-width: 0 0 1px 0;
 }
@@ -253,33 +249,47 @@ function handleBack() {
 	gap: 9px;
 	align-items: center;
 }
-.author-name{
-	font-weight: 600;
-	color: #1a1a1a;
-	font-size: 18px;
-	line-height: 1.5;
+.author-name {
+  font-weight: 600;
+  color: #1a1a1a;
+  font-size: 30rpx;
+  line-height: 1.4;
 }
-.post-date{
-	font-size: 14px;
-	color: #999999;
-	font-weight: 400;
+.post-date {
+  font-size: 24rpx;       
+  color: #94a3b8;       
+  font-weight: 400;
 }
 .post-content{
 	margin-top: 9px;
-	width: 100%;
+	width: calc(100vw - 32px);
+}
+.post-text {
+  display: block;
+  margin-top: 20rpx;
+  padding: 0;
+  font-size: 32rpx;        
+  color: #333333;        
+  line-height: 1.6;     
+  letter-spacing: 0.5rpx;
+  word-break: break-all;
+  white-space: pre-wrap;  
+  text-align: justify;   
 }
 .post-image-swiper{
 	border-radius: 6px;
-	width: 100%;
-  display: block;
+  height: 100%;
+	width: calc(100vw - 32px);
 }
 .post-images-swiper{
 	margin-top: 14px;
 	width: 100%;
-  height: 300px;
+  height: calc(100vw - 32px);
+  object-fit: contain;
 }
-.date{
-	margin-top: 10px;
+.date {
+  margin-top: 30rpx;
+  padding-bottom: 10rpx;
 }
 .scroll-area {
   flex: 1;             
@@ -288,7 +298,8 @@ function handleBack() {
 	padding-bottom: 77px;
 }
 .my-swiper{
-	width: 100%;
+	width: calc(100vw -32 px);
+  height: calc(100vw - 32px);
 }
 .detail {
   display: flex;
