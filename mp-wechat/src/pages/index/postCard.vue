@@ -83,8 +83,9 @@ const gridClass = computed(() => {
 
 function goToDetail(id){
   navStore.setFromPage('/pages/index/index');
+  navStore.setCurrentBlogId(id);
   uni.switchTab({
-    url: `/pages/details/details?id=${id}`,
+    url: '/pages/details/details',
   });
 } 
 </script>

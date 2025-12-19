@@ -34,11 +34,11 @@ const props = defineProps({
 
 <style scoped>
 .comment{
-	padding: 9px 0;	
+	padding: 9px 16px;	
 	display: flex;
 	gap: 9px;
 	border: solid #e5e7eb;
-	border-width: 1px 0 0 0;
+	border-width: 0 0 1px 0;
 }
 .user-avatar,.avatar{
 	width: 40px;
