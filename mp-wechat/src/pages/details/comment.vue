@@ -3,10 +3,13 @@
     <input
       v-model="myComment"
       class="comment-input"
-      placeholder="请输入"
+      placeholder="说点好听的吧..."
+      placeholder-class="comment-placeholder"
+      :cursor-spacing="20"
     >
     <button
       class="comment-button"
+      :class="{ 'active': myComment.trim().length > 0 }"
       @click="submitComment"
     >
       评论
@@ -63,40 +66,58 @@ async function submitComment() {
 </script>
 
 <style>
-.comment-module{
-	display: flex;
-	gap: 4px;
-	justify-content: center;
-	margin: 0 5px;
-	position: fixed;
-	bottom: 0;
-	left: 0;
-	right: 0;
-	padding-bottom: constant(safe-area-inset-bottom); 
-	padding-bottom: env(safe-area-inset-bottom); 
-	padding-bottom: 10px; 
-	padding-bottom: calc(10px + constant(safe-area-inset-bottom)); 
-	padding-bottom: calc(10px + env(safe-area-inset-bottom));   
-	background-color: #ffffff; 
-	z-index: 999;
+.comment-module {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: #ffffff;
+  border-top: 1rpx solid #f1f5f9;
+  box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.04);
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 999;
 }
-.comment-input{
-	border: solid 1px #efefef;
-	width: calc(100vw - 80px);
-	height: 30px;
-	border-radius: 6px;
-	box-sizing: border-box;
+.comment-input {
+  flex: 1; 
+  height: 38px;
+  background-color: #f5f7fb; 
+  border-radius: 20px; 
+  padding: 0 16px;
+  font-size: 28rpx;
+  color: #1e293b;
+  border: none; 
 }
-.comment-button{
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	color:#fff;
-	width: 66px;
-	height: 30px;
-	background-color: #66ccff;
-	border-radius: 6px;
-	box-sizing: border-box;
-	font-size: 10px;
+.comment-placeholder {
+  font-size: 28rpx;
+  color: #94a3b8;
+}
+.comment-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 34px;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #94a3b8;
+  background-color: transparent;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+  transition: all 0.3s;
+}
+.comment-button::after {
+  border: none;
+}
+.comment-button.active {
+  color: #38bdf8; 
+}
+.comment-button:active {
+  transform: scale(0.9);
+  opacity: 0.8;
 }
 </style>

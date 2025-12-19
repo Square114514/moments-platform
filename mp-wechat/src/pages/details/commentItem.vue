@@ -50,7 +50,7 @@ const props = defineProps({
 .comment-date{
 	margin-left: 8px;
 	font-size: 12px;
-	color: #999999;
+	color: #94a3b8;
 	font-weight: 400;
 }
 .basic-info{
