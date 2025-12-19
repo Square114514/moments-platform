@@ -22,7 +22,7 @@ public class MediaEntity {
   @TableField("media_path")
   private String mediaPath;
 
-  @TableField("previw_path")
+  @TableField("preview_path")
   private String previewPath;
 
   private Long fileSize;
