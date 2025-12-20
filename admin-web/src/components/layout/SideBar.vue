@@ -32,6 +32,9 @@
         {
           subNavName:'用户管理',
           routeName:'user'
+        },{
+          subNavName:'动态管理',
+          routeName:'blog'
         }
       ]"
       :icon-type="'Lock'"
