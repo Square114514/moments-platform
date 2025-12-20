@@ -1,5 +1,6 @@
 <template>
   <view class="home">
+    <NavBar title="朋友圈" />
     <view
       class="user-card"
       @click="toProfile"
@@ -57,19 +58,13 @@
     </view>
 
     <view class="bottom">
-      我也是有底线的~
+      没有了555555
     </view>
-    <view
-      v-if="!!userStore.token"
-      class="toPost"
-      @click="goToPost"
-    >
-      <uni-icons
-        type="plusempty"
-        size="30"
-        color="#fff"
-      />
-    </view>
+    <uni-icons
+      type="plusempty"
+      size="30"
+      color="#fff"
+    />
   </view>
   <TabBar @tab-change="onTabChange" />
 </template>
@@ -78,12 +73,11 @@
 import { nextTick, ref, computed } from 'vue';
 import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import TabBar from '../../components/TabBar.vue';
+import NavBar from '../../components/NavBar.vue';
 import postCard from './postCard.vue';
 import { get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
-import { useNavStore } from '../../store/nav.js';
 
-const navStore = useNavStore();
 const userStore = useUserStore();
 let isLoggin = computed(() => {
   return !!userStore.token;
@@ -116,7 +110,7 @@ const getRect = (selector) => {
 const fetchData = async () => {
   if (!hasMore.value) return [];
   try {
-    const responseBody = await get('api/blogs', {
+    const responseBody = await get('/api/blogs', {
       params: {
         page: page,
         size: pageSize,
@@ -135,11 +129,9 @@ const fetchData = async () => {
         uniqueId: generateUniqueId(),
         postId: item.blogId, 
         authorName: item.author.nickname,
-        avatarUrl: item.author.avatar? item.author.avatar : '../../static/default-avatar.png',
+        avatarUrl: item.author.avatar || '../../static/default-avatar.png',
         text: item.content,
-        images: (item.images || []).map(img => {
-          return 'http://localhost:8080/' + img;
-        }), 
+        images: item.images || [], // API返回的images已经是完整URL数组
         commentCount: item.commentCount,
         publishTime: item.publishTime,
       }));
@@ -194,12 +186,6 @@ onReachBottom(() => {
     loadData();
   }
 });
-function goToPost(){
-  navStore.setFromPage('/pages/index/index');
-  uni.switchTab({
-    url: '/pages/post/post',
-  });
-}
 
 function toProfile(){
   uni.switchTab({
@@ -242,8 +228,9 @@ const onTabChange = async (e) => {
 	}
 
 	.user-card {
+    margin:5px 0;
 		height: 222px;
-		border-radius: 0px 0px 8px 8px;
+		border-radius: 0px 0px 7px 7px;
 		background-color: #fff;
     box-shadow: 0 2px 6px rgba(0,0,0,0.04);
 	}
@@ -254,7 +241,8 @@ const onTabChange = async (e) => {
 
 	.background {
 		height: 132px;
-		background: linear-gradient(to right, #DCFCE7, #DBEAFE);
+    border-radius: 7px 7px 0 0;
+		background: #66ccff;
 		position: relative;
 	}
 
@@ -301,18 +289,5 @@ const onTabChange = async (e) => {
 		padding: 10px 0;
 		color: #999;
 		font-size: 12px;
-	}
-	.toPost{
-    position: fixed;
-    right: 22px;
-    bottom: 100px;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: linear-gradient(120deg, #73c1ff, #66ccff);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 10px 24px rgba(102, 204, 255, 0);
 	}
 </style>

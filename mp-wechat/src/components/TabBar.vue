@@ -1,8 +1,3 @@
-<!-- 
- * @FileDescription: 底部导航栏组件
- * @Author: 陈睿
- * @Usage: 使用的页面导入即可
--->
 <template>
   <view class="tab-bar">
     <view class="tabbar-content">
@@ -27,17 +22,18 @@
             color="#fff" 
           />
         </view>
-        
         <!-- 普通项 -->
         <view 
           v-else 
           class="normal-item"
         >
-          <uni-icons 
-            :type="item.icon" 
-            size="24" 
-            :color="currentPage === item.pagePath ? '#66CCFF' : '#666'" 
-          />
+          <view class="icon-wrapper">
+            <uni-icons 
+              :type="item.icon" 
+              size="24" 
+              :color="currentPage === item.pagePath ? '#66CCFF' : '#666'" 
+            />
+          </view>
           <text class="tab-text">
             {{ item.text }}
           </text>
@@ -57,6 +53,9 @@
 <script setup>
 import { onShow } from '@dcloudio/uni-app';
 import { ref, onMounted } from 'vue';
+import { useUserStore } from '@/store/user';
+
+const userStore = useUserStore();
 
 // 要添加按钮在这增加即可
 const tabList = ref([
@@ -66,10 +65,10 @@ const tabList = ref([
     text: '首页',
   },
   {
-    pagePath: '/pages/message/message',
-    icon: 'chat',
-    text: '消息',
-    badge: 0,
+    isSpecial: true,
+    pagePath:'/pages/post/post',
+    icon: 'plusempty',
+    text: '',
   },
   {
     pagePath: '/pages/profile/profile',
@@ -95,7 +94,14 @@ const updateCurrentPage = () => {
 
 const handleTabClick = (item, index) => {
   if (item.isSpecial) {
-    uni.navigateTo({
+    // 检查登录状态
+    if (!userStore.token) {
+      uni.navigateTo({
+        url: '/pages/profile/login',
+      });
+      return;
+    }
+    uni.switchTab({
       url: '/pages/post/post',
     });
     emit('specialAction', item);
@@ -131,9 +137,9 @@ defineExpose({ updateBadge, updateCurrentPage });
   bottom: 0;
   left: 0;
   right: 0;
-  background: #fff;
-  border-top: 1rpx solid #f0f0f0;
+  background: #f5f5f5;
   z-index: 999;
+  height: 50px;
   
   /* 安全区域 */
   padding-bottom: constant(safe-area-inset-bottom);
@@ -145,6 +151,7 @@ defineExpose({ updateBadge, updateCurrentPage });
   height: 100%;
   align-items: center;
   justify-content: space-around;
+  position: relative;
 }
 
 .tabbar-item {
@@ -160,7 +167,9 @@ defineExpose({ updateBadge, updateCurrentPage });
 /* 特殊按钮 */
 .tabbar-item.special-item {
   flex: 0 0 auto;
-  width: 120rpx;
+  width: auto;
+  position: relative;
+  z-index: 10;
 }
 
 .normal-item {
@@ -168,13 +177,22 @@ defineExpose({ updateBadge, updateCurrentPage });
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6rpx;
+  gap: 4px;
   width: 100%;
   height: 100%;
+  position: relative;
 }
 
+.icon-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
 .tab-text {
-  font-size: 20rpx;
+  font-size: 12px;
   color: #666;
   line-height: 1;
 }
@@ -186,15 +204,15 @@ defineExpose({ updateBadge, updateCurrentPage });
 
 /* 特殊按钮样式 */
 .special-btn {
-  width: 80rpx;
-  height: 80rpx;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #66CCFF, #5E9EFF);
+  background: #66CCFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: -20rpx;
-  box-shadow: 0 4rpx 16rpx rgba(0, 122, 255, 0.3);
+  margin-top: -7px;
+  box-shadow: 0 2px 8px rgba(102, 204, 255, 0.4);
 }
 
 /* 徽章样式 */
@@ -203,23 +221,5 @@ defineExpose({ updateBadge, updateCurrentPage });
   top: 10rpx;
   right: 50%;
   transform: translateX(120%);
-}
-
-/* 激活状态指示器 */
-.tabbar-item.active::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 60rpx;
-  height: 4rpx;
-  background: #66CCFF;
-  border-radius: 0 0 4rpx 4rpx;
-}
-
-/* 特殊按钮不需要激活指示器 */
-.tabbar-item.special-item.active::before {
-  display: none;
 }
 </style>

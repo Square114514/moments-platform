@@ -1,12 +1,6 @@
 <template>
   <view class="page">
-    <view class="top-bar">
-      <view class="back-space" />
-      <text class="title">
-        我的动态
-      </text>
-      <view class="menu-space" />
-    </view>
+    <NavBar title="我的动态" />
 
     <view class="cover">
       <image
@@ -17,26 +11,64 @@
     </view>
 
     <view class="profile-card">
-      <image
-        class="avatar"
-        :src="avatarUrl"
-        mode="aspectFill"
-      />
-      <view class="name">
-        {{ displayName }}
+      <view class="profile-header">
+        <image
+          class="avatar"
+          :src="avatarUrl"
+          mode="aspectFill"
+        />
+        <view class="profile-info">
+          <view class="name-row">
+            <view class="name-section">
+              <text class="name">
+                {{ displayName }}
+              </text>
+              <text 
+                v-if="userBio"
+                class="bio"
+              >
+                {{ userBio }}
+              </text>
+            </view>
+            <view 
+              class="edit-btn"
+              @click="goToEditProfile"
+            >
+              <text class="edit-text">
+                编辑资料
+              </text>
+            </view>
+          </view>
+        </view>
       </view>
       <view class="tabs">
-        <text class="tab active">
+        <text 
+          class="tab"
+          :class="{ active: activeTab === 'moments' }"
+          @click="activeTab = 'moments'"
+        >
           动态
+        </text>
+        <text 
+          class="tab"
+          :class="{ active: activeTab === 'media' }"
+          @click="activeTab = 'media'"
+        >
+          媒体
         </text>
       </view>
     </view>
 
-    <view class="list">
+    <!-- 动态列表 -->
+    <view 
+      v-if="activeTab === 'moments'"
+      class="list"
+    >
       <view
         v-for="item in blogs"
         :key="item.blogId"
         class="card"
+        @click="goToDetail(item.blogId)"
       >
         <view class="card-header">
           <view class="card-author">
@@ -45,28 +77,44 @@
               :src="avatarUrl"
               mode="aspectFill"
             />
-            <view class="meta">
-              <text class="nickname">
-                {{ displayName }}
-              </text>
-              <text class="time">
-                {{ item.publishTime || '--' }}
-              </text>
+            <view class="meta-content">
+              <view class="meta">
+                <text class="nickname">
+                  {{ displayName }}
+                </text>
+                <text class="time">
+                  {{ formatDate(item.publishTime) }}
+                </text>
+              </view>
+              <view class="content">
+                {{ item.content }}
+              </view>
+              <view class="footer-inline">
+                <text class="views">
+                  浏览 {{ item.viewCount || 0 }} 次
+                </text>
+              </view>
             </view>
           </view>
           <view
             class="more-btn"
-            @click="toggleActions(item.blogId)"
+            @click.stop="toggleActions(item.blogId)"
           >
             <uni-icons
               type="more-filled"
-              size="22"
+              size="20"
               color="#6b7280"
             />
             <view
               v-if="actionId === item.blogId"
               class="dropdown"
             >
+              <view
+                class="dropdown-item"
+                @click.stop="goToEdit(item.blogId)"
+              >
+                编辑
+              </view>
               <view
                 class="dropdown-item danger"
                 @click.stop="confirmDelete(item.blogId)"
@@ -77,27 +125,12 @@
           </view>
         </view>
 
-        <view class="content">
-          {{ item.content }}
-        </view>
-
         <image
           v-if="item.images && item.images.length > 0"
           class="main-img"
           :src="item.images[0]"
-          mode="aspectFill"
+          mode="widthFix"
         />
-
-        <view class="footer">
-          <view class="views">
-            浏览 {{ item.viewCount || 0 }} 次
-          </view>
-          <uni-icons
-            type="chat"
-            size="18"
-            color="#9ca3af"
-          />
-        </view>
       </view>
 
       <view
@@ -108,15 +141,31 @@
       </view>
     </view>
 
-    <view
-      class="fab"
-      @click="goPost"
+    <!-- 媒体列表 -->
+    <view 
+      v-if="activeTab === 'media'"
+      class="media-list"
     >
-      <uni-icons
-        type="plusempty"
-        size="28"
-        color="#fff"
-      />
+      <view
+        v-if="mediaImages.length === 0 && !loading"
+        class="empty"
+      >
+        暂无媒体
+      </view>
+      <view class="media-grid">
+        <view
+          v-for="(img, idx) in mediaImages"
+          :key="idx"
+          class="media-item"
+          @click="previewImage(img, idx)"
+        >
+          <image
+            class="media-img"
+            :src="img"
+            mode="aspectFill"
+          />
+        </view>
+      </view>
     </view>
   </view>
 </template>
@@ -126,13 +175,16 @@ import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { get, del } from '@/utils/api-utils/request';
 import { useUserStore } from '@/store/user';
-import { useNavStore } from '@/store/nav.js';
+import { useNavStore } from '@/store/nav';
+import NavBar from '@/components/NavBar.vue';
 
-const navStore = useNavStore();
 const userStore = useUserStore();
+const navStore = useNavStore();
 const blogs = ref([]);
 const loading = ref(false);
 const actionId = ref(null);
+const activeTab = ref('moments');
+const mediaImages = ref([]);
 
 const avatarUrl = computed(() => {
   return userStore.userInfo?.avatar || '/static/default-avatar.png';
@@ -142,12 +194,29 @@ const displayName = computed(() => {
   return userStore.userInfo?.nickname || userStore.userInfo?.account || '未登录用户';
 });
 
+const userBio = computed(() => {
+  return userStore.userInfo?.bio || '';
+});
+
 const fetchMyBlogs = async () => {
   loading.value = true;
   try {
-    const res = await get('/api/my/blogs', { params: { page: 1, size: 10 } });
-    if (res.code === 0) {
-      blogs.value = (res.data?.blogList || []).map((b) => ({
+    // 同时获取用户信息（包含bio）
+    const [blogsRes, userRes] = await Promise.all([
+      get('/api/my/blogs', { params: { page: 1, size: 10 } }),
+      get('/api/user/me').catch(() => ({ code: -1 })), // 如果失败不影响主流程
+    ]);
+    
+    // 更新用户信息（包含bio）
+    if (userRes.code === 0 && userRes.data) {
+      userStore.setUserInfo({
+        ...userStore.userInfo,
+        ...userRes.data,
+      });
+    }
+    
+    if (blogsRes.code === 0) {
+      blogs.value = (blogsRes.data?.blogList || []).map((b) => ({
         blogId: b.blogId,
         content: b.content,
         images: b.images || [],
@@ -155,8 +224,15 @@ const fetchMyBlogs = async () => {
         commentCount: b.commentCount || 0,
         viewCount: b.viewCount || 0,
       }));
+      // 提取所有图片用于媒体标签页
+      mediaImages.value = [];
+      blogs.value.forEach(blog => {
+        if (blog.images && blog.images.length > 0) {
+          mediaImages.value.push(...blog.images);
+        }
+      });
     } else {
-      uni.showToast({ title: res.msg || '加载失败', icon: 'none' });
+      uni.showToast({ title: blogsRes.msg || '加载失败', icon: 'none' });
     }
   } catch (err) {
     console.error('加载我的动态失败', err);
@@ -198,48 +274,78 @@ const deleteBlog = async (blogId) => {
   }
 };
 
-const goPost = () => {
-  navStore.setFromPage('/pages/profile/profile');
-  uni.switchTab({
-    url: '/pages/post/post',
+const formatDate = (dateStr) => {
+  if (!dateStr) return '--';
+  const date = new Date(dateStr);
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  return `${year}年${month}月${day}日`;
+};
+
+const goToEditProfile = () => {
+  uni.navigateTo({
+    url: '/pages/profile/editProfile',
   });
+};
+
+const previewImage = (current, index) => {
+  uni.previewImage({
+    urls: mediaImages.value,
+    current: current,
+  });
+};
+
+const goToDetail = (blogId) => {
+  navStore.setFromPage('/pages/profile/profile');
+  navStore.setCurrentBlogId(blogId);
+  uni.switchTab({
+    url: '/pages/details/details',
+  });
+};
+
+const goToEdit = (blogId) => {
+  // 关闭下拉菜单
+  actionId.value = null;
+  // 延迟一下确保下拉菜单关闭动画完成
+  setTimeout(() => {
+    // 由于post页面在tabBar中，不能使用navigateTo，需要通过store传递参数
+    navStore.setCurrentBlogId(blogId);
+    navStore.setEditMode(true);
+    navStore.setFromPage('/pages/profile/profile');
+    // 使用switchTab跳转
+    uni.switchTab({
+      url: '/pages/post/post',
+      fail: (err) => {
+        console.error('跳转编辑页面失败', err);
+        uni.showToast({ title: '跳转失败，请重试', icon: 'none' });
+      },
+    });
+  }, 100);
+};
+
+const refresh = () => {
+  fetchMyBlogs();
 };
 
 // 每次页面展示刷新
 onShow(() => {
   fetchMyBlogs();
 });
+
+defineExpose({ refresh });
 </script>
 
 <style scoped>
 .page {
-  background: #f5f6fa;
+  background: #fff;
   min-height: 100vh;
   padding-bottom: 120rpx;
 }
 
-.top-bar {
-  height: 48px;
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.title {
-  font-size: 32rpx;
-  font-weight: 700;
-}
-
-.back-space,
-.menu-space {
-  width: 44px;
-  height: 44px;
-}
-
 .cover {
   width: 100%;
-  height: 220px;
+  height: 200px;
   overflow: hidden;
 }
 
@@ -249,105 +355,176 @@ onShow(() => {
 }
 
 .profile-card {
-  margin: -50px 16px 0;
+  margin: -50px 0 0 0;
   background: #fff;
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
   position: relative;
+}
+
+.profile-header {
   display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  padding: 16px;
+  gap: 12px;
 }
 
 .avatar {
-  width: 72px;
-  height: 72px;
-  border-radius: 8px;
+  width: 80px;
+  height: 80px;
+  margin-top:-56px;
+  border-radius: 50%;
   border: 2px solid #fff;
   background: #e5e7eb;
   object-fit: cover;
-  margin-bottom: 4px;
+  flex-shrink: 0;
+}
+
+.profile-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.name-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .name {
-  font-size: 32rpx;
+  font-size: 20px;
   font-weight: 700;
   color: #111827;
 }
 
-.tabs {
-  margin-top: 4px;
-  border-top: 1px solid #e5e7eb;
-  width: 100%;
+.bio {
+  font-size: 14px;
+  color: #9ca3af;
+  line-height: 1.4;
+}
+
+.edit-btn {
   display: flex;
-  gap: 20px;
-  padding-top: 10px;
+  background: #66CCFF;
+  border-radius: 20px;
+  padding: 8px 20px;
+}
+
+.edit-text {
+  font-size: 14px;
+  color: #fff;
+  font-weight: 500;
+}
+
+.tabs {
+  border-bottom: 1px solid #f0f0f0;
+  display: flex;
+  justify-content: space-between;
 }
 
 .tab {
   color: #6b7280;
-  font-size: 28rpx;
+  font-size: 16px;
+  position: relative;
+  margin-top:16px;
+  padding:4px 21%;
 }
 
 .tab.active {
-  color: #111827;
+  color: #66CCFF;
   font-weight: 600;
 }
 
+.tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #66CCFF;
+  border-radius: 1px;
+}
+
 .list {
-  margin-top: 12px;
-  padding: 0 12px 80px;
+  margin-top: 0;
+  padding: 0 0 80px;
+  background: #fff;
 }
 
 .card {
   background: #fff;
-  border-radius: 12px;
-  padding: 14px;
-  margin-bottom: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  border-radius: 0;
+  padding:7px 16px;
+  margin-bottom: 0;
+  border-bottom: 1px solid #f0f0f0;
   position: relative;
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 8px;
+  position: relative;
 }
 
 .card-author {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+  flex: 1;
 }
 
 .mini-avatar {
   width: 40px;
   height: 40px;
-  border-radius: 6px;
+  border-radius: 50%;
   background: #e5e7eb;
+  flex-shrink: 0;
+}
+
+.meta-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-right: 8px;
 }
 
 .meta {
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .nickname {
-  font-size: 28rpx;
+  font-size: 16px;
   color: #111827;
   font-weight: 600;
 }
 
 .time {
-  font-size: 24rpx;
+  font-size: 12px;
   color: #6b7280;
-  margin-top: 2px;
 }
 
 .more-btn {
   position: relative;
+  flex-shrink: 0;
+  z-index: 2;
 }
 
 .dropdown {
@@ -377,16 +554,18 @@ onShow(() => {
 }
 
 .content {
-  margin-top: 12px;
-  font-size: 30rpx;
+  font-size: 16px;
   color: #111827;
   line-height: 1.6;
+  margin-top: 4px;
+  word-wrap: break-word;
+  word-break: break-all;
+  white-space: pre-wrap;
 }
 
 .main-img {
   width: 100%;
-  height: 320px;
-  border-radius: 12px;
+  border-radius: 8px;
   margin-top: 12px;
   background: #e5e7eb;
   object-fit: cover;
@@ -396,9 +575,15 @@ onShow(() => {
   margin-top: 12px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   color: #6b7280;
-  font-size: 26rpx;
+  font-size: 14px;
+}
+
+.footer-inline {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #9ca3af;
 }
 
 .views {
@@ -409,20 +594,31 @@ onShow(() => {
 .empty {
   text-align: center;
   color: #9ca3af;
-  padding: 30px 0;
+  padding: 40%;
 }
 
-.fab {
-  position: fixed;
-  right: 22px;
-  bottom: 100px;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: linear-gradient(120deg, #73c1ff, #66ccff);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 10px 24px rgba(102, 204, 255, 0);
+.media-list {
+  padding: 0 0 80px;
+  background: #fff;
 }
+
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 0;
+}
+
+.media-item {
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #f0f0f0;
+}
+
+.media-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 </style>

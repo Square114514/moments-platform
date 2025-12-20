@@ -1,28 +1,11 @@
 <template>
   <view class="detail">
-    <view class="nav">
-      <view
-        class="nav-icon"
-        @click="handleBack"
-      >
-        <uni-icons
-          type="back"
-          size="22"
-          color="#111"
-        />
-      </view>
-      <text class="nav-title">
-        动态详情
-      </text>
-      <view class="nav-actions">
-        <uni-icons
-          type="more"
-          size="20"
-          color="#111"
-        />
-        <view class="scope-dot" />
-      </view>
-    </view>
+    <NavBar
+      title="动态详情"
+      :show-back="true"
+      custom-class="detail-nav"
+      @back="handleBack"
+    />
     <scroll-view
       class="scroll-area"
       scroll-y="true"
@@ -39,9 +22,9 @@
             </text>
           </view>
           <view class="post-content">
-            <text class="post-text">
+            <view class="post-text">
               {{ postData.content }}
-            </text>
+            </view>
 					
             <view
               v-if="postData.images&&postData.images.length>0"
@@ -98,6 +81,7 @@ import { reactive, ref } from 'vue';
 import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
+import NavBar from '@/components/NavBar.vue';
 import { get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 import { useNavStore } from '@/store/nav.js';
@@ -117,11 +101,8 @@ const fetchDetail = async () => {
     const responseBody = await get(path);
     if (responseBody && responseBody.code === 0) {
       Object.assign(postData, responseBody.data);
-      postData.images = postData.images.map(img => {
-        img = img.replace(/^"|"$/g, '');
-        img = img.replace(/^\//, '');  
-        return 'http://localhost:8080/' + img;
-      });
+      // API返回的images已经是完整URL数组，直接使用
+      postData.images = postData.images || [];
     }
   } catch (error) {
     console.error('获取帖子详情请求失败:', error.message);
@@ -207,30 +188,13 @@ function handleBack() {
 	width: 45px;
 	height: 46px;
 }
-.nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.detail-nav {
   margin-bottom: 20px;
 }
-.nav-icon {
-  width: 40px;
-  height: 40px;
+
+.nav-bar.detail-nav .nav-icon {
   border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   background: #f5f7fb;
-}
-.nav-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #0f172a;
-}
-.nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 .scope-dot {
   width: 32px;
@@ -265,16 +229,12 @@ function handleBack() {
 	width: calc(100vw - 32px);
 }
 .post-text {
-  display: block;
-  margin-top: 20rpx;
-  padding: 0;
-  font-size: 32rpx;        
-  color: #333333;        
-  line-height: 1.6;     
-  letter-spacing: 0.5rpx;
+  font-size: 16px;
+  color: #111827;
+  line-height: 1.6;
+  word-wrap: break-word;
   word-break: break-all;
-  white-space: pre-wrap;  
-  text-align: justify;   
+  white-space: pre-wrap;
 }
 .post-image-swiper{
 	border-radius: 6px;

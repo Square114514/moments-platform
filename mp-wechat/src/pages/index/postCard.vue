@@ -125,12 +125,14 @@ function goToDetail(id){
   color: #94a3b8; 
   margin-top: 4rpx;
 }
-.post-text {
-  margin: 16rpx 22rpx 0 22rpx; 
-  font-size: 28rpx;
-  color: #334155; 
-  line-height: 1.5;
-  word-break: break-all;
+.post-text{
+	margin-top: 14px;
+	padding: 0 11px 0 11px;
+	font-size: 16px;
+	word-wrap: break-word;
+	word-break: break-all;
+	white-space: pre-wrap;
+	line-height: 1.5;
 }
 .grid-1 .post-image{
 	width: 100%;
