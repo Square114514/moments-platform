@@ -6,6 +6,7 @@ import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.enums.MediaTypeEnum;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.DateFormatUtils;
+import cn.szu.app.common.utils.UrlGenerator;
 import cn.szu.app.config.UploadProperties;
 import cn.szu.app.mapper.*;
 import cn.szu.app.model.converter.blog.BlogConverter;
@@ -13,17 +14,17 @@ import cn.szu.app.model.dto.blog.*;
 import cn.szu.app.model.dto.user.AuthorInfoDTO;
 import cn.szu.app.model.entity.*;
 import cn.szu.app.service.blog.BlogService;
-import cn.szu.app.common.utils.UrlGenerator;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -98,6 +99,72 @@ public class BlogServiceImpl implements BlogService {
     }
     return result;
   }
+
+  /**
+   * 批量查询博客对应的媒体列表（按 sortOrder 排序）
+   * key = blogId, value = 该动态的 mediaList（已生成完整 url/previewUrl，且只保留 image/video）
+   */
+  private Map<Long, List<BlogBoardResponseV2DTO.MediaItem>> queryMediaListByBlogIds(Collection<Long> blogIds) {
+    if (blogIds == null || blogIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    LambdaQueryWrapper<BlogMediaEntity> bmQw = new LambdaQueryWrapper<>();
+    bmQw.in(BlogMediaEntity::getBlogId, blogIds)
+      .orderByAsc(BlogMediaEntity::getSortOrder);
+
+    List<BlogMediaEntity> blogMediaList = blogMediaMapper.selectList(bmQw);
+    if (blogMediaList == null || blogMediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Set<Long> mediaIds = blogMediaList.stream()
+      .map(BlogMediaEntity::getMediaId)
+      .collect(Collectors.toSet());
+
+    List<MediaEntity> mediaList = mediaMapper.selectBatchIds(mediaIds);
+    if (mediaList == null || mediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Map<Long, MediaEntity> mediaMap = mediaList.stream()
+      .collect(Collectors.toMap(MediaEntity::getMediaId, m -> m));
+
+    Map<Long, List<BlogBoardResponseV2DTO.MediaItem>> result = new HashMap<>();
+
+    for (BlogMediaEntity bm : blogMediaList) {
+      MediaEntity media = mediaMap.get(bm.getMediaId());
+      if (media == null) continue;
+
+      // 只允许 image / video（其它类型不返回）
+      String mediaType = BlogConverter.toBoardV2MediaType(media.getMediaType());
+      if (mediaType == null) continue;
+
+      // url
+      String url = UrlGenerator.makeResourseUrl(media.getMediaPath(), uploadProperties);
+      if (url == null || url.isBlank()) continue;
+
+      BlogBoardResponseV2DTO.MediaItem item = new BlogBoardResponseV2DTO.MediaItem();
+      item.setMediaType(mediaType);
+      item.setUrl(url);
+
+      // 可选字段：有就返回（对齐接口文档）
+      item.setWidth(media.getWidth());
+      item.setHeight(media.getHeight());
+      item.setDuration(media.getDuration());
+
+      String previewUrl = UrlGenerator.makeResourseUrl(media.getPreviewPath(), uploadProperties);
+      if (previewUrl != null && !previewUrl.isBlank()) {
+        item.setPreviewUrl(previewUrl);
+      }
+
+      result.computeIfAbsent(bm.getBlogId(), id -> new ArrayList<>()).add(item);
+    }
+
+    return result;
+  }
+
+
 
   /**
    * 一次性统计评论数：blogId -> count
@@ -183,6 +250,65 @@ public class BlogServiceImpl implements BlogService {
       items
     );
   }
+
+  // ===== 1. 公共动态看板V2 /api/v2/blogs =====
+  @Override
+  public BlogBoardResponseV2DTO getBlogBoardV2(int page, int size, String sort) {
+
+    Page<BlogEntity> mpPage = new Page<>(page, size);
+    LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
+
+    wrapper.eq(BlogEntity::getStatus, BlogStatus.PUBLISHED)
+      .eq(BlogEntity::getIsDeleted, DeleteFlag.NOT_DELETED.getCode());
+
+    // 本迭代仅实现 time
+    if ("time".equals(sort)) {
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
+    }
+
+    Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
+    List<BlogEntity> blogs = resultPage.getRecords();
+
+    // 空页直接返回（用 converter 统一构建）
+    if (blogs == null || blogs.isEmpty()) {
+      return BlogConverter.buildBoardResponseV2DTO(page, size, 0L, Collections.emptyList());
+    }
+
+    // blogIds
+    List<Long> blogIds = blogs.stream().map(BlogEntity::getBlogId).toList();
+
+    // mediaListMap（V2）
+    Map<Long, List<BlogBoardResponseV2DTO.MediaItem>> mediaListMap = queryMediaListByBlogIds(blogIds);
+
+    // authorMap
+    Set<Long> userIds = blogs.stream().map(BlogEntity::getUserId).collect(Collectors.toSet());
+    List<UserEntity> userList = userMapper.selectBatchIds(userIds);
+
+    Map<Long, AuthorInfoDTO> authorMap = (userList == null ? Collections.<UserEntity>emptyList() : userList)
+      .stream()
+      .collect(Collectors.toMap(UserEntity::getUserId, BlogConverter::toAuthorInfoDTO));
+
+    // commentCountMap
+    Map<Long, Integer> commentCountMap = queryCommentCountByBlogIds(blogIds);
+
+    // items：交给 converter 拼装
+    List<BlogBoardResponseV2DTO.BlogItem> items = blogs.stream()
+      .map(blog -> BlogConverter.toBoardItemV2DTO(
+        blog,
+        authorMap.get(blog.getUserId()),
+        commentCountMap.getOrDefault(blog.getBlogId(), 0),
+        mediaListMap.getOrDefault(blog.getBlogId(), Collections.emptyList())
+      ))
+      .collect(Collectors.toList());
+
+    return BlogConverter.buildBoardResponseV2DTO(
+      (int) resultPage.getCurrent(),
+      (int) resultPage.getSize(),
+      resultPage.getTotal(),
+      items
+    );
+  }
+
 
   // ===== 2. 我的动态 /api/my/blogs =====
   @Override
@@ -434,5 +560,71 @@ public class BlogServiceImpl implements BlogService {
     resp.setBlogId(blog.getBlogId());
     resp.setStatus(BlogStatus.DELETED);
     return resp;
+  }
+
+  @Override
+  @Transactional // 目前操作简单, 这里加事务是为了方便以后扩展
+  public BlogUpdateResponeseDTO updatePost(Long userId, Long blogId, BlogUpdateRequestDTO dto) {
+    if (userId == null || userId <= 0) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "userId 不合法");
+    }
+    if (blogId == null || blogId <= 0) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "blogId 不合法");
+    }
+    if (dto == null || dto.getContent() == null || dto.getContent().trim().isEmpty()) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "content 不能为空");
+    }
+
+    log.info("开始查询动态{}...", blogId);
+    LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
+    wrapper.eq(BlogEntity::getBlogId, blogId); // MP会自动过滤已经被逻辑删除的动态，因此这里只用blogId作为条件
+     
+    BlogEntity blog = blogMapper.selectOne(wrapper);
+
+    if(blog == null) {
+      log.error("动态查询失败, 动态{}不存在", blogId);
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "动态不存在");
+    }
+
+    if(!Objects.equals(blog.getUserId(), userId)) {
+      log.error("用户{}不是动态{}的作者, 因此无法编辑此动态", userId, blogId);
+      throw new BusinessException(ErrorCode.UNAUTHORIZED, "无权限编辑此动态");
+    }
+
+    LocalDateTime baseTime = blog.getPublishTime() != null ? blog.getPublishTime() : blog.getCreateTime();
+    if (baseTime == null) {
+      log.error("数据库异常, 动态{}缺少发布时间/创建时间", blogId);
+      throw new BusinessException(ErrorCode.SERVER_ERROR);
+    }
+
+    LocalDateTime now = LocalDateTime.now();
+    if (baseTime.plusHours(24).isBefore(now)) {
+      log.warn("无法编辑动态{}, 因为已超过24h编辑时间范围", blogId);
+      throw new BusinessException(ErrorCode.BLOG_EDIT_EXPIRED);
+    }
+
+    String newContent = dto.getContent().trim();
+
+    UpdateWrapper<BlogEntity> updateWrapper = new UpdateWrapper<>();
+    updateWrapper.eq("blog_id", blogId)
+      .eq("user_id", userId)
+      .set("content", newContent)
+      .set("is_edited", 1)
+      .set("update_time", now);
+
+    int row = blogMapper.update(null, updateWrapper);
+    if (row != 1) {
+      log.error("修改动态{}失败, 数据库异常, affectedRows={}", blogId, row);
+      throw new BusinessException(ErrorCode.SERVER_ERROR);
+    }
+
+    log.info("更新动态 {} 完毕", blogId);
+
+    BlogUpdateResponeseDTO updateResult = new BlogUpdateResponeseDTO();
+    updateResult.setBlogId(blogId);
+    updateResult.setContent(newContent);
+    updateResult.setUpdatedTime(DateFormatUtils.formatLocalDateTime(now));
+    updateResult.setIsEdited(true);
+    return updateResult;
   }
 }

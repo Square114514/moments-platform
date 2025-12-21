@@ -61,6 +61,40 @@ public class BlogController {
   }
 
   /**
+   * 获取动态看板的数据V2
+   */
+  @PublicApi
+  @GetMapping("/v2/blogs")
+  public ApiResponse<BlogBoardResponseV2DTO> getBlogBoardV2(
+    @RequestParam int page,
+    @RequestParam int size,
+    @RequestParam(required = false, defaultValue = "time") String sort
+  ) {
+
+    // 1. 参数校验：page>=1, 1<=size<=100
+    if (page < 1 || size < 1 || size > 100) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "page 必须 >= 1 且 1 <= size <= 100"
+      );
+    }
+
+    // 2. sort：本迭代仅实现 time，其它取值暂不处理 -> 按 time 处理
+    if (!"time".equals(sort)) {
+      sort = "time";
+    }
+
+    // 3. 调用服务层
+    BlogBoardResponseV2DTO data = blogService.getBlogBoardV2(page, size, sort);
+
+    // 4. 成功返回
+    return ApiResponse.ok(data);
+  }
+
+
+
+
+  /**
    * 获取我的动态列表
    */
   @GetMapping("/my/blogs")
@@ -258,6 +292,20 @@ public class BlogController {
   public ApiResponse<BlogPostResponeseV2DTO> createBlogPostV2(HttpServletRequest request, @RequestBody @Valid BlogPostRequestV2DTO dto) {
     Long userId = (Long)request.getAttribute("currUserId");
     return ApiResponse.ok(blogService.postBlogV2(userId, dto));
+  }
+
+  /**
+   * 修改动态V2
+   * 当前版本仅支持修改纯文本，暂不支持修改媒体
+   */
+  @PatchMapping("/v2/blog/{blogId}")
+  public ApiResponse<BlogUpdateResponeseDTO> updateBlog(
+              HttpServletRequest request,
+              @PathVariable("blogId") Long blogId,
+              @RequestBody @Valid BlogUpdateRequestDTO dto
+  ) {
+    Long userId = (Long)request.getAttribute("currUserId");
+    return ApiResponse.ok(blogService.updatePost(userId, blogId, dto));
   }
 
 }

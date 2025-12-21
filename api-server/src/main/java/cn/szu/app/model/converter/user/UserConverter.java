@@ -43,6 +43,9 @@ public class UserConverter {
         UserUpdateResponseDTO responseDTO = new UserUpdateResponseDTO();
         responseDTO.setUserId(userEntity.getUserId());
         responseDTO.setNickname(userEntity.getNickname());
+        responseDTO.setGender(userEntity.getGender());
+        responseDTO.setBirthday(userEntity.getBirthday());
+        responseDTO.setBio(userEntity.getBio());
         responseDTO.setAvatar(userEntity.getAvatar());
         responseDTO.setPhoneNumber(userEntity.getPhoneNumber());
         if(userEntity.getRegistrationDate() != null) {

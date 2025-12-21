@@ -1,6 +1,8 @@
 package cn.szu.app.model.converter.blog;
 
+import cn.szu.app.common.enums.MediaTypeEnum;
 import cn.szu.app.common.utils.DateFormatUtils;
+import cn.szu.app.model.dto.blog.BlogBoardResponseV2DTO;
 import cn.szu.app.model.dto.user.AuthorInfoDTO;
 import cn.szu.app.model.dto.blog.BlogBoardResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDetailResponseDTO;
@@ -41,6 +43,31 @@ public class BlogConverter {
   }
 
   /**
+   * BlogEntity -> 看板列表V2单条 BlogBoardResponseV2DTO.BlogItem
+   */
+  public static BlogBoardResponseV2DTO.BlogItem toBoardItemV2DTO(
+    BlogEntity blog,
+    AuthorInfoDTO author,
+    int commentCount,
+    List<BlogBoardResponseV2DTO.MediaItem> mediaList
+  ) {
+    if (blog == null) {
+      return null;
+    }
+
+    BlogBoardResponseV2DTO.BlogItem dto = new BlogBoardResponseV2DTO.BlogItem();
+    dto.setBlogId(blog.getBlogId());
+    dto.setAuthor(author);
+    dto.setContent(blog.getContent());
+    dto.setCommentCount(commentCount);
+    dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+    dto.setMediaList(mediaList != null ? mediaList : Collections.emptyList());
+    return dto;
+  }
+
+
+
+  /**
    * 组装看板分页 DTO：/api/blogs
    * 字段：blogList/page/size/total（total 用 long）
    */
@@ -57,6 +84,25 @@ public class BlogConverter {
     dto.setBlogList(blogList != null ? blogList : Collections.emptyList());
     return dto;
   }
+
+  /**
+   * 组装看板分页 DTO：/api/v2/blogs
+   * 字段：blogList/page/size/total（total 用 long）
+   */
+  public static BlogBoardResponseV2DTO buildBoardResponseV2DTO(
+    int page,
+    int size,
+    long total,
+    List<BlogBoardResponseV2DTO.BlogItem> blogList
+  ) {
+    BlogBoardResponseV2DTO dto = new BlogBoardResponseV2DTO();
+    dto.setPage(page);
+    dto.setSize(size);
+    dto.setTotal(total);
+    dto.setBlogList(blogList != null ? blogList : Collections.emptyList());
+    return dto;
+  }
+
 
   /**
    * BlogEntity -> 我的动态列表单条 MyBlogResponseDTO.BlogItem
@@ -136,5 +182,18 @@ public class BlogConverter {
     dto.setAvatar(user.getAvatar());
     return dto;
   }
+
+  /**
+   * MediaTypeEnum -> 接口字段 mediaType（仅返回 image/video，其它返回 null 表示过滤）
+   */
+  public static String toBoardV2MediaType(MediaTypeEnum type) {
+    if (type == null) return null;
+    if (type == MediaTypeEnum.IMAGE) return "image";
+    if (type == MediaTypeEnum.VIDEO) return "video";
+    return null;
+  }
+
+
+
 
 }

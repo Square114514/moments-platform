@@ -21,6 +21,9 @@ public enum ErrorCode {
   ACCOUNT_EXISTS(1006, "账号已存在"),
   PHONE_EXISTS(1007, "手机号已被绑定"),
 
+  // 动态相关
+  BLOG_EDIT_EXPIRED(1101, "动态已超过可编辑时间"),
+
   SERVER_ERROR(1500, "Internal Server Error");
 
   private final int code;
