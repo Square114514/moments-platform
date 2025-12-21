@@ -20,6 +20,9 @@ public class UserConverter {
         userInfoDto.setUserId(userEntity.getUserId());
         userInfoDto.setAccount(userEntity.getAccount());
         userInfoDto.setNickname(userEntity.getNickname());
+        userInfoDto.setGender(userEntity.getGender());
+        userInfoDto.setBio(userEntity.getBio());
+        userInfoDto.setBirthday(userEntity.getBirthday());
         userInfoDto.setAvatar(userEntity.getAvatar());
         userInfoDto.setPhoneNumber(userEntity.getPhoneNumber());
         if(userEntity.getRegistrationDate() != null) {
