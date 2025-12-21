@@ -18,7 +18,7 @@ public class AdminEntity {
   @TableField("account")
   private String account;
 
-  @TableField("passwordHash")
+  @TableField("password_hash")
   private String passwordHash;
 
   @TableField("role")

@@ -2,29 +2,58 @@ package cn.szu.app.service.admin.impl;
 
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.TokenManager;
-import cn.szu.app.common.enums.AdminStatus;
+import cn.szu.app.common.enums.*;
 import cn.szu.app.common.exception.BusinessException;
+import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.common.utils.PasswordUtil;
 import cn.szu.app.common.utils.TokenGenerator;
 import cn.szu.app.mapper.AdminMapper;
+import cn.szu.app.mapper.BlogMapper;
+import cn.szu.app.mapper.CommentMapper;
+import cn.szu.app.mapper.UserMapper;
+import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
 import cn.szu.app.model.entity.AdminEntity;
+import cn.szu.app.model.entity.BlogEntity;
+import cn.szu.app.model.entity.CommentEntity;
+import cn.szu.app.model.entity.UserEntity;
 import cn.szu.app.service.admin.AdminService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static cn.szu.app.common.enums.ErrorCode.*;
 
+@Slf4j
 @Service
 public class AdminServiceImpl implements AdminService {
 
     private final AdminMapper adminMapper;
     private final TokenManager tokenManager;
     private final TokenGenerator tokenGenerator;
-    public AdminServiceImpl(AdminMapper adminMapper, TokenManager tokenManager, TokenGenerator tokenGenerator) {
+    private final UserMapper userMapper;
+    private final BlogMapper blogMapper;
+    private final CommentMapper commentMapper;
+    public AdminServiceImpl(AdminMapper adminMapper, TokenManager tokenManager, TokenGenerator tokenGenerator, UserMapper userMapper, BlogMapper blogMapper, CommentMapper commentMapper) {
         this.adminMapper = adminMapper;
         this.tokenManager = tokenManager;
         this.tokenGenerator = tokenGenerator;
+        this.userMapper = userMapper;
+        this.blogMapper = blogMapper;
+        this.commentMapper = commentMapper;
     }
 
   /**
@@ -53,9 +82,8 @@ public class AdminServiceImpl implements AdminService {
         throw new BusinessException(ACCOUNT_PASSWORD_ERROR);
     }
 
-    //生成token并拼接前缀
+    //生成token
     String token = tokenGenerator.generateToken();
-    token = "Bearer " + token;
     tokenManager.storeAdminToken(token, admin.getAdminId());
 
     return token;
@@ -96,4 +124,209 @@ public class AdminServiceImpl implements AdminService {
 
     return admin.getAccount();
   }
+
+  /**
+   * 获取表格动态数据
+   *
+   * @param request
+   * @param page 分页参数
+   * @param size 分页参数
+   * @param status 筛选用户状态
+   * @param startTime 筛选起始时间
+   * @param endTime 结束时间
+   * @param sort 返回数据排序方法
+   * @param publisherKeyword 模糊搜索关键词
+   * @return 携带分页数据的dto
+   */
+  @Override
+  public AdminBlogPageResponseDTO getBlogPage(
+    HttpServletRequest request,
+    int page,
+    int size,
+    String status,
+    String startTime,
+    String endTime,
+    String sort,
+    String publisherKeyword) {
+
+    log.info("开始获取分页数据，入参：page={}, size={}, status={}, startTime={}, endTime={}, sort={}, publisherKeyword={}",
+      page, size, status, startTime, endTime, sort, publisherKeyword);
+
+    // 分页参数校验
+    if(page < 1) {
+      log.warn("分页参数page={}不合法，已修正为1", page);
+      page = 1;
+    }
+    if(size < 1 || size > 100) {
+      log.warn("分页参数size={}不合法（范围1-100），已修正为10", size);
+      size = 10;
+    }
+
+    // 构建分页对象
+    Page<BlogEntity> mpPage = new Page<>(page, size);
+    log.info("分页对象构建完成，当前页：{}，每页条数：{}", mpPage.getCurrent(), mpPage.getSize());
+
+    // 构建查询条件
+    LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
+
+    // 状态筛选
+    if (StringUtils.hasText(status)) {
+      try {
+        BlogStatus blogStatus = BlogStatus.valueOf(status);
+        wrapper.eq(BlogEntity::getStatus, blogStatus);
+      } catch (IllegalArgumentException e) {
+        log.error("状态参数解析失败，status={}，异常信息：{}", status, e.getMessage());
+        throw new BusinessException(PARAM_INVALID);
+      }
+    } else {
+      log.info("未传入状态筛选参数");
+    }
+
+    // 时间范围筛选
+    if (StringUtils.hasText(startTime)) {
+      try {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yy-MM-dd");
+        LocalDate startDate = LocalDate.parse(startTime, formatter);
+        LocalDateTime start = startDate.atStartOfDay();
+        wrapper.ge(BlogEntity::getPublishTime, start);
+      } catch (Exception e) {
+        log.error("起始时间解析失败，startTime={}，异常信息：{}", startTime, e.getMessage());
+        throw new BusinessException(PARAM_INVALID);
+      }
+    } else {
+      log.info("未传入起始时间参数");
+    }
+
+    if (StringUtils.hasText(endTime)) {
+      try {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yy-MM-dd");
+        LocalDate endDate = LocalDate.parse(endTime, formatter);
+        LocalDateTime end = endDate.atTime(23, 59, 59);
+        wrapper.le(BlogEntity::getPublishTime, end);
+      } catch (Exception e) {
+        log.error("结束时间解析失败，endTime={}，异常信息：{}", endTime, e.getMessage());
+        throw new BusinessException(PARAM_INVALID);
+      }
+    } else {
+      log.info("未传入结束时间参数");
+    }
+
+    // 发布者关键字筛选 (需关联用户表)
+    if (StringUtils.hasText(publisherKeyword)) {
+      LambdaQueryWrapper<UserEntity> userWrapper = new LambdaQueryWrapper<>();
+      userWrapper.like(UserEntity::getNickname, publisherKeyword)
+        .or()
+        .like(UserEntity::getAccount, publisherKeyword);
+      List<UserEntity> users = userMapper.selectList(userWrapper);
+      if (users.isEmpty()) {
+        // 没有匹配的用户，直接返回空结果
+        log.info("没有和关键字匹配的用户");
+        return buildEmptyResponse(page, size);
+      }
+      Set<Long> userIds = users.stream().map(UserEntity::getUserId).collect(Collectors.toSet());
+      wrapper.in(BlogEntity::getUserId, userIds);
+    }else {
+      log.info("未传入发布者关键词");
+    }
+
+    // 排序处理
+    if ("time".equals(sort)) {
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
+    }
+
+    // 执行分页查询
+    Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
+    List<BlogEntity> blogs = resultPage.getRecords();
+
+    if (blogs.isEmpty()) {
+      log.info("当前查询条件下无数据");
+      return buildEmptyResponse(page, size);
+    }
+
+    // 获取关联数据
+    // 获取用户信息
+    Set<Long> userIds = blogs.stream().map(BlogEntity::getUserId).collect(Collectors.toSet());
+    log.info("开始查询关联用户信息，userId列表：{}", userIds);
+    List<UserEntity> users = userMapper.selectBatchIds(userIds);
+    Map<Long, UserEntity> userMap = users.stream()
+      .collect(Collectors.toMap(UserEntity::getUserId, u -> u));
+    log.info("关联用户信息查询完成，共查询到{}个用户", users.size());
+
+    // 获取评论数
+    List<Long> blogIds = blogs.stream().map(BlogEntity::getBlogId).collect(Collectors.toList());
+
+    QueryWrapper<CommentEntity> commentQw = new QueryWrapper<>();
+    commentQw.in("blog_id", blogIds);
+    commentQw.eq("status", CommentStatus.ENABLED);
+    commentQw.eq("is_deleted", DeleteFlag.NOT_DELETED.getCode());
+    commentQw.select("blog_id AS blogId", "COUNT(1) AS cnt");
+    commentQw.groupBy("blog_id");
+
+    List<Map<String, Object>> commentCountMaps = commentMapper.selectMaps(commentQw);
+
+    Map<Long, Integer> commentCountMap = commentCountMaps.stream()
+      .collect(Collectors.toMap(
+        m -> Long.valueOf(m.get("blogId").toString()),
+        m -> Integer.valueOf(m.get("cnt").toString()),
+        (existing, replacement) -> replacement,
+        // 兜底：如果无数据，返回空HashMap（可选）
+        HashMap::new
+      ));
+    log.info("评论数查询完成，共查询到{}个动态的评论数", commentCountMap.size());
+
+    //  转换为响应DTO
+    List<AdminBlogPageResponseDTO.BlogItem> blogItems = blogs.stream().map(blog -> {
+      AdminBlogPageResponseDTO.BlogItem item = new AdminBlogPageResponseDTO.BlogItem();
+      item.setBlogId(blog.getBlogId());
+
+      // 设置发布者信息
+      UserEntity user = userMap.get(blog.getUserId());
+      if (user != null) {
+        AdminBlogPageResponseDTO.PublisherInfoDTO publisher = new AdminBlogPageResponseDTO.PublisherInfoDTO();
+        publisher.setUserId(user.getUserId());
+        publisher.setNickname(user.getNickname());
+        publisher.setAccount(user.getAccount());
+        item.setPublisher(publisher);
+      } else {
+        log.warn("动态ID={}的发布者ID={}未查询到用户信息", blog.getBlogId(), blog.getUserId());
+      }
+
+      // 设置内容摘要（截取50字）
+      String content = blog.getContent();
+      if (content != null) {
+        item.setContentPreview(content.length() > 50 ? content.substring(0, 50) : content);
+      }
+
+      // 设置其他字段
+      item.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+      item.setStatus(blog.getStatus().name());
+      item.setLikeCount(0); // 预留字段，默认0
+      item.setCommentCount(commentCountMap.getOrDefault(blog.getBlogId(), 0));
+
+      return item;
+    }).collect(Collectors.toList());
+
+    // 6. 构建并返回分页结果
+    AdminBlogPageResponseDTO responseDTO = new AdminBlogPageResponseDTO();
+    responseDTO.setBlogList(blogItems);
+    responseDTO.setPage(page);
+    responseDTO.setSize(size);
+    responseDTO.setTotal((int) resultPage.getTotal()); // 转换为int类型
+
+    log.info("分页数据查询完成，最终返回：总条数={}，当前页数据条数={}",
+      responseDTO.getTotal(), responseDTO.getBlogList().size());
+
+    return responseDTO;
+  }
+
+  // 构建空响应
+  private AdminBlogPageResponseDTO buildEmptyResponse(int page, int size) {
+    AdminBlogPageResponseDTO responseDTO = new AdminBlogPageResponseDTO();
+    responseDTO.setBlogList(List.of());
+    responseDTO.setPage(page);
+    responseDTO.setSize(size);
+    responseDTO.setTotal(0);
+    return responseDTO;
+  }
+
 }

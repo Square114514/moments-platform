@@ -30,7 +30,7 @@ public class AdminLoginController {
       AdminInfoDTO infoDto = new AdminInfoDTO();
       AdminLoginResponseDTO respDto = new AdminLoginResponseDTO();
 
-      infoDto.setUserId((Long) request.getAttribute("currAdminId"));
+      infoDto.setUserId(adminService.getAdminIdByToken(token));
       infoDto.setUsername(adminService.getAccountByToken(token));
       respDto.setToken(token);
       respDto.setAdminInfo(infoDto);
