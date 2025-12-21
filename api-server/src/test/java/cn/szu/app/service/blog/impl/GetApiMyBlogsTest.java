@@ -1,6 +1,7 @@
 package cn.szu.app.service.blog.impl;
 
 import cn.szu.app.common.utils.DateFormatUtils;
+import cn.szu.app.config.UploadProperties;
 import cn.szu.app.mapper.*;
 import cn.szu.app.model.dto.blog.MyBlogResponseDTO;
 import cn.szu.app.model.entity.BlogEntity;
@@ -64,6 +65,8 @@ class GetApiMyBlogsTest {
     assertEquals("mine", item.getContent());
     assertEquals(5, item.getCommentCount());
     assertEquals(DateFormatUtils.formatLocalDateTime(t), item.getPublishTime());
+    // 更严格：images 应该存在且为空列表
     assertNotNull(item.getImages());
+    assertTrue(item.getImages().isEmpty());
   }
 }

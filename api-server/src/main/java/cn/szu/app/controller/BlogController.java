@@ -30,6 +30,7 @@ public class BlogController {
   /**
    * 获取朋友圈看板
    */
+  @PublicApi
   @GetMapping("/blogs")
   public ApiResponse<BlogBoardResponseDTO> getBlogBoard(
     @RequestParam int page,
@@ -201,6 +202,7 @@ public class BlogController {
    * GET /api/blogs/{blogId}
    * 获取指定动态详情
    */
+  @PublicApi
   @GetMapping("/blogs/{blogId}")
   public ApiResponse<BlogDetailResponseDTO> getBlogDetail(@PathVariable("blogId") Long blogId) {
 

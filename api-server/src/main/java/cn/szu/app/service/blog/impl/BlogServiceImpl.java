@@ -6,12 +6,14 @@ import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.enums.MediaTypeEnum;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.DateFormatUtils;
+import cn.szu.app.config.UploadProperties;
 import cn.szu.app.mapper.*;
 import cn.szu.app.model.converter.blog.BlogConverter;
 import cn.szu.app.model.dto.blog.*;
 import cn.szu.app.model.dto.user.AuthorInfoDTO;
 import cn.szu.app.model.entity.*;
 import cn.szu.app.service.blog.BlogService;
+import cn.szu.app.common.utils.UrlGenerator;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -36,19 +38,22 @@ public class BlogServiceImpl implements BlogService {
   private final UserMapper userMapper;
   private final MediaMapper mediaMapper;
   private final BlogMediaMapper blogMediaMapper;
+  private final UploadProperties uploadProperties;
 
   public BlogServiceImpl(
     BlogMapper blogMapper,
     CommentMapper commentMapper,
     UserMapper userMapper,
     MediaMapper mediaMapper,
-    BlogMediaMapper blogMediaMapper
+    BlogMediaMapper blogMediaMapper,
+    UploadProperties uploadProperties
   ) {
     this.blogMapper = blogMapper;
     this.commentMapper = commentMapper;
     this.userMapper = userMapper;
     this.mediaMapper = mediaMapper;
     this.blogMediaMapper = blogMediaMapper;
+    this.uploadProperties = uploadProperties;
   }
 
   /**
@@ -86,7 +91,7 @@ public class BlogServiceImpl implements BlogService {
       MediaEntity media = mediaMap.get(bm.getMediaId());
       if (media == null) continue;
 
-      String url = media.getMediaPath();
+      String url = UrlGenerator.makeResourseUrl(media.getMediaPath(), uploadProperties);
       if (url == null || url.isBlank()) continue;
 
       result.computeIfAbsent(bm.getBlogId(), id -> new ArrayList<>()).add(url);

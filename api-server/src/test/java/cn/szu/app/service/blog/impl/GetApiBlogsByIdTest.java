@@ -1,6 +1,7 @@
 package cn.szu.app.service.blog.impl;
 
 import cn.szu.app.common.utils.DateFormatUtils;
+import cn.szu.app.config.UploadProperties;
 import cn.szu.app.mapper.*;
 import cn.szu.app.model.dto.blog.BlogDetailResponseDTO;
 import cn.szu.app.model.entity.*;
@@ -24,12 +25,16 @@ class GetApiBlogsByIdTest {
   @Mock UserMapper userMapper;
   @Mock MediaMapper mediaMapper;
   @Mock BlogMediaMapper blogMediaMapper;
+  @Mock UploadProperties uploadProperties;
 
   @InjectMocks
   BlogServiceImpl blogService;
 
   @Test
   void getBlogDetail_shouldReturnDetail() {
+    when(uploadProperties.getBaseUrl()).thenReturn("http://localhost:8080/");
+    when(uploadProperties.getPublicPrefix()).thenReturn("uploads");
+
     LocalDateTime t = LocalDateTime.of(2025, 12, 2, 11, 0);
 
     BlogEntity blog = new BlogEntity();
@@ -67,7 +72,7 @@ class GetApiBlogsByIdTest {
     assertEquals("detail", dto.getContent());
     assertEquals(7, dto.getCommentCount());
     assertEquals(DateFormatUtils.formatLocalDateTime(t), dto.getPublishTime());
-    assertEquals(List.of("img-url"), dto.getImages());
+    assertEquals(List.of("http://localhost:8080/uploads/img-url"), dto.getImages());
     assertNotNull(dto.getAuthor());
     assertEquals("author", dto.getAuthor().getNickname());
   }
