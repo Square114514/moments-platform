@@ -17,6 +17,11 @@ public interface BlogService {
   /*发布动态*/
   BlogPostRespDTO postBlog(HttpServletRequest request, BlogPostRequestDTO dto);
 
+  /* 发布动态V2 */
+  BlogPostResponeseV2DTO postBlogV2(Long userId, BlogPostRequestV2DTO dto);
+  
   /*删除动态*/
   BlogDeleteRespDTO deleteBlog(Long userId, Long blogId);
+
+
 }

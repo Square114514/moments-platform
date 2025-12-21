@@ -8,8 +8,11 @@ import cn.szu.app.model.dto.comment.CommentCreateRequestDTO;
 import cn.szu.app.model.dto.comment.CommentCreateResponseDTO;
 import cn.szu.app.model.dto.comment.CommentPageResponseDTO;
 import cn.szu.app.service.blog.BlogService;
+import cn.szu.app.service.blog.impl.BlogServiceImpl;
 import cn.szu.app.service.comment.CommentService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -244,6 +247,15 @@ public class BlogController {
     BlogDeleteRespDTO dto = blogService.deleteBlog((Long) request.getAttribute("currUserId"), blogId);
 
     return ApiResponse.ok(dto);
+  }
+
+  /**
+   * 发布动态V2
+   */
+  @PostMapping("/v2/blogs")
+  public ApiResponse<BlogPostResponeseV2DTO> createBlogPostV2(HttpServletRequest request, @RequestBody @Valid BlogPostRequestV2DTO dto) {
+    Long userId = (Long)request.getAttribute("currUserId");
+    return ApiResponse.ok(blogService.postBlogV2(userId, dto));
   }
 
 }

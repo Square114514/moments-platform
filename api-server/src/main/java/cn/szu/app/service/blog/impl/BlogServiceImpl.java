@@ -3,6 +3,7 @@ package cn.szu.app.service.blog.impl;
 import cn.szu.app.common.enums.BlogStatus;
 import cn.szu.app.common.enums.DeleteFlag;
 import cn.szu.app.common.enums.ErrorCode;
+import cn.szu.app.common.enums.MediaTypeEnum;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.mapper.*;
@@ -16,6 +17,8 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +28,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class BlogServiceImpl implements BlogService {
 
   private final BlogMapper blogMapper;
@@ -303,6 +307,95 @@ public class BlogServiceImpl implements BlogService {
     resp.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
     return resp;
   }
+
+  /**
+   * 发布动态V2
+   * /api/v2/blogs 服务
+   */
+
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public BlogPostResponeseV2DTO postBlogV2(Long userId, BlogPostRequestV2DTO dto) {
+      if (userId == null || userId <= 0) {
+        throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "用户未登录");
+      }
+
+      log.info("开始插入动态数据");
+      BlogEntity blog = new BlogEntity();
+      // 无需设置is_deleted与is_edited字段，这两个字段具有默认值，发布动态时使用默认值
+      // status字段也无需设置，这里设置是为以防万一
+      // 未主动设置的字段均依赖于数据库设计，数据库变更此处代码就需要变动
+      blog.setUserId(userId);
+      blog.setContent(dto.getContent());
+      blog.setPublishTime(LocalDateTime.now());
+      blog.setStatus(BlogStatus.PUBLISHED);
+      
+      int inserCnt = blogMapper.insert(blog);
+      if(inserCnt != 1) {
+        log.error("动态数据插入失败");
+        throw new BusinessException(ErrorCode.SERVER_ERROR.getCode(), "动态发布失败，请重试");
+      }
+
+      List<MediaObject> mediaList = dto.getMediaList();
+
+      // 根据MediaList关联
+      log.info("开始关联动态与媒体...");
+      if(mediaList.size() > 9) {
+        log.error("媒体数量与预期不一致");
+        throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "单次发布博客最多可关联9个媒体");
+      }
+
+      String type = "text"; 
+
+      for(int i = 0; i < mediaList.size(); i++) {
+        MediaObject media =  mediaList.get(i);
+
+        if(media.getMediaId() <= 0) {
+          log.error("非法媒体ID: {}", media.getMediaId());
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "媒体ID不合法：" + media.getMediaId());
+        }
+
+        MediaEntity mediaEntity = mediaMapper.selectById(media.getMediaId());
+        if(mediaEntity == null) {
+          log.error("不存在此媒体: {}", media.getMediaId());
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "媒体不存在:" + media.getMediaId() );
+        }
+
+        if (mediaEntity.getUploaderId() == null || !Objects.equals(mediaEntity.getUploaderId(), blog.getUserId())) {
+          log.error("存在非本人媒体{}, 发布失败", media.getMediaId());
+          throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "存在非本人的图片ID，发布失败");
+        }
+
+        // 获取博客类型: 有图片类型为图片, 有视频类型为视频, 默认文本
+        // text, image, video
+        if(!"video".equals(type) && mediaEntity.getMediaType() == MediaTypeEnum.VIDEO) {
+          type = "video";
+        } else if(!"image".equals(type) && !"video".equals(type) && mediaEntity.getMediaType() == MediaTypeEnum.IMAGE) {
+          type = "image";
+        }
+
+        BlogMediaEntity blogMedia = new BlogMediaEntity();
+        blogMedia.setBlogId(blog.getBlogId());
+        blogMedia.setMediaId(media.getMediaId());
+        blogMedia.setSortOrder(i + 1); // 这里需要 +1, 因为顺序是从1开始索引的
+        
+        try {
+          blogMediaMapper.insert(blogMedia);
+        } catch (Exception e) {
+          log.error("关联媒体{}错误, 动态发布失败", media.getMediaId());
+          throw new BusinessException(ErrorCode.SERVER_ERROR, "动态发布失败");
+        }
+      }
+
+
+      BlogPostResponeseV2DTO resp = new BlogPostResponeseV2DTO();
+      resp.setBlogId(blog.getBlogId());
+      resp.setStatus(blog.getStatus());
+      resp.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+      resp.setBlogType(type);
+      return resp;
+  }
+
 
   // ====== 删除动态：用远程分支（BlogStatus.DELETED） ======
   @Override
