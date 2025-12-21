@@ -101,6 +101,72 @@ public class BlogServiceImpl implements BlogService {
   }
 
   /**
+   * 批量查询博客对应的媒体列表（按 sortOrder 排序）
+   * key = blogId, value = 该动态的 mediaList（已生成完整 url/previewUrl，且只保留 image/video）
+   */
+  private Map<Long, List<BlogBoardResponseV2DTO.MediaItem>> queryMediaListByBlogIds(Collection<Long> blogIds) {
+    if (blogIds == null || blogIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    LambdaQueryWrapper<BlogMediaEntity> bmQw = new LambdaQueryWrapper<>();
+    bmQw.in(BlogMediaEntity::getBlogId, blogIds)
+      .orderByAsc(BlogMediaEntity::getSortOrder);
+
+    List<BlogMediaEntity> blogMediaList = blogMediaMapper.selectList(bmQw);
+    if (blogMediaList == null || blogMediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Set<Long> mediaIds = blogMediaList.stream()
+      .map(BlogMediaEntity::getMediaId)
+      .collect(Collectors.toSet());
+
+    List<MediaEntity> mediaList = mediaMapper.selectBatchIds(mediaIds);
+    if (mediaList == null || mediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Map<Long, MediaEntity> mediaMap = mediaList.stream()
+      .collect(Collectors.toMap(MediaEntity::getMediaId, m -> m));
+
+    Map<Long, List<BlogBoardResponseV2DTO.MediaItem>> result = new HashMap<>();
+
+    for (BlogMediaEntity bm : blogMediaList) {
+      MediaEntity media = mediaMap.get(bm.getMediaId());
+      if (media == null) continue;
+
+      // 只允许 image / video（其它类型不返回）
+      String mediaType = BlogConverter.toBoardV2MediaType(media.getMediaType());
+      if (mediaType == null) continue;
+
+      // url
+      String url = UrlGenerator.makeResourseUrl(media.getMediaPath(), uploadProperties);
+      if (url == null || url.isBlank()) continue;
+
+      BlogBoardResponseV2DTO.MediaItem item = new BlogBoardResponseV2DTO.MediaItem();
+      item.setMediaType(mediaType);
+      item.setUrl(url);
+
+      // 可选字段：有就返回（对齐接口文档）
+      item.setWidth(media.getWidth());
+      item.setHeight(media.getHeight());
+      item.setDuration(media.getDuration());
+
+      String previewUrl = UrlGenerator.makeResourseUrl(media.getPreviewPath(), uploadProperties);
+      if (previewUrl != null && !previewUrl.isBlank()) {
+        item.setPreviewUrl(previewUrl);
+      }
+
+      result.computeIfAbsent(bm.getBlogId(), id -> new ArrayList<>()).add(item);
+    }
+
+    return result;
+  }
+
+
+
+  /**
    * 一次性统计评论数：blogId -> count
    * 只统计：status=1 且 is_deleted=0
    */
@@ -184,6 +250,65 @@ public class BlogServiceImpl implements BlogService {
       items
     );
   }
+
+  // ===== 1. 公共动态看板V2 /api/v2/blogs =====
+  @Override
+  public BlogBoardResponseV2DTO getBlogBoardV2(int page, int size, String sort) {
+
+    Page<BlogEntity> mpPage = new Page<>(page, size);
+    LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
+
+    wrapper.eq(BlogEntity::getStatus, BlogStatus.PUBLISHED)
+      .eq(BlogEntity::getIsDeleted, DeleteFlag.NOT_DELETED.getCode());
+
+    // 本迭代仅实现 time
+    if ("time".equals(sort)) {
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
+    }
+
+    Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
+    List<BlogEntity> blogs = resultPage.getRecords();
+
+    // 空页直接返回（用 converter 统一构建）
+    if (blogs == null || blogs.isEmpty()) {
+      return BlogConverter.buildBoardResponseV2DTO(page, size, 0L, Collections.emptyList());
+    }
+
+    // blogIds
+    List<Long> blogIds = blogs.stream().map(BlogEntity::getBlogId).toList();
+
+    // mediaListMap（V2）
+    Map<Long, List<BlogBoardResponseV2DTO.MediaItem>> mediaListMap = queryMediaListByBlogIds(blogIds);
+
+    // authorMap
+    Set<Long> userIds = blogs.stream().map(BlogEntity::getUserId).collect(Collectors.toSet());
+    List<UserEntity> userList = userMapper.selectBatchIds(userIds);
+
+    Map<Long, AuthorInfoDTO> authorMap = (userList == null ? Collections.<UserEntity>emptyList() : userList)
+      .stream()
+      .collect(Collectors.toMap(UserEntity::getUserId, BlogConverter::toAuthorInfoDTO));
+
+    // commentCountMap
+    Map<Long, Integer> commentCountMap = queryCommentCountByBlogIds(blogIds);
+
+    // items：交给 converter 拼装
+    List<BlogBoardResponseV2DTO.BlogItem> items = blogs.stream()
+      .map(blog -> BlogConverter.toBoardItemV2DTO(
+        blog,
+        authorMap.get(blog.getUserId()),
+        commentCountMap.getOrDefault(blog.getBlogId(), 0),
+        mediaListMap.getOrDefault(blog.getBlogId(), Collections.emptyList())
+      ))
+      .collect(Collectors.toList());
+
+    return BlogConverter.buildBoardResponseV2DTO(
+      (int) resultPage.getCurrent(),
+      (int) resultPage.getSize(),
+      resultPage.getTotal(),
+      items
+    );
+  }
+
 
   // ===== 2. 我的动态 /api/my/blogs =====
   @Override
