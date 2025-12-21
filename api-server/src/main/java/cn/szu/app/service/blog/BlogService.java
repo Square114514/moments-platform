@@ -19,7 +19,10 @@ public interface BlogService {
 
   /* 发布动态V2 */
   BlogPostResponeseV2DTO postBlogV2(Long userId, BlogPostRequestV2DTO dto);
-  
+
+  /* 修改动态V2 */
+  BlogUpdateResponeseDTO updatePost(Long userId, Long blogId, BlogUpdateRequestDTO dto);
+
   /*删除动态*/
   BlogDeleteRespDTO deleteBlog(Long userId, Long blogId);
 

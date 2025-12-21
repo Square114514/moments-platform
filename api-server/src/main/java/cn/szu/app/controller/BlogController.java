@@ -260,4 +260,18 @@ public class BlogController {
     return ApiResponse.ok(blogService.postBlogV2(userId, dto));
   }
 
+  /**
+   * 修改动态V2
+   * 当前版本仅支持修改纯文本，暂不支持修改媒体
+   */
+  @PatchMapping("/v2/blog/{blogId}")
+  public ApiResponse<BlogUpdateResponeseDTO> updateBlog(
+              HttpServletRequest request,
+              @PathVariable("blogId") Long blogId,
+              @RequestBody @Valid BlogUpdateRequestDTO dto
+  ) {
+    Long userId = (Long)request.getAttribute("currUserId");
+    return ApiResponse.ok(blogService.updatePost(userId, blogId, dto));
+  }
+
 }
