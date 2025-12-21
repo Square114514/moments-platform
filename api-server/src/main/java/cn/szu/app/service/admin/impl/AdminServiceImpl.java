@@ -13,6 +13,7 @@ import cn.szu.app.mapper.CommentMapper;
 import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
 import cn.szu.app.model.entity.AdminEntity;
 import cn.szu.app.model.entity.BlogEntity;
 import cn.szu.app.model.entity.CommentEntity;
@@ -20,19 +21,18 @@ import cn.szu.app.model.entity.UserEntity;
 import cn.szu.app.service.admin.AdminService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static cn.szu.app.common.enums.ErrorCode.*;
@@ -329,4 +329,54 @@ public class AdminServiceImpl implements AdminService {
     return responseDTO;
   }
 
+  /**
+   * 单删动态
+   *
+   * @param blogId
+   * @return BlogDeleteRespDTO 删除结果
+   */
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public BlogDeleteRespDTO deleteBlog(Long blogId) {
+    //  前置校验：ID合法性
+    if (blogId == null || blogId <= 0) {
+      log.warn("删除动态失败：动态ID不合法，blogId={}", blogId);
+      throw new BusinessException(PARAM_INVALID.getCode(), "动态ID不合法");
+    }
+
+    // 查询动态是否存在
+    BlogEntity blog = blogMapper.selectById(blogId);
+    if (blog == null) {
+      log.warn("动态id={}不存在或已被删除", blogId);
+      throw new BusinessException(PARAM_INVALID.getCode(), "动态不存在或已被删除");
+    }
+
+    try {
+      // 动态删除
+      int blogDeleteCount = blogMapper.deleteById(blogId);
+      if (blogDeleteCount != 1) {
+        log.error("动态id={}删除失败，影响行数为{}", blogId, blogDeleteCount);
+        throw new BusinessException(SERVER_ERROR.getCode(), "动态删除失败");
+      }
+      log.info("动态id={}已成功逻辑删除", blogId);
+
+      // 级联删除评论
+      QueryWrapper<CommentEntity> commentQueryWrapper = new QueryWrapper<>();
+      commentQueryWrapper.eq("blog_id", blogId);
+      int commentDeleteCount = commentMapper.delete(commentQueryWrapper);
+      log.info("动态id={}的评论已成功逻辑删除，影响{}条评论", blogId, commentDeleteCount);
+
+    } catch (BusinessException e) {
+      throw e;
+    } catch (Exception e) {
+      // 捕获数据库异常
+      log.error("删除动态id={}时发生数据库操作异常", blogId, e);
+      throw new BusinessException(SERVER_ERROR.getCode(), "删除动态过程中发生错误，请稍后重试");
+    }
+
+    // 5. 构建返回结果
+    BlogDeleteRespDTO dto = new BlogDeleteRespDTO();
+    dto.setDeleted(true);
+    return dto;
+  }
 }

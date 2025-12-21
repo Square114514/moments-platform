@@ -2,12 +2,10 @@ package cn.szu.app.controller;
 
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
+import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
 import cn.szu.app.service.admin.AdminService;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -34,6 +32,15 @@ public class AdminController {
 
       return ApiResponse.ok(dto);
   }
+
+  @DeleteMapping("/blogs/{blogId}")
+  public ApiResponse<BlogDeleteRespDTO> adminBlogDelete(@PathVariable("blogId") Long blogId) {
+
+    BlogDeleteRespDTO dto = adminService.deleteBlog(blogId);
+
+    return ApiResponse.ok(dto);
+  }
+
 
 
 }
