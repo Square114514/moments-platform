@@ -164,6 +164,49 @@ public class BlogServiceImpl implements BlogService {
     return result;
   }
 
+  /**
+   * 批量查询博客对应的媒体列表（按 sortOrder 排序）
+   * key = blogId, value = DetailV2 的 mediaList（只保留 image/video）
+   */
+  private Map<Long, List<BlogDetailResponseV2DTO.MediaItem>> queryDetailV2MediaListByBlogIds(Collection<Long> blogIds) {
+    if (blogIds == null || blogIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    LambdaQueryWrapper<BlogMediaEntity> bmQw = new LambdaQueryWrapper<>();
+    bmQw.in(BlogMediaEntity::getBlogId, blogIds)
+      .orderByAsc(BlogMediaEntity::getSortOrder);
+
+    List<BlogMediaEntity> blogMediaList = blogMediaMapper.selectList(bmQw);
+    if (blogMediaList == null || blogMediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Set<Long> mediaIds = blogMediaList.stream()
+      .map(BlogMediaEntity::getMediaId)
+      .collect(Collectors.toSet());
+
+    List<MediaEntity> mediaList = mediaMapper.selectBatchIds(mediaIds);
+    if (mediaList == null || mediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Map<Long, MediaEntity> mediaMap = mediaList.stream()
+      .collect(Collectors.toMap(MediaEntity::getMediaId, m -> m));
+
+    Map<Long, List<BlogDetailResponseV2DTO.MediaItem>> result = new HashMap<>();
+    for (BlogMediaEntity bm : blogMediaList) {
+      MediaEntity media = mediaMap.get(bm.getMediaId());
+      if (media == null) continue;
+
+      BlogDetailResponseV2DTO.MediaItem item = BlogConverter.toDetailV2MediaItem(media, uploadProperties);
+      if (item == null) continue;
+
+      result.computeIfAbsent(bm.getBlogId(), id -> new ArrayList<>()).add(item);
+    }
+
+    return result;
+  }
 
 
   /**
@@ -372,6 +415,39 @@ public class BlogServiceImpl implements BlogService {
 
     return BlogConverter.toDetailDTO(blog, author, (int) commentCount, images);
   }
+
+  // ===== 3. 动态详情V2 /api/v2/blogs/{blogId} =====
+  @Override
+  public BlogDetailResponseV2DTO getBlogDetailV2(Long blogId, Long currUserId) {
+
+    BlogEntity blog = blogMapper.selectById(blogId);
+    if (blog == null || Objects.equals(blog.getIsDeleted(), DeleteFlag.DELETED.getCode())) {
+      return null;
+    }
+
+    // 如果你希望详情也只允许 PUBLISHED：取消注释即可
+    // if (!Objects.equals(blog.getStatus(), BlogStatus.PUBLISHED)) {
+    //   return null;
+    // }
+
+    UserEntity user = userMapper.selectById(blog.getUserId());
+    AuthorInfoDTO author = (user == null) ? null : BlogConverter.toAuthorInfoDTO(user);
+
+    LambdaQueryWrapper<CommentEntity> cqw = new LambdaQueryWrapper<>();
+    cqw.eq(CommentEntity::getBlogId, blogId)
+      .eq(CommentEntity::getStatus, BlogStatus.PUBLISHED)
+      .eq(CommentEntity::getIsDeleted, DeleteFlag.NOT_DELETED.getCode());
+    long commentCount = commentMapper.selectCount(cqw);
+
+    Map<Long, List<BlogDetailResponseV2DTO.MediaItem>> mediaMap = queryDetailV2MediaListByBlogIds(List.of(blogId));
+    List<BlogDetailResponseV2DTO.MediaItem> mediaList = mediaMap.getOrDefault(blogId, Collections.emptyList());
+
+    boolean canEdit = BlogConverter.calcCanEdit(blog, currUserId);
+
+    return BlogConverter.toDetailV2DTO(blog, author, (int) commentCount, mediaList, canEdit);
+  }
+
+
 
   // ====== 发布动态：用远程分支（imageIdList） ======
   @Override

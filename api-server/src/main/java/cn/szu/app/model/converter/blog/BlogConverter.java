@@ -2,16 +2,18 @@ package cn.szu.app.model.converter.blog;
 
 import cn.szu.app.common.enums.MediaTypeEnum;
 import cn.szu.app.common.utils.DateFormatUtils;
-import cn.szu.app.model.dto.blog.BlogBoardResponseV2DTO;
+import cn.szu.app.common.utils.UrlGenerator;
+import cn.szu.app.config.UploadProperties;
+import cn.szu.app.model.dto.blog.*;
 import cn.szu.app.model.dto.user.AuthorInfoDTO;
-import cn.szu.app.model.dto.blog.BlogBoardResponseDTO;
-import cn.szu.app.model.dto.blog.BlogDetailResponseDTO;
-import cn.szu.app.model.dto.blog.MyBlogResponseDTO;
 import cn.szu.app.model.entity.BlogEntity;
+import cn.szu.app.model.entity.MediaEntity;
 import cn.szu.app.model.entity.UserEntity;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Blog 模块转换器：负责 BlogEntity -> 各类 ResponseDTO
@@ -145,6 +147,8 @@ public class BlogConverter {
     return dto;
   }
 
+
+
   /**
    * BlogEntity -> 动态详情 BlogDetailResponseDTO：/api/blogs/{blogId}
    */
@@ -167,6 +171,62 @@ public class BlogConverter {
     dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
     return dto;
   }
+
+  /** MediaEntity -> DetailV2.MediaItem（生成 url/previewUrl；非 image/video 返回 null） */
+  public static BlogDetailResponseV2DTO.MediaItem toDetailV2MediaItem(MediaEntity media, UploadProperties uploadProperties) {
+    if (media == null) return null;
+
+    String type = toDetailV2MediaType(media.getMediaType());
+    if (type == null) return null; // 过滤非 image/video
+
+    String url = UrlGenerator.makeResourseUrl(media.getMediaPath(), uploadProperties);
+    if (url == null || url.isBlank()) return null;
+
+    BlogDetailResponseV2DTO.MediaItem item = new BlogDetailResponseV2DTO.MediaItem();
+    item.setMediaType(type);
+    item.setUrl(url);
+
+    item.setWidth(media.getWidth());
+    item.setHeight(media.getHeight());
+    item.setDuration(media.getDuration());
+
+    String previewUrl = UrlGenerator.makeResourseUrl(media.getPreviewPath(), uploadProperties);
+    if (previewUrl != null && !previewUrl.isBlank()) {
+      item.setPreviewUrl(previewUrl);
+    }
+    return item;
+  }
+
+  /** 组装 DetailV2 Response */
+  public static BlogDetailResponseV2DTO toDetailV2DTO(
+    BlogEntity blog,
+    AuthorInfoDTO author,
+    int commentCount,
+    List<BlogDetailResponseV2DTO.MediaItem> mediaList,
+    boolean canEdit
+  ) {
+    if (blog == null) return null;
+
+    BlogDetailResponseV2DTO dto = new BlogDetailResponseV2DTO();
+    dto.setBlogId(blog.getBlogId());
+    dto.setContent(blog.getContent());
+    dto.setAuthor(author);
+    dto.setCommentCount(commentCount);
+
+    dto.setIsEdited(toIsEdited(blog.getIsEdited()));
+    dto.setCanEdit(canEdit);
+
+    dto.setMediaList(mediaList != null ? mediaList : Collections.emptyList());
+    dto.setPublishTime(formatNullable(blog.getPublishTime()));
+
+    // updateTime 为空时可退化为 publishTime（避免前端空值）
+    LocalDateTime ut = blog.getUpdateTime() != null ? blog.getUpdateTime() : blog.getPublishTime();
+    dto.setUpdateTime(formatNullable(ut));
+
+    return dto;
+  }
+
+
 
   /**
    * UserEntity -> AuthorInfoDTO
@@ -192,6 +252,41 @@ public class BlogConverter {
     if (type == MediaTypeEnum.VIDEO) return "video";
     return null;
   }
+
+  public static String toDetailV2MediaType(MediaTypeEnum mediaType) {
+    if (mediaType == null) return null;
+    if (mediaType == MediaTypeEnum.IMAGE) return "image";
+    if (mediaType == MediaTypeEnum.VIDEO) return "video";
+    return null;
+  }
+
+  /** isEdited：兼容 Integer/Boolean 这两种常见存法 */
+  public static boolean toIsEdited(Object isEditedVal) {
+    if (isEditedVal == null) return false;
+    if (isEditedVal instanceof Boolean b) return b;
+    if (isEditedVal instanceof Number n) return n.intValue() == 1;
+    return "1".equals(String.valueOf(isEditedVal));
+  }
+
+  /**
+   * canEdit：作者本人 + 24h 内（与你 updatePost 的规则保持一致）
+   */
+  public static boolean calcCanEdit(BlogEntity blog, Long currUserId) {
+    if (blog == null || currUserId == null || currUserId <= 0) return false;
+    if (!Objects.equals(blog.getUserId(), currUserId)) return false;
+
+    LocalDateTime baseTime = blog.getPublishTime() != null ? blog.getPublishTime() : blog.getCreateTime();
+    if (baseTime == null) return false;
+
+    return !baseTime.plusHours(24).isBefore(LocalDateTime.now());
+  }
+
+
+  public static String formatNullable(LocalDateTime t) {
+    return t == null ? null : DateFormatUtils.formatLocalDateTime(t);
+  }
+
+
 
 
 

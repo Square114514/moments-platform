@@ -1,8 +1,13 @@
 package cn.szu.app.controller;
 
 import cn.szu.app.common.ApiResponse;
+import cn.szu.app.common.auth.SessionInfo;
+import cn.szu.app.common.auth.SessionType;
+import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.auth.PublicApi;
+import cn.szu.app.common.exception.BusinessException;
+import cn.szu.app.common.utils.TokenUtils;
 import cn.szu.app.model.dto.blog.*;
 import cn.szu.app.model.dto.comment.CommentCreateRequestDTO;
 import cn.szu.app.model.dto.comment.CommentCreateResponseDTO;
@@ -21,10 +26,22 @@ public class BlogController {
 
   private final BlogService blogService;
   private final CommentService commentService;
+  private final TokenManager tokenManager;
 
-  public BlogController(BlogService blogService, CommentService commentService) {
+  public BlogController(BlogService blogService, CommentService commentService, TokenManager tokenManager) {
     this.blogService = blogService;
     this.commentService = commentService;
+    this.tokenManager = tokenManager;
+  }
+  private Long resolveCurrUserIdOptional(HttpServletRequest request) {
+    String authHeader = request.getHeader("Authorization");
+    String token = TokenUtils.resolveBearerToken(authHeader);
+    if (token == null) return null;
+
+    SessionInfo session = tokenManager.getSession(token);
+    if (session == null || session.getType() != SessionType.USER) return null;
+
+    return session.getSubjectId();
   }
 
   /**
@@ -261,6 +278,32 @@ public class BlogController {
 
     // 4. 正常返回
     return ApiResponse.ok(detail);
+  }
+
+  /**
+   * GET /api/v2/blogs/{blogId}
+   * 获取指定动态详情V2（公开接口，canEdit 依赖登录态）
+   */
+  @PublicApi
+  @GetMapping("/v2/blogs/{blogId}")
+  public ApiResponse<BlogDetailResponseV2DTO> getBlogDetailV2(
+    HttpServletRequest request,
+    @PathVariable("blogId") Long blogId
+  ) {
+    if (blogId == null || blogId <= 0) {
+      return ApiResponse.fail(ErrorCode.PARAM_INVALID.getCode(), "blogId 不合法");
+    }
+
+    // controller 里直接解析 Bearer token -> currUserId
+    Long currUserId = resolveCurrUserIdOptional(request);
+
+    BlogDetailResponseV2DTO dto = blogService.getBlogDetailV2(blogId, currUserId);
+
+    if (dto == null) {
+      return ApiResponse.fail(ErrorCode.PARAM_INVALID.getCode(), "动态不存在或已被删除");
+    }
+    return ApiResponse.ok(dto);
+
   }
 
   /**

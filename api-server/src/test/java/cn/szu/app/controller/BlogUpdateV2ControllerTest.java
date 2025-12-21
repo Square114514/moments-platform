@@ -38,6 +38,7 @@ class BlogUpdateV2ControllerTest {
 
   @Mock private CommentService commentService;
 
+
   private TokenManager tokenManager;
   private BlogService blogService;
 
@@ -73,7 +74,7 @@ class BlogUpdateV2ControllerTest {
       return resp;
     });
 
-    mockMvc = MockMvcBuilders.standaloneSetup(new BlogController(blogService, commentService))
+    mockMvc = MockMvcBuilders.standaloneSetup(new BlogController(blogService, commentService,tokenManager))
       .addInterceptors(new UserAuthInterceptor(tokenManager))
       .setControllerAdvice(new GlobalExceptionHandler())
       .build();
