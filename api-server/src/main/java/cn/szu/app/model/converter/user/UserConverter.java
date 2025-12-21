@@ -20,6 +20,9 @@ public class UserConverter {
         userInfoDto.setUserId(userEntity.getUserId());
         userInfoDto.setAccount(userEntity.getAccount());
         userInfoDto.setNickname(userEntity.getNickname());
+        userInfoDto.setGender(userEntity.getGender());
+        userInfoDto.setBio(userEntity.getBio());
+        userInfoDto.setBirthday(userEntity.getBirthday());
         userInfoDto.setAvatar(userEntity.getAvatar());
         userInfoDto.setPhoneNumber(userEntity.getPhoneNumber());
         if(userEntity.getRegistrationDate() != null) {
@@ -40,6 +43,9 @@ public class UserConverter {
         UserUpdateResponseDTO responseDTO = new UserUpdateResponseDTO();
         responseDTO.setUserId(userEntity.getUserId());
         responseDTO.setNickname(userEntity.getNickname());
+        responseDTO.setGender(userEntity.getGender());
+        responseDTO.setBirthday(userEntity.getBirthday());
+        responseDTO.setBio(userEntity.getBio());
         responseDTO.setAvatar(userEntity.getAvatar());
         responseDTO.setPhoneNumber(userEntity.getPhoneNumber());
         if(userEntity.getRegistrationDate() != null) {
