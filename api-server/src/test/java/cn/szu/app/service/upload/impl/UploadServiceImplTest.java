@@ -1,10 +1,13 @@
 package cn.szu.app.service.upload.impl;
 
+import cn.szu.app.common.enums.MediaTypeEnum;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.config.UploadProperties;
 import cn.szu.app.mapper.MediaMapper;
 import cn.szu.app.model.dto.upload.UploadResultDTO;
+import cn.szu.app.model.dto.upload.VideoUploadResultDTO;
 import cn.szu.app.model.entity.MediaEntity;
+import cn.szu.app.service.ffmpeg.FfmpegService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,15 +29,20 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UploadServiceImplTest {
 
   @Mock
   private MediaMapper mediaMapper;
+
+  @Mock
+  private FfmpegService ffmpegService;
 
   private UploadServiceImpl uploadService;
 
@@ -51,14 +59,23 @@ class UploadServiceImplTest {
     uploadProperties.setPublicPrefix("/uploads");
     uploadProperties.setThumbWidth(50);
 
-    uploadService = new UploadServiceImpl(uploadProperties, mediaMapper);
+    uploadService = new UploadServiceImpl(uploadProperties, mediaMapper, ffmpegService);
 
     ReflectionTestUtils.setField(uploadProperties, "baseUrl", "");
-
   }
+
+  /**
+   *  上传图片单元测试
+   */
 
   @Test
   void uploadImage_success() throws Exception {
+    doAnswer(invocation -> {
+      MediaEntity media = invocation.getArgument(0);
+      media.setMediaId(1L);
+      return 1;
+    }).when(mediaMapper).insert(any(MediaEntity.class));
+
     MockMultipartFile file = buildImageFile("pic.png", "image/png", 20, 10);
 
     UploadResultDTO result = uploadService.uploadImage(file, 123L);
@@ -125,9 +142,114 @@ class UploadServiceImplTest {
     verify(mediaMapper, never()).insert(any(MediaEntity.class));
   }
 
+
+  /**
+   * 上传视频单元测试
+   */
+
+  /**
+   * 测试: 上传 MP4 成功, 返回正确的DTO
+   */
+  @Test
+  void uploadVideo_success() throws Exception {
+    doAnswer(invocation -> {
+      MediaEntity media = invocation.getArgument(0);
+      media.setMediaId(1L);
+      return 1;
+    }).when(mediaMapper).insert(any(MediaEntity.class));
+
+    when(ffmpegService.probeVideoMeta(any(Path.class)))
+      .thenReturn(new FfmpegService.VideoMeta(1920, 1080, 12L));
+    doAnswer(invocation -> {
+      Path coverPath = invocation.getArgument(1);
+      BufferedImage cover = new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB);
+      ImageIO.write(cover, "png", coverPath.toFile());
+      return null;
+    }).when(ffmpegService).extractFirstFrame(any(Path.class), any(Path.class));
+
+    MockMultipartFile file = new MockMultipartFile("file", "video.mp4", "video/mp4", new byte[10]);
+    VideoUploadResultDTO result = uploadService.uploadVideo(file, 1L);
+
+    assertThat(result).isNotNull(); // 不为空
+    assertThat(result.getVideoId()).isEqualTo(1L);
+    assertThat(result.getVideoDuration()).isEqualTo(12L);
+    assertThat(result.getWidth()).isEqualTo(1920);
+    assertThat(result.getHeight()).isEqualTo(1080);
+    assertThat(result.getVideoUrl()).startsWith("/uploads/videos/");
+    assertThat(result.getVideoUrl()).endsWith(".mp4");
+    assertThat(result.getPreviewUrl()).startsWith("/uploads/videos/");
+    assertThat(result.getPreviewUrl()).endsWith(".png");
+
+    // 存在目录
+    Path todayDir = rootDir.resolve("videos").resolve(LocalDate.now().toString());
+    assertThat(Files.exists(todayDir)).isTrue();
+
+    // 查找视频与封面
+    Path video = findFirstFileWithExtension(todayDir, "mp4");
+    Path cover = findFirstFileWithExtension(todayDir, "png");
+    assertThat(Files.exists(video)).isTrue();
+    assertThat(Files.exists(cover)).isTrue();
+    assertThat(cover.getFileName().toString()).startsWith("cover_");
+
+    // 数据库插入
+    ArgumentCaptor<MediaEntity> captor = ArgumentCaptor.forClass(MediaEntity.class);
+    verify(mediaMapper, times(1)).insert(captor.capture());
+
+    MediaEntity saved = captor.getValue();
+    assertThat(saved.getUploaderId()).isEqualTo(1L);
+    assertThat(saved.getMediaType()).isEqualTo(MediaTypeEnum.VIDEO);
+    assertThat(saved.getFileName()).isEqualTo("video.mp4");
+    assertThat(saved.getFileFormat()).isEqualTo("mp4");
+    assertThat(saved.getFileSize()).isEqualTo(10);
+    assertThat(saved.getMediaPath()).contains("videos/" + LocalDate.now());
+    assertThat(saved.getPreviewPath()).contains("cover_");
+    assertThat(saved.getPreviewPath()).endsWith(".png");
+    assertThat(saved.getWidth()).isEqualTo(1920);
+    assertThat(saved.getHeight()).isEqualTo(1080);
+    assertThat(saved.getDuration()).isEqualTo(12);
+  }
+
+  @Test
+  void uploadVideo_invalidContentType() {
+    MockMultipartFile file = new MockMultipartFile("file", "video.mp4", "text/plain", new byte[10]);
+
+    assertThatThrownBy(() -> uploadService.uploadVideo(file, 1L))
+      .isInstanceOf(BusinessException.class)
+      .hasMessageContaining("仅支持视频类型");
+
+    verify(mediaMapper, never()).insert(any(MediaEntity.class));
+  }
+
+  @Test
+  void uploadVideo_invalidExtension() {
+    MockMultipartFile file = new MockMultipartFile("file", "video.avi", "video/avi", new byte[10]);
+
+    assertThatThrownBy(() -> uploadService.uploadVideo(file, 1L))
+      .isInstanceOf(BusinessException.class)
+      .hasMessageContaining("不支持的视频格式");
+
+    verify(mediaMapper, never()).insert(any(MediaEntity.class));
+  }
+
+  @Test
+  void uploadVideo_emptyFile() {
+    MockMultipartFile file = new MockMultipartFile("file", "video.mp4", "video/mp4", new byte[0]);
+
+    assertThatThrownBy(() -> uploadService.uploadVideo(file, 1L))
+      .isInstanceOf(BusinessException.class)
+      .hasMessageContaining("文件为空");
+
+    verify(mediaMapper, never()).insert(any(MediaEntity.class));
+  }
+
+  /**
+   * 辅助方法
+   */
+
   private static MockMultipartFile buildImageFile(String name, String contentType, int width, int height) throws IOException {
     return new MockMultipartFile("file", name, contentType, buildImageBytes(width, height));
   }
+
 
   private static byte[] buildImageBytes(int width, int height) throws IOException {
     BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
@@ -140,6 +262,16 @@ class UploadServiceImplTest {
     try (Stream<Path> stream = Files.list(dir)) {
       return stream
         .filter(p -> includeThumb || !p.getFileName().toString().startsWith("thumb_"))
+        .findFirst()
+        .orElseThrow();
+    }
+  }
+
+  private static Path findFirstFileWithExtension(Path dir, String ext) throws IOException {
+    String suffix = "." + ext.toLowerCase();
+    try (Stream<Path> stream = Files.list(dir)) {
+      return stream
+        .filter(p -> p.getFileName().toString().toLowerCase().endsWith(suffix))
         .findFirst()
         .orElseThrow();
     }

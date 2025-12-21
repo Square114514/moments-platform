@@ -2,6 +2,7 @@ package cn.szu.app.controller;
 
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.model.dto.upload.UploadResultDTO;
+import cn.szu.app.model.dto.upload.VideoUploadResultDTO;
 import cn.szu.app.service.upload.UploadService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,6 +24,12 @@ public class UploadController {
   public ApiResponse<UploadResultDTO> uploadImage(HttpServletRequest request, @RequestParam("file") MultipartFile file) {
       UploadResultDTO uploadResultDTO = uploadService.uploadImage(file, (Long)request.getAttribute("currUserId"));
       return ApiResponse.ok(uploadResultDTO);
+  }
+
+  @PostMapping("/video")
+  public ApiResponse<VideoUploadResultDTO> uploadVideo(HttpServletRequest request, @RequestParam("file") MultipartFile file) {
+    VideoUploadResultDTO videoUploadResultDTO = uploadService.uploadVideo(file, (Long)request.getAttribute("currUserId"));
+    return ApiResponse.ok(videoUploadResultDTO);
   }
 
 }
