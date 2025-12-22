@@ -7,21 +7,18 @@ import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.common.utils.PasswordUtil;
 import cn.szu.app.common.utils.TokenGenerator;
-import cn.szu.app.mapper.AdminMapper;
-import cn.szu.app.mapper.BlogMapper;
-import cn.szu.app.mapper.CommentMapper;
-import cn.szu.app.mapper.UserMapper;
+import cn.szu.app.common.utils.UrlGenerator;
+import cn.szu.app.config.UploadProperties;
+import cn.szu.app.mapper.*;
+import cn.szu.app.model.converter.blog.BlogConverter;
+import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
-import cn.szu.app.model.entity.AdminEntity;
-import cn.szu.app.model.entity.BlogEntity;
-import cn.szu.app.model.entity.CommentEntity;
-import cn.szu.app.model.entity.UserEntity;
+import cn.szu.app.model.entity.*;
 import cn.szu.app.service.admin.AdminService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -47,13 +44,19 @@ public class AdminServiceImpl implements AdminService {
     private final UserMapper userMapper;
     private final BlogMapper blogMapper;
     private final CommentMapper commentMapper;
-    public AdminServiceImpl(AdminMapper adminMapper, TokenManager tokenManager, TokenGenerator tokenGenerator, UserMapper userMapper, BlogMapper blogMapper, CommentMapper commentMapper) {
+    private final MediaMapper mediaMapper;
+    private final BlogMediaMapper blogMediaMapper;
+    private final UploadProperties uploadProperties;
+    public AdminServiceImpl(AdminMapper adminMapper, TokenManager tokenManager, TokenGenerator tokenGenerator, UserMapper userMapper, BlogMapper blogMapper, CommentMapper commentMapper, MediaMapper mediaMapper, BlogMediaMapper blogMediaMapper, UploadProperties uploadProperties) {
         this.adminMapper = adminMapper;
         this.tokenManager = tokenManager;
         this.tokenGenerator = tokenGenerator;
         this.userMapper = userMapper;
         this.blogMapper = blogMapper;
         this.commentMapper = commentMapper;
+      this.mediaMapper = mediaMapper;
+      this.blogMediaMapper = blogMediaMapper;
+      this.uploadProperties = uploadProperties;
     }
 
   /**
@@ -379,4 +382,99 @@ public class AdminServiceImpl implements AdminService {
     dto.setDeleted(true);
     return dto;
   }
+
+  /**
+   * 获取单条动态详情
+   *
+   * @param blogId
+   * @return 动态详情
+   */
+  @Override
+  public AdminBlogDetailResponseDTO getBlogDetail(Long blogId) {
+
+    // 前置校验：ID合法性
+    if (blogId == null || blogId <= 0) {
+      log.warn("动态ID不合法，blogId={}", blogId);
+      throw new BusinessException(PARAM_INVALID.getCode(), "动态ID不合法");
+    }
+    // 查询博客基本信息
+    BlogEntity blogEntity = blogMapper.selectById(blogId);
+    if (blogEntity == null) {
+      log.warn("动态不存在，blogId={}", blogId);
+      throw new BusinessException(PARAM_INVALID.getCode(), "动态不存在");
+    }
+
+    // 查询发布者信息
+    UserEntity userEntity = userMapper.selectById(blogEntity.getUserId());
+    if (userEntity == null) {
+      log.warn("动态发布者不存在，userId={}", blogEntity.getUserId());
+      throw new BusinessException(PARAM_INVALID.getCode(), "发布者信息不存在");
+    }
+
+    // 转换发布者信息
+    AdminBlogPageResponseDTO.PublisherInfoDTO publisher = new AdminBlogPageResponseDTO.PublisherInfoDTO();
+    publisher.setUserId(userEntity.getUserId());
+    publisher.setNickname(userEntity.getNickname());
+    publisher.setAccount(userEntity.getAccount());
+
+    // 查询媒体资源关联关系
+    QueryWrapper<BlogMediaEntity> blogMediaQuery = new QueryWrapper<>();
+    blogMediaQuery.eq("blog_id", blogId)
+      .orderByAsc("sort_order");
+    List<BlogMediaEntity> blogMediaEntities = blogMediaMapper.selectList(blogMediaQuery);
+
+    List<AdminBlogDetailResponseDTO.MediaInfoDTO> mediaList = new ArrayList<>();
+    if (!blogMediaEntities.isEmpty()) {
+      // 提取媒体ID集合
+      Set<Long> mediaIds = blogMediaEntities.stream()
+        .map(BlogMediaEntity::getMediaId)
+        .collect(Collectors.toSet());
+      List<MediaEntity> mediaEntities = mediaMapper.selectBatchIds(mediaIds);
+      Map<Long, MediaEntity> mediaMap = mediaEntities.stream()
+        .collect(Collectors.toMap(MediaEntity::getMediaId, media -> media));
+
+      // 组装媒体列表
+      for (BlogMediaEntity blogMedia : blogMediaEntities) {
+        MediaEntity media = mediaMap.get(blogMedia.getMediaId());
+        if (media == null) {
+          log.warn("媒体资源不存在，mediaId={}", blogMedia.getMediaId());
+          continue;
+        }
+
+        AdminBlogDetailResponseDTO.MediaInfoDTO mediaInfo = new AdminBlogDetailResponseDTO.MediaInfoDTO();
+        mediaInfo.setMediaType(BlogConverter.toBoardV2MediaType(media.getMediaType()));
+        mediaInfo.setMediaId(media.getMediaId());
+        mediaInfo.setUrl(UrlGenerator.makeResourseUrl(media.getMediaPath(), uploadProperties));
+        mediaInfo.setPreviewUrl(UrlGenerator.makeResourseUrl(media.getPreviewPath(), uploadProperties));
+        mediaInfo.setWidth(media.getWidth() != null ? String.valueOf(media.getWidth()) : "");
+        mediaInfo.setHeight(media.getHeight() != null ? String.valueOf(media.getHeight()) : "");
+        mediaInfo.setDuration(media.getDuration() != null ? media.getDuration() : 0);
+
+        mediaList.add(mediaInfo);
+      }
+    }
+
+    // 查询评论数
+    QueryWrapper<CommentEntity> commentWrapper = new QueryWrapper<>();
+    commentWrapper.eq("blog_id", blogId)
+      .eq("status", CommentStatus.ENABLED)
+      .eq("is_deleted", DeleteFlag.NOT_DELETED.getCode());
+    Long commentCount = commentMapper.selectCount(commentWrapper);
+
+    // 组装返回结果
+    AdminBlogDetailResponseDTO responseDTO = new AdminBlogDetailResponseDTO();
+    responseDTO.setBlogId(blogEntity.getBlogId());
+    responseDTO.setPublisher(publisher);
+    responseDTO.setContent(blogEntity.getContent());
+    responseDTO.setMediaList(mediaList);
+    responseDTO.setStatus(blogEntity.getStatus().name());
+    responseDTO.setLikeCount(0L);
+    responseDTO.setCommentCount(commentCount);
+    responseDTO.setPublishTime(DateFormatUtils.formatLocalDateTime(blogEntity.getPublishTime()));
+    responseDTO.setUpdatedTime(DateFormatUtils.formatLocalDateTime(blogEntity.getUpdateTime()));
+    responseDTO.setDeleted(blogEntity.getIsDeleted() == DeleteFlag.DELETED.getCode());
+
+    return responseDTO;
+  }
+
 }
