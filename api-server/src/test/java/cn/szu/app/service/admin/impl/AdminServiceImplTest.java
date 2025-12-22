@@ -13,6 +13,7 @@ import cn.szu.app.mapper.CommentMapper;
 import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserPageResponseDTO;
 import cn.szu.app.model.entity.AdminEntity;
 import cn.szu.app.model.entity.BlogEntity;
 import cn.szu.app.model.entity.UserEntity;
@@ -82,6 +83,7 @@ class AdminServiceImplTest {
   private List<BlogEntity> mockBlogList;
   private List<UserEntity> mockUserList;
   private Page<BlogEntity> mockPageResult;
+  private Page<UserEntity> mockUserPageResult;
 
   /**
    * 测试前初始化数据
@@ -143,6 +145,11 @@ class AdminServiceImplTest {
     mockPageResult = new Page<>(1, 10);
     mockPageResult.setRecords(mockBlogList);
     mockPageResult.setTotal(2); // 总条数
+    
+    // 4. 模拟用户分页查询结果
+    mockUserPageResult = new Page<>(1, 15);
+    mockUserPageResult.setRecords(mockUserList);
+    mockUserPageResult.setTotal(2); // 总条数
   }
 
   /**
@@ -294,6 +301,100 @@ class AdminServiceImplTest {
     verify(adminMapper, times(1)).selectById(eq(ADMIN_ID));
   }
 
+  /**
+   * 测试获取用户列表 - 正常场景
+   * - 无搜索条件，默认排序
+   */
+  @Test
+  void getUserList_Success() {
+    // 1. Mock依赖行为
+    when(userMapper.selectPage(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(mockUserPageResult);
+    
+    // 2. 执行测试方法
+    AdminUserPageResponseDTO result = adminService.getUserList(1, 15, null, "time");
+    
+    // 3. 验证结果
+    assertNotNull(result);
+    assertEquals(1, result.getPage());
+    assertEquals(15, result.getSize());
+    assertEquals(2, result.getTotal());
+    assertEquals(2, result.getUserList().size());
+    verify(userMapper, times(1)).selectPage(any(Page.class), any(LambdaQueryWrapper.class));
+  }
+  
+  /**
+   * 测试获取用户列表 - 带关键字搜索
+   * - 按账号或昵称搜索
+   */
+  @Test
+  void getUserList_WithKeyword() {
+    // 1. Mock依赖行为
+    when(userMapper.selectPage(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(mockUserPageResult);
+    
+    // 2. 执行测试方法
+    String keyword = "test1";
+    AdminUserPageResponseDTO result = adminService.getUserList(1, 15, keyword, "time");
+    
+    // 3. 验证结果
+    assertNotNull(result);
+    verify(userMapper, times(1)).selectPage(any(Page.class), any(LambdaQueryWrapper.class));
+  }
+  
+  /**
+   * 测试获取用户列表 - 空数据返回
+   * - 当没有匹配数据时返回空列表
+   */
+  @Test
+  void getUserList_EmptyData() {
+    // 1. Mock依赖行为
+    Page<UserEntity> emptyPage = new Page<>(1, 15);
+    emptyPage.setRecords(Collections.emptyList());
+    emptyPage.setTotal(0);
+    when(userMapper.selectPage(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(emptyPage);
+    
+    // 2. 执行测试方法
+    AdminUserPageResponseDTO result = adminService.getUserList(1, 15, "non_existent", "time");
+    
+    // 3. 验证结果
+    assertNotNull(result);
+    assertEquals(0, result.getTotal());
+    assertTrue(result.getUserList().isEmpty());
+    verify(userMapper, times(1)).selectPage(any(Page.class), any(LambdaQueryWrapper.class));
+  }
+  
+  /**
+   * 测试获取用户列表 - 分页参数自动修正
+   * - 当page<1或size<1/ >100时自动修正
+   */
+  @Test
+  void getUserList_InvalidPageParams() {
+    // 1. Mock依赖行为
+    when(userMapper.selectPage(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(mockUserPageResult);
+    
+    // 2. 执行测试方法 - 测试page<1的情况
+    AdminUserPageResponseDTO result1 = adminService.getUserList(0, 15, null, "time");
+    
+    // 3. 验证结果
+    assertNotNull(result1);
+    assertEquals(1, result1.getPage());
+    
+    // 4. 执行测试方法 - 测试size<1的情况
+    AdminUserPageResponseDTO result2 = adminService.getUserList(1, 0, null, "time");
+    
+    // 5. 验证结果
+    assertNotNull(result2);
+    assertEquals(15, result2.getSize());
+    
+    // 6. 执行测试方法 - 测试size>100的情况
+    AdminUserPageResponseDTO result3 = adminService.getUserList(1, 200, null, "time");
+    
+    // 7. 验证结果
+    assertNotNull(result3);
+    assertEquals(15, result3.getSize());
+    
+    verify(userMapper, times(3)).selectPage(any(Page.class), any(LambdaQueryWrapper.class));
+  }
+  
   /**
    * 测试通过Token获取管理员账号- Token无效
    * - 抛出 BusinessException，错误码 UNAUTHORIZED

@@ -513,7 +513,7 @@ public class AdminServiceImpl implements AdminService {
    * @return
    */
   @Override
-  public AdminUserPageResponseDTO getUserPage(
+  public AdminUserPageResponseDTO getUserList(
     int page,
     int size,
     String keyword,
@@ -526,8 +526,8 @@ public class AdminServiceImpl implements AdminService {
       page = 1;
     }
     if (size < 1 || size > 100) {
-      log.warn("分页参数size={}不合法（范围1-100），已修正为10", size);
-      size = 10;
+      log.warn("分页参数size={}不合法（范围1-100），已修正为15", size);
+      size = 15;
     }
 
     // 构建分页对象
@@ -597,5 +597,4 @@ public class AdminServiceImpl implements AdminService {
     item.setRegisterTime(DateFormatUtils.formatLocalDateTime(user.getRegistrationDate()));
     return item;
   }
-
 }

@@ -58,13 +58,12 @@ public class AdminController {
   }
 
   @GetMapping("/users")
-  public ApiResponse<AdminUserPageResponseDTO> adminUserPage(
+  public ApiResponse<AdminUserPageResponseDTO> adminUserList(
     @RequestParam(defaultValue = "1") int page,
-    @RequestParam(defaultValue = "10") int size,
+    @RequestParam(defaultValue = "15") int size,
     @RequestParam(required = false) String keyword,
-    @RequestParam(required = false) Boolean isDisabled,
     @RequestParam(required = false, defaultValue = "time") String sort) {
-    AdminUserPageResponseDTO dto = adminService.getUserPage(
+    AdminUserPageResponseDTO dto = adminService.getUserList(
       page, size, keyword, sort);
     
     return ApiResponse.ok(dto);

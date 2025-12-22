@@ -22,7 +22,7 @@ public interface AdminService {
     String publisherKeyword);
   BlogDeleteRespDTO deleteBlog(Long blogId);
   AdminBlogDetailResponseDTO getBlogDetail(Long blogId);
-  AdminUserPageResponseDTO getUserPage(
+  AdminUserPageResponseDTO getUserList(
     int page,
     int size,
     String keyword,
