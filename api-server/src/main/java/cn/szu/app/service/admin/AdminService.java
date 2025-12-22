@@ -3,6 +3,8 @@ package cn.szu.app.service.admin;
 import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserStatusUpdateRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserStatusUpdateResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -21,4 +23,5 @@ public interface AdminService {
     String publisherKeyword);
   BlogDeleteRespDTO deleteBlog(Long blogId);
   AdminBlogDetailResponseDTO getBlogDetail(Long blogId);
+  AdminUserStatusUpdateResponseDTO updateUserStatus(Long userId, AdminUserStatusUpdateRequestDTO requestDTO);
 }

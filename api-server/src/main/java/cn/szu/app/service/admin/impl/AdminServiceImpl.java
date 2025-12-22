@@ -14,6 +14,8 @@ import cn.szu.app.model.converter.blog.BlogConverter;
 import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserStatusUpdateRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserStatusUpdateResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
 import cn.szu.app.model.entity.*;
 import cn.szu.app.service.admin.AdminService;
@@ -477,4 +479,62 @@ public class AdminServiceImpl implements AdminService {
     return responseDTO;
   }
 
+  /**
+   * 更新用户状态（封禁/取消封禁）
+   *
+   * @param userId 用户ID
+   * @param requestDTO 包含更新状态的请求参数
+   * @return 更新结果
+   */
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public AdminUserStatusUpdateResponseDTO updateUserStatus(Long userId, AdminUserStatusUpdateRequestDTO requestDTO) {
+    // 前置校验：ID合法性
+    if (userId == null || userId <= 0) {
+      log.warn("用户ID不合法，userId={}", userId);
+      throw new BusinessException(PARAM_INVALID.getCode(), "用户ID不合法");
+    }
+
+    // 校验请求参数
+    if (requestDTO == null || requestDTO.getIsDisabled() == null) {
+      log.warn("请求参数不合法，requestDTO={}", requestDTO);
+      throw new BusinessException(PARAM_INVALID.getCode(), "请求参数不合法");
+    }
+
+    // 查询用户是否存在
+    UserEntity userEntity = userMapper.selectById(userId);
+    if (userEntity == null || userEntity.getIsDeleted() == DeleteFlag.DELETED.getCode()) {
+      log.warn("用户不存在或已被删除，userId={}", userId);
+      throw new BusinessException(ACCOUNT_NOT_FOUND);
+    }
+
+    try {
+      // 更新用户状态
+      userEntity.setUserState(requestDTO.getIsDisabled() ? 1 : 0); // 0: 正常, 1: 禁用
+      userEntity.setUpdateTime(LocalDateTime.now());
+      
+      int updateCount = userMapper.updateById(userEntity);
+      if (updateCount != 1) {
+        log.error("更新用户状态失败，userId={}，影响行数={}", userId, updateCount);
+        throw new BusinessException(SERVER_ERROR.getCode(), "更新用户状态失败");
+      }
+      
+      log.info("更新用户状态成功，userId={}，isDisabled={}", userId, requestDTO.getIsDisabled());
+      
+      // 构建返回结果
+      AdminUserStatusUpdateResponseDTO responseDTO = new AdminUserStatusUpdateResponseDTO();
+      responseDTO.setUserId(userId);
+      responseDTO.setIsDisabled(requestDTO.getIsDisabled());
+      responseDTO.setUpdateTime(DateFormatUtils.formatLocalDateTime(userEntity.getUpdateTime()));
+      
+      return responseDTO;
+      
+    } catch (BusinessException e) {
+      throw e;
+    } catch (Exception e) {
+      // 捕获数据库异常
+      log.error("更新用户状态时发生数据库操作异常，userId={}", userId, e);
+      throw new BusinessException(SERVER_ERROR.getCode(), "更新用户状态过程中发生错误，请稍后重试");
+    }
+  }
 }

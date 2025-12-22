@@ -13,6 +13,8 @@ import cn.szu.app.mapper.CommentMapper;
 import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserStatusUpdateRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserStatusUpdateResponseDTO;
 import cn.szu.app.model.entity.AdminEntity;
 import cn.szu.app.model.entity.BlogEntity;
 import cn.szu.app.model.entity.UserEntity;
@@ -82,6 +84,17 @@ class AdminServiceImplTest {
   private List<BlogEntity> mockBlogList;
   private List<UserEntity> mockUserList;
   private Page<BlogEntity> mockPageResult;
+  
+  // 用户详情测试数据
+  private UserEntity validUser; // 有效用户
+  private UserEntity deletedUser; // 已删除用户
+  private UserEntity userWithPhone; // 有手机号的用户
+  private UserEntity userWithoutPhone; // 无手机号的用户
+  private UserEntity userWithNullState; // 状态为null的用户
+  
+  // 用户状态更新测试数据
+  private AdminUserStatusUpdateRequestDTO banRequest; // 封禁请求
+  private AdminUserStatusUpdateRequestDTO unbanRequest; // 取消封禁请求
 
   /**
    * 测试前初始化数据
@@ -143,6 +156,54 @@ class AdminServiceImplTest {
     mockPageResult = new Page<>(1, 10);
     mockPageResult.setRecords(mockBlogList);
     mockPageResult.setTotal(2); // 总条数
+    
+    // 4. 初始化用户详情测试数据
+    validUser = new UserEntity();
+    validUser.setUserId(1001L);
+    validUser.setAccount("test_user");
+    validUser.setNickname("测试用户");
+    validUser.setPhoneNumber(null);
+    validUser.setUserState(0); // 正常状态
+    validUser.setRegistrationDate(LocalDateTime.now());
+    validUser.setIsDeleted(0); // 未删除
+    
+    deletedUser = new UserEntity();
+    deletedUser.setUserId(1002L);
+    deletedUser.setIsDeleted(1); // 已删除
+    
+    userWithPhone = new UserEntity();
+    userWithPhone.setUserId(1003L);
+    userWithPhone.setAccount("phone_user");
+    userWithPhone.setNickname("手机号用户");
+    userWithPhone.setPhoneNumber("13800138000");
+    userWithPhone.setUserState(0);
+    userWithPhone.setRegistrationDate(LocalDateTime.now());
+    userWithPhone.setIsDeleted(0); // 未删除
+    
+    userWithoutPhone = new UserEntity();
+    userWithoutPhone.setUserId(1004L);
+    userWithoutPhone.setAccount("no_phone_user");
+    userWithoutPhone.setNickname("无手机号用户");
+    userWithoutPhone.setPhoneNumber(null);
+    userWithoutPhone.setUserState(0);
+    userWithoutPhone.setRegistrationDate(LocalDateTime.now());
+    userWithoutPhone.setIsDeleted(0); // 未删除
+    
+    userWithNullState = new UserEntity();
+    userWithNullState.setUserId(1005L);
+    userWithNullState.setAccount("null_state_user");
+    userWithNullState.setNickname("状态为null用户");
+    userWithNullState.setPhoneNumber("13900139000");
+    userWithNullState.setUserState(null);
+    userWithNullState.setRegistrationDate(LocalDateTime.now());
+    userWithNullState.setIsDeleted(0); // 未删除
+    
+    // 5. 初始化用户状态更新测试数据
+    banRequest = new AdminUserStatusUpdateRequestDTO();
+    banRequest.setIsDisabled(true); // 封禁
+    
+    unbanRequest = new AdminUserStatusUpdateRequestDTO();
+    unbanRequest.setIsDisabled(false); // 取消封禁
   }
 
   /**
@@ -464,5 +525,145 @@ class AdminServiceImplTest {
     assertEquals(0, result.getTotal());
     assertTrue(result.getBlogList().isEmpty());
   }
-
+  
+  /**
+   * 测试13：用户状态更新 - 封禁用户成功
+   */
+  @Test
+  void updateUserStatus_BanUserSuccess() {
+    // 1. Mock依赖行为
+    when(userMapper.selectById(eq(1001L))).thenReturn(validUser);
+    when(userMapper.updateById(any(UserEntity.class))).thenReturn(1);
+    
+    // 2. 执行测试方法
+    AdminUserStatusUpdateResponseDTO result = adminService.updateUserStatus(1001L, banRequest);
+    
+    // 3. 验证结果
+    assertNotNull(result);
+    assertEquals(1001L, result.getUserId());
+    assertTrue(result.getIsDisabled());
+    assertNotNull(result.getUpdateTime());
+    
+    // 4. 验证用户状态是否被正确更新
+    ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
+    verify(userMapper, times(1)).updateById(userCaptor.capture());
+    assertEquals(1, userCaptor.getValue().getUserState()); // 1表示禁用
+    
+    // 5. 验证依赖方法调用
+    verify(userMapper, times(1)).selectById(eq(1001L));
+  }
+  
+  /**
+   * 测试14：用户状态更新 - 取消封禁用户成功
+   */
+  @Test
+  void updateUserStatus_UnbanUserSuccess() {
+    // 1. Mock依赖行为
+    validUser.setUserState(1); // 设置用户为禁用状态
+    when(userMapper.selectById(eq(1001L))).thenReturn(validUser);
+    when(userMapper.updateById(any(UserEntity.class))).thenReturn(1);
+    
+    // 2. 执行测试方法
+    AdminUserStatusUpdateResponseDTO result = adminService.updateUserStatus(1001L, unbanRequest);
+    
+    // 3. 验证结果
+    assertNotNull(result);
+    assertEquals(1001L, result.getUserId());
+    assertFalse(result.getIsDisabled());
+    assertNotNull(result.getUpdateTime());
+    
+    // 4. 验证用户状态是否被正确更新
+    ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
+    verify(userMapper, times(1)).updateById(userCaptor.capture());
+    assertEquals(0, userCaptor.getValue().getUserState()); // 0表示正常
+    
+    // 5. 验证依赖方法调用
+    verify(userMapper, times(1)).selectById(eq(1001L));
+  }
+  
+  /**
+   * 测试15：用户状态更新 - 用户不存在
+   */
+  @Test
+  void updateUserStatus_UserNotFound() {
+    // 1. Mock依赖行为：查询不到用户
+    when(userMapper.selectById(eq(9999L))).thenReturn(null);
+    
+    // 2. 执行并验证异常
+    BusinessException exception = assertThrows(BusinessException.class, () -> 
+      adminService.updateUserStatus(9999L, banRequest));
+    assertEquals(ACCOUNT_NOT_FOUND.getCode(), exception.getCode());
+    
+    // 3. 验证依赖方法调用
+    verify(userMapper, times(1)).selectById(eq(9999L));
+    verify(userMapper, never()).updateById(any(UserEntity.class));
+  }
+  
+  /**
+   * 测试16：用户状态更新 - 用户已被删除
+   */
+  @Test
+  void updateUserStatus_UserDeleted() {
+    // 1. Mock依赖行为：查询到已删除用户
+    when(userMapper.selectById(eq(1002L))).thenReturn(deletedUser);
+    
+    // 2. 执行并验证异常
+    BusinessException exception = assertThrows(BusinessException.class, () -> 
+      adminService.updateUserStatus(1002L, banRequest));
+    assertEquals(ACCOUNT_NOT_FOUND.getCode(), exception.getCode());
+    
+    // 3. 验证依赖方法调用
+    verify(userMapper, times(1)).selectById(eq(1002L));
+    verify(userMapper, never()).updateById(any(UserEntity.class));
+  }
+  
+  /**
+   * 测试17：用户状态更新 - 参数不合法
+   */
+  @Test
+  void updateUserStatus_InvalidParams() {
+    // 1. 执行并验证异常 - userId为null
+    BusinessException exception1 = assertThrows(BusinessException.class, () -> 
+      adminService.updateUserStatus(null, banRequest));
+    assertEquals(PARAM_INVALID.getCode(), exception1.getCode());
+    
+    // 2. 执行并验证异常 - userId小于等于0
+    BusinessException exception2 = assertThrows(BusinessException.class, () -> 
+      adminService.updateUserStatus(0L, banRequest));
+    assertEquals(PARAM_INVALID.getCode(), exception2.getCode());
+    
+    BusinessException exception3 = assertThrows(BusinessException.class, () -> 
+      adminService.updateUserStatus(-1L, banRequest));
+    assertEquals(PARAM_INVALID.getCode(), exception3.getCode());
+    
+    // 3. 执行并验证异常 - requestDTO为null
+    BusinessException exception4 = assertThrows(BusinessException.class, () -> 
+      adminService.updateUserStatus(1001L, null));
+    assertEquals(PARAM_INVALID.getCode(), exception4.getCode());
+    
+    // 4. 执行并验证异常 - isDisabled为null
+    AdminUserStatusUpdateRequestDTO invalidRequest = new AdminUserStatusUpdateRequestDTO();
+    BusinessException exception5 = assertThrows(BusinessException.class, () -> 
+      adminService.updateUserStatus(1001L, invalidRequest));
+    assertEquals(PARAM_INVALID.getCode(), exception5.getCode());
+  }
+  
+  /**
+   * 测试18：用户状态更新 - 更新失败
+   */
+  @Test
+  void updateUserStatus_UpdateFailed() {
+    // 1. Mock依赖行为：更新失败
+    when(userMapper.selectById(eq(1001L))).thenReturn(validUser);
+    when(userMapper.updateById(any(UserEntity.class))).thenReturn(0); // 更新影响行数为0
+    
+    // 2. 执行并验证异常
+    BusinessException exception = assertThrows(BusinessException.class, () -> 
+      adminService.updateUserStatus(1001L, banRequest));
+    assertEquals(SERVER_ERROR.getCode(), exception.getCode());
+    
+    // 3. 验证依赖方法调用
+    verify(userMapper, times(1)).selectById(eq(1001L));
+    verify(userMapper, times(1)).updateById(any(UserEntity.class));
+  }
 }

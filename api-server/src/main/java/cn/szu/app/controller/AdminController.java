@@ -3,6 +3,8 @@ package cn.szu.app.controller;
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
+import cn.szu.app.model.dto.admin.AdminUserStatusUpdateRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserStatusUpdateResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
 import cn.szu.app.service.admin.AdminService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -50,6 +52,14 @@ public class AdminController {
     return ApiResponse.ok(dto);
   }
 
+  @PatchMapping("/users/{userId}/status")
+  public ApiResponse<AdminUserStatusUpdateResponseDTO> adminUpdateUserStatus(
+    @PathVariable("userId") Long userId,
+    @RequestBody AdminUserStatusUpdateRequestDTO requestDTO) {
 
+    AdminUserStatusUpdateResponseDTO dto = adminService.updateUserStatus(userId, requestDTO);
+
+    return ApiResponse.ok(dto);
+  }
 
 }
