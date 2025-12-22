@@ -20,8 +20,7 @@
         <div class="form-item">
           <label>账号</label>
           <div class="input-wrapper" :class="{ 'account-error': accountError }">
-            <el-icon
-              class="icon-user">
+            <el-icon class="icon-user">
               <component :is="User" />
             </el-icon>
             <input type="text" placeholder="admin" v-model="account"/>
@@ -31,8 +30,7 @@
         <div class="form-item">
           <label>密码</label>
           <div class="input-wrapper" :class="{'password-error': passwordError}">
-            <el-icon
-              class="icon-lock">
+            <el-icon class="icon-lock">
               <component :is="Lock" />
             </el-icon>
             <input type="password" placeholder="请输入密码" v-model="password"/>
@@ -45,58 +43,84 @@
             <input type="checkbox" /> 记住我
           </label>
         </div>
+        
         <div class="error-hint">
-          <span class="error-msg" v-show="accountError || passwordError">{{ error }}</span>
+          <span class="error-msg" v-show="errorMessage">{{ errorMessage }}</span>
         </div>
-        <button class="login-btn" @click="login">登 录</button>
+        
+        <button class="login-btn" @click="handleLogin">登 录</button>
       </div>
     </div>
   </div>
 </template>
+
 <script setup>
 import { ref } from 'vue';
 import { User, Lock } from '@element-plus/icons-vue';
 import { useUserStore } from '../../store/modules/user';
 import { useRouter } from 'vue-router';
-import { post } from '../../utils/api-utils/request';
+
 const router = useRouter();
 const userStore = useUserStore();
-const error = "账号或密码不能为空"
+
+// 表单数据
+const account = ref('admin');
+const password = ref('');
+const isLoading = ref(false);
+
+// 错误提示状态
+// 这里定义的变量名是 errorMessage
+const errorMessage = ref(''); 
 const accountError = ref(false);
 const passwordError = ref(false);
-const account = ref('');
-const password = ref('');
-const login = async () => {
-  // 登录逻辑
-  if(!account.value) {
+
+const clearErrors = () => {
+  accountError.value = false;
+  passwordError.value = false;
+  errorMessage.value = '';
+};
+
+// 登录主逻辑
+const handleLogin = async () => {
+  // 1. 基础非空校验
+  clearErrors();
+  if (!account.value) {
     accountError.value = true;
-    
-  } else {
-    accountError.value = false;
+    errorMessage.value = '账号不能为空';
+    return;
   }
-  if(!password.value) {
-    passwordError.value = true;  
-  } else {
-    passwordError.value = false;
+  if (!password.value) {
+    passwordError.value = true;
+    errorMessage.value = '密码不能为空';
+    return;
   }
-  try{
-    const response = await post('/api/admin/login', {
-      loginIdentifier: account.value,
-      password: password.value,
+
+  // 2. 调用 Pinia Action 进行登录
+  isLoading.value = true;
+  
+  try {
+    const result = await userStore.login({
+      account: account.value,
+      password: password.value
     });
-    console.log('返回结果', response);
-    if(response.data.code === 0){
-      userStore.updateUser({
-        userName: response.data.adminInfo.username,
-      });
+
+    if (result.success) {
+      console.log('登录成功，Token:', userStore.token);
       router.push('/home/analysis');
+    } else {
+      errorMessage.value = result.msg;
+      passwordError.value = true;
     }
-  }catch (err) {
-    console.error('登录失败:', err);
+  } catch (err) {
+    errorMessage.value = '系统异常，请联系管理员';
+  } finally {
+    isLoading.value = false;
   }
 }
 </script>
+
 <style scoped>
+/* 样式保持不变，沿用你之前的代码即可 */
 .login-container {
   display: flex;
   height: 100vh;
@@ -106,8 +130,8 @@ const login = async () => {
 
 /* --- 左侧样式 --- */
 .login-left {
-  flex: 1; /* 稍微占宽一点 */
-  background-color: #0b1a2a; /* 深蓝色背景 */
+  flex: 1; 
+  background-color: #0b1a2a; 
   display: flex;
   flex-direction: column;
   padding: 40px;
@@ -121,19 +145,15 @@ const login = async () => {
   gap: 12px;
 }
 
-/* --- CSS 科技感图标样式 --- */
 .logo-placeholder {
   width: 32px;
   height: 32px;
-  /* 移除原来的背景色 */
-  /* background-color: #409eff; */
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* 使用伪元素创建图标主体 */
 .logo-placeholder::before,
 .logo-placeholder::after {
   content: '';
@@ -144,17 +164,15 @@ const login = async () => {
   transform: rotate(45deg);
 }
 
-/* 后面的图层，深一点或者半透明 */
 .logo-placeholder::before {
-  background-color: rgba(64, 158, 255, 0.5); /* 主题蓝色的半透明 */
+  background-color: rgba(64, 158, 255, 0.5); 
   left: 2px;
   top: 6px;
 }
 
-/* 前面的图层，亮色主题蓝 */
 .logo-placeholder::after {
   background-color: #409eff;
-  border: 2px solid #0b1a2a; /* 用背景色描边，增加切割感 */
+  border: 2px solid #0b1a2a; 
   left: 8px;
   top: 0px;
 }
@@ -178,7 +196,6 @@ const login = async () => {
   height: 300px;
   border-radius: 8px;
   margin-bottom: 40px;
-  /* 实际使用时添加: background-image: url(...) */
 }
 .main-image-placeholder img {
   width: 100%;
@@ -267,7 +284,6 @@ const login = async () => {
   opacity: 0.8;
 }
 
-/* 图标占位 (实际项目中建议使用 Element Plus 图标或 Iconfont) */
 .icon-user, .icon-lock, .icon-eye {
   color: #c0c4cc;
   width: 16px;
