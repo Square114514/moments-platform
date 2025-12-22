@@ -544,13 +544,13 @@ const loadBlogForEdit = async (blogId) => {
     let res = null;
     try {
       res = await get(`/api/blogs/${blogId}`);
-    } catch (e) {
+    } catch {
       // legacy 不存在或返回错误时回退到 v2
     }
     if (!(res && res.code === 0 && res.data)) {
       try {
         res = await get(`/api/v2/blogs/${blogId}`);
-      } catch (e) {
+      } catch {
         // v2 也可能不存在
       }
     }
@@ -695,7 +695,6 @@ const handlePublish = async () => {
   min-height: 100vh;
   position: relative;
   background: #fff;
-  padding-bottom: 80px;
 }
 
 
@@ -795,7 +794,7 @@ const handlePublish = async () => {
 }
 
 .bottom-bar {
-  position: absolute;
+  position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
