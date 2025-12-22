@@ -110,39 +110,90 @@ const getRect = (selector) => {
 const fetchData = async () => {
   if (!hasMore.value) return [];
   try {
-    const responseBody = await get('/api/blogs', {
+    const responseBody = await get('/api/v2/blogs', {
       params: {
         page: page,
         size: pageSize,
         sort: 'time',
       },
     });
-    if (responseBody && responseBody.code === 0) {
-      let rawList = responseBody.data.blogList;
+    if (responseBody && responseBody.code === 0 && responseBody.data) {
+      const { blogList: rawList = [], page: respPage = page, size: respSize = pageSize, total = 0 } = responseBody.data;
 
-      if (rawList.length === 0) {
-        hasMore.value = false;
+      if (!Array.isArray(rawList) || rawList.length === 0) {
+        if ((respPage || page) * (respSize || pageSize) >= (total || 0)) {
+          hasMore.value = false;
+        }
+        page = (respPage || page) + 1;
         return [];
       }
-            
-      const newItems = rawList.map(item => ({
-        uniqueId: generateUniqueId(),
-        postId: item.blogId, 
-        authorName: item.author.nickname,
-        avatarUrl: item.author.avatar || '../../static/default-avatar.png',
-        text: item.content,
-        images: item.images || [], // API返回的images已经是完整URL数组
-        commentCount: item.commentCount,
-        publishTime: item.publishTime,
-      }));
-      page++;
+
+      const newItems = rawList.map(item => {
+        // mediaList -> images (only IMAGE types) and video (first VIDEO type)
+        const medias = item.mediaList || [];
+        let imagesFromMedia = medias
+          .filter(m => (m.mediaType || '').toUpperCase() === 'IMAGE')
+          .map(m => m.url || m.previewUrl || '');
+        let videoObj = null;
+
+        // v2 mediaList 优先解析 VIDEO
+        const videoFromMedia = medias.find(m => (m.mediaType || '').toUpperCase() === 'VIDEO');
+        if (videoFromMedia) {
+          videoObj = {
+            url: videoFromMedia.url || '',
+            cover: videoFromMedia.previewUrl || videoFromMedia.url || '',
+            duration: videoFromMedia.duration || 0,
+            width: videoFromMedia.width || 0,
+            height: videoFromMedia.height || 0,
+          };
+        }
+
+        // 兼容旧版：如果 mediaList 为空或未包含 VIDEO，尝试从 images 数组中抽取 mp4 等视频链接
+        if (!videoObj) {
+          // 后端旧接口可能返回 item.images 为字符串数组，其中可能包含视频URL
+          const legacyImages = Array.isArray(item.images) ? item.images.slice() : [];
+          const videoExtRe = /\.(mp4|mov|m4v|webm)(\?|#|$)/i;
+          const vidIdx = legacyImages.findIndex(u => typeof u === 'string' && videoExtRe.test(u));
+          if (vidIdx !== -1) {
+            const videoUrl = legacyImages[vidIdx];
+            videoObj = { url: videoUrl, cover: '', duration: 0, width: 0, height: 0 };
+            legacyImages.splice(vidIdx, 1);
+            imagesFromMedia = legacyImages;
+          } else if (item.video || item.videoUrl) {
+            // 有些接口直接返回 video 或 videoUrl 字段
+            const v = item.video || item.videoUrl;
+            const url = typeof v === 'string' ? v : (v.url || v.videoUrl || '');
+            if (url) {
+              videoObj = { url, cover: (v.cover || v.previewUrl) || '', duration: v.duration || 0, width: v.width || 0, height: v.height || 0 };
+            }
+          }
+        }
+
+        return {
+          uniqueId: generateUniqueId(),
+          postId: item.blogId,
+          authorName: item.author?.nickname || '未知用户',
+          avatarUrl: item.author?.avatar || '../../static/default-avatar.png',
+          text: item.content,
+          images: imagesFromMedia,
+          video: videoObj,
+          commentCount: item.commentCount,
+          publishTime: item.publishTime,
+        };
+      });
+      if ((respPage || page) * (respSize || pageSize) >= (total || 0)) {
+        hasMore.value = false;
+      } else {
+        hasMore.value = true;
+      }
+      page = (respPage || page) + 1;
       return newItems;
-            
-    } 
+    }
   } catch (error) {
-    console.error('获取博客列表请求失败，返回空列表:', error.message);
+    console.error('获取博客列表请求失败，返回空列表:', error && error.message ? error.message : error);
     return [];
   }
+  return [];
 };
 // 将数据分配到左右两列
 const appendToWaterfall = async (list) => {

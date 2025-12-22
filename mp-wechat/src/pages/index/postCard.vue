@@ -25,18 +25,35 @@
       <view class="post-text">
         {{ props.data.text }}
       </view>
+
       <view
+        v-if="props.data.video && props.data.video.url"
+        class="post-video-card"
+      >
+        <image
+          class="post-video-cover"
+          :src="videoCoverSrc"
+          mode="aspectFill"
+        />
+        <view class="video-play-badge">
+          <view class="play-triangle" />
+        </view>
+      </view>
+
+      <view
+        v-else
         class="post-images"
         :class="gridClass"
       >
-        <img
-          v-for="(item, index) in props.data.images.slice(0,3)"
+        <image
+          v-for="(item, index) in (props.data.images || []).slice(0,3)"
           :key="index"
           class="post-image"
           :src="item"
-        >
+          mode="aspectFill"
+        />
         <view
-          v-if="props.data.images.length>3"
+          v-if="(props.data.images || []).length > 3"
           class="image-overlay"
         >
           +{{ props.data.images.length-3 }}
@@ -84,10 +101,27 @@ const gridClass = computed(() => {
 function goToDetail(id){
   navStore.setFromPage('/pages/index/index');
   navStore.setCurrentBlogId(id);
+  try {
+    uni.setStorageSync('currentBlogId', id);
+  } catch (e) {
+    console.warn('setStorageSync failed', e);
+  }
   uni.switchTab({
     url: '/pages/details/details',
   });
 } 
+
+const videoCoverSrc = computed(() => {
+  const v = props.data && props.data.video;
+  if (!v) return '';
+  const cover = v.cover || '';
+  // 如果 cover 看起来是图片 URL，直接使用；否则使用通用占位图
+  const imgExtRe = /\.(png|jpe?g|webp|gif)(\?|#|$)/i;
+  if (cover && imgExtRe.test(cover)) return cover;
+  if (cover && /^https?:\/\//.test(cover)) return cover; // 尝试也显示
+  // 回退到项目内置占位图
+  return '/static/default-avatar.png';
+});
 </script>
 
 <style scoped>
@@ -156,6 +190,43 @@ function goToDetail(id){
 	border-radius: 6px;
 	aspect-ratio: 1 / 1;
 	height: auto;
+}
+
+.post-video-card{
+  margin-top: 11px;
+  position: relative;
+  width: calc(100% - 22px);
+  height: 200px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-left: 11px;
+  background: #000;
+}
+.post-video-cover{
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.video-play-badge{
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.play-triangle{
+  width: 0;
+  height: 0;
+  border-left: 14px solid #fff;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  transform: translateX(2px);
 }
 .post-actions {
   padding: 0 22rpx;

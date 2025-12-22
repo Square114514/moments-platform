@@ -60,89 +60,66 @@
         </view>
       </view>
 
-      <view class="name-section">
-        <text class="name">
-          {{ form.nickname }}
+      <view class="form-item">
+        <text class="label">
+          昵称
         </text>
-        <uni-icons
-          type="compose"
-          size="16"
-          color="#999"
-        />
+        <input
+          v-model="form.nickname"
+          class="input"
+          placeholder="请输入昵称"
+          maxlength="30"
+        >
       </view>
 
       <view class="form-item">
         <text class="label">
           个性签名
         </text>
-        <input
+        <textarea
           v-model="form.bio"
-          class="input"
+          class="input textarea"
           placeholder="修改个性签名"
           maxlength="100"
-        >
+        />
       </view>
 
-      <view class="form-row">
-        <view class="form-item-half">
-          <text class="label">
-            性别
-          </text>
-          <picker
-            mode="selector"
-            :range="genderOptions"
-            :value="form.gender"
-            @change="onGenderChange"
-          >
-            <view class="select-field">
-              <text class="select-text">
-                {{ genderText }}
-              </text>
-              <uni-icons
-                type="arrowdown"
-                size="14"
-                color="#999"
-              />
-            </view>
-          </picker>
-        </view>
-        <view class="form-item-half">
-          <text class="label">
-            生日
-          </text>
-          <view class="birthday-row">
-            <picker
-              mode="date"
-              :value="form.birthday"
-              fields="year"
-              @change="onYearChange"
-            >
-              <view class="date-field">
-                {{ form.birthdayYear || '2001' }}年
-              </view>
-            </picker>
-            <picker
-              mode="date"
-              :value="form.birthday"
-              fields="month"
-              @change="onMonthChange"
-            >
-              <view class="date-field">
-                {{ form.birthdayMonth || '6' }}月
-              </view>
-            </picker>
-            <picker
-              mode="date"
-              :value="form.birthday"
-              fields="day"
-              @change="onDayChange"
-            >
-              <view class="date-field">
-                {{ form.birthdayDay || '13' }}日
-              </view>
-            </picker>
+      <view class="form-item">
+        <text class="label">
+          性别
+        </text>
+        <picker
+          mode="selector"
+          :range="genderOptions"
+          :value="form.gender"
+          @change="onGenderChange"
+        >
+          <view class="select-field">
+            <text class="select-text">
+              {{ genderText }}
+            </text>
+            <uni-icons
+              type="arrowdown"
+              size="14"
+              color="#999"
+            />
           </view>
-        </view>
+        </picker>
+      </view>
+
+      <view class="form-item">
+        <text class="label">
+          生日
+        </text>
+        <picker
+          mode="date"
+          :value="form.birthday"
+          @change="onBirthdayChange"
+        >
+          <view class="date-field">
+            {{ form.birthday || '请选择生日' }}
+          </view>
+        </picker>
       </view>
     </view>
 
@@ -181,8 +158,11 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { put, get } from '@/utils/api-utils/request';
+import { getToken } from '@/utils/storage';
 import { useUserStore } from '@/store/user';
 import NavBar from '@/components/NavBar.vue';
+
+const API_BASE = (import.meta.env.VITE_MP_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 
 const userStore = useUserStore();
 const form = ref({
@@ -196,7 +176,6 @@ const form = ref({
   birthdayDay: '',
 });
 const saving = ref(false);
-const showGenderPicker = ref(false);
 const genderOptions = ['未知', '男', '女'];
 
 const genderText = computed(() => {
@@ -235,9 +214,42 @@ const chooseAvatar = () => {
     sourceType: ['album', 'camera'],
     success: async (res) => {
       const tempPath = res.tempFilePaths[0];
-      // 这里应该上传图片，暂时使用临时路径
-      form.value.avatar = tempPath;
-      // TODO: 上传图片到服务器并获取URL
+      form.value.avatar = tempPath; // show preview
+
+      // 上传到服务器
+      const token = getToken();
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      uni.showLoading({ title: '上传头像...' });
+      uni.uploadFile({
+        url: `${API_BASE}/api/upload/image`,
+        filePath: tempPath,
+        name: 'file',
+        header: headers,
+        success: (uploadRes) => {
+          try {
+            const data = JSON.parse(uploadRes.data || '{}');
+            if (data.code === 0 && data.data) {
+              if (data.data.imageURL) {
+                form.value.avatar = data.data.imageURL;
+              } else if (data.data.url) {
+                form.value.avatar = data.data.url;
+              }
+            } else {
+              uni.showToast({ title: data.msg || '上传失败', icon: 'none' });
+            }
+          } catch (e) {
+            console.error('上传响应解析失败', e);
+            uni.showToast({ title: '上传失败', icon: 'none' });
+          }
+        },
+        fail: (err) => {
+          console.error('上传头像失败', err);
+          uni.showToast({ title: '上传失败', icon: 'none' });
+        },
+        complete: () => {
+          uni.hideLoading();
+        },
+      });
     },
   });
 };
@@ -248,28 +260,10 @@ const handleBack = () => {
 
 const onGenderChange = (e) => {
   form.value.gender = e.detail.value;
-  showGenderPicker.value = false;
 };
 
-const onYearChange = (e) => {
-  form.value.birthdayYear = e.detail.value.split('-')[0];
-  updateBirthday();
-};
-
-const onMonthChange = (e) => {
-  form.value.birthdayMonth = e.detail.value.split('-')[1];
-  updateBirthday();
-};
-
-const onDayChange = (e) => {
-  form.value.birthdayDay = e.detail.value.split('-')[2];
-  updateBirthday();
-};
-
-const updateBirthday = () => {
-  if (form.value.birthdayYear && form.value.birthdayMonth && form.value.birthdayDay) {
-    form.value.birthday = `${form.value.birthdayYear}-${form.value.birthdayMonth.padStart(2, '0')}-${form.value.birthdayDay.padStart(2, '0')}`;
-  }
+const onBirthdayChange = (e) => {
+  form.value.birthday = e.detail.value;
 };
 
 const handleSave = async () => {
@@ -295,8 +289,11 @@ const handleSave = async () => {
       if (res.data) {
         userStore.setUserInfo({
           ...userStore.userInfo,
-          nickname: res.data.nickname,
-          avatar: res.data.avatar,
+          nickname: res.data.nickname || form.value.nickname,
+          avatar: res.data.avatar || form.value.avatar,
+          bio: res.data.bio || form.value.bio,
+          gender: res.data.gender !== undefined ? res.data.gender : form.value.gender,
+          birthday: res.data.birthday || form.value.birthday,
         });
       }
       uni.showToast({ title: '保存成功', icon: 'success' });
@@ -383,10 +380,7 @@ const handleSave = async () => {
 }
 
 .name-section {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 20px;
+  display: none;
 }
 
 .name {
@@ -414,6 +408,16 @@ const handleSave = async () => {
   font-size: 16px;
   color: #111;
   background: #fafafa;
+  width: 100%;
+  box-sizing: border-box;
+  display: block;
+  min-height: 44px;
+  line-height: 20px;
+}
+
+.textarea {
+  min-height: 100px;
+  resize: none;
 }
 
 .form-row {
