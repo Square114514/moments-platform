@@ -1,0 +1,199 @@
+package cn.szu.app.model.converter.blog;
+
+import cn.szu.app.common.enums.MediaTypeEnum;
+import cn.szu.app.common.utils.DateFormatUtils;
+import cn.szu.app.model.dto.blog.BlogBoardResponseV2DTO;
+import cn.szu.app.model.dto.user.AuthorInfoDTO;
+import cn.szu.app.model.dto.blog.BlogBoardResponseDTO;
+import cn.szu.app.model.dto.blog.BlogDetailResponseDTO;
+import cn.szu.app.model.dto.blog.MyBlogResponseDTO;
+import cn.szu.app.model.entity.BlogEntity;
+import cn.szu.app.model.entity.UserEntity;
+
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Blog 模块转换器：负责 BlogEntity -> 各类 ResponseDTO
+ * 只做“拼装返回体”，不做数据库查询、不做业务校验
+ */
+public class BlogConverter {
+
+  /**
+   * BlogEntity -> 看板列表中的单条 BlogBoardResponseDTO.BlogItem
+   */
+  public static BlogBoardResponseDTO.BlogItem toBoardItemDTO(
+    BlogEntity blog,
+    AuthorInfoDTO author,
+    int commentCount,
+    List<String> images
+  ) {
+    if (blog == null) {
+      return null;
+    }
+
+    BlogBoardResponseDTO.BlogItem dto = new BlogBoardResponseDTO.BlogItem();
+    dto.setBlogId(blog.getBlogId());
+    dto.setAuthor(author);
+    dto.setContent(blog.getContent());
+    dto.setCommentCount(commentCount);
+    dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+    dto.setImages(images != null ? images : Collections.emptyList());
+    return dto;
+  }
+
+  /**
+   * BlogEntity -> 看板列表V2单条 BlogBoardResponseV2DTO.BlogItem
+   */
+  public static BlogBoardResponseV2DTO.BlogItem toBoardItemV2DTO(
+    BlogEntity blog,
+    AuthorInfoDTO author,
+    int commentCount,
+    List<BlogBoardResponseV2DTO.MediaItem> mediaList
+  ) {
+    if (blog == null) {
+      return null;
+    }
+
+    BlogBoardResponseV2DTO.BlogItem dto = new BlogBoardResponseV2DTO.BlogItem();
+    dto.setBlogId(blog.getBlogId());
+    dto.setAuthor(author);
+    dto.setContent(blog.getContent());
+    dto.setCommentCount(commentCount);
+    dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+    dto.setMediaList(mediaList != null ? mediaList : Collections.emptyList());
+    return dto;
+  }
+
+
+
+  /**
+   * 组装看板分页 DTO：/api/blogs
+   * 字段：blogList/page/size/total（total 用 long）
+   */
+  public static BlogBoardResponseDTO buildBoardResponseDTO(
+    int page,
+    int size,
+    long total,
+    List<BlogBoardResponseDTO.BlogItem> blogList
+  ) {
+    BlogBoardResponseDTO dto = new BlogBoardResponseDTO();
+    dto.setPage(page);
+    dto.setSize(size);
+    dto.setTotal(total);
+    dto.setBlogList(blogList != null ? blogList : Collections.emptyList());
+    return dto;
+  }
+
+  /**
+   * 组装看板分页 DTO：/api/v2/blogs
+   * 字段：blogList/page/size/total（total 用 long）
+   */
+  public static BlogBoardResponseV2DTO buildBoardResponseV2DTO(
+    int page,
+    int size,
+    long total,
+    List<BlogBoardResponseV2DTO.BlogItem> blogList
+  ) {
+    BlogBoardResponseV2DTO dto = new BlogBoardResponseV2DTO();
+    dto.setPage(page);
+    dto.setSize(size);
+    dto.setTotal(total);
+    dto.setBlogList(blogList != null ? blogList : Collections.emptyList());
+    return dto;
+  }
+
+
+  /**
+   * BlogEntity -> 我的动态列表单条 MyBlogResponseDTO.BlogItem
+   */
+  public static MyBlogResponseDTO.BlogItem toMyBlogItemDTO(
+    BlogEntity blog,
+    int commentCount,
+    List<String> images
+  ) {
+    if (blog == null) {
+      return null;
+    }
+
+    MyBlogResponseDTO.BlogItem dto = new MyBlogResponseDTO.BlogItem();
+    dto.setBlogId(blog.getBlogId());
+    dto.setContent(blog.getContent());
+    dto.setCommentCount(commentCount);
+    dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+    dto.setImages(images != null ? images : Collections.emptyList());
+    return dto;
+  }
+
+  /**
+   * 组装我的动态分页 DTO：/api/my/blogs
+   * （假设字段名也是 blogList/page/size/total 且 total 为 long）
+   *
+   * ⚠️ 如果你 MyBlogResponseDTO 字段名不同（比如 myBlogList），把 setBlogList 改成你的真实字段即可。
+   */
+  public static MyBlogResponseDTO buildMyBlogResponseDTO(
+    int page,
+    int size,
+    long total,
+    List<MyBlogResponseDTO.BlogItem> blogList
+  ) {
+    MyBlogResponseDTO dto = new MyBlogResponseDTO();
+    dto.setPage(page);
+    dto.setSize(size);
+    dto.setTotal(total);
+    dto.setBlogList(blogList != null ? blogList : Collections.emptyList());
+    return dto;
+  }
+
+  /**
+   * BlogEntity -> 动态详情 BlogDetailResponseDTO：/api/blogs/{blogId}
+   */
+  public static BlogDetailResponseDTO toDetailDTO(
+    BlogEntity blog,
+    AuthorInfoDTO author,
+    int commentCount,
+    List<String> images
+  ) {
+    if (blog == null) {
+      return null;
+    }
+
+    BlogDetailResponseDTO dto = new BlogDetailResponseDTO();
+    dto.setBlogId(blog.getBlogId());
+    dto.setContent(blog.getContent());
+    dto.setImages(images != null ? images : Collections.emptyList());
+    dto.setAuthor(author);
+    dto.setCommentCount(commentCount);
+    dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+    return dto;
+  }
+
+  /**
+   * UserEntity -> AuthorInfoDTO
+   * 只做字段映射，不做数据库查询
+   */
+  public static AuthorInfoDTO toAuthorInfoDTO(UserEntity user) {
+    if (user == null) {
+      return null;
+    }
+    AuthorInfoDTO dto = new AuthorInfoDTO();
+    dto.setUserId(user.getUserId());
+    dto.setNickname(user.getNickname());
+    dto.setAvatar(user.getAvatar());
+    return dto;
+  }
+
+  /**
+   * MediaTypeEnum -> 接口字段 mediaType（仅返回 image/video，其它返回 null 表示过滤）
+   */
+  public static String toBoardV2MediaType(MediaTypeEnum type) {
+    if (type == null) return null;
+    if (type == MediaTypeEnum.IMAGE) return "image";
+    if (type == MediaTypeEnum.VIDEO) return "video";
+    return null;
+  }
+
+
+
+
+}

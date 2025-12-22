@@ -2,10 +2,11 @@ package cn.szu.app.controller;
 
 
 import cn.szu.app.common.ApiResponse;
-import cn.szu.app.model.dto.AdminInfoDTO;
-import cn.szu.app.model.dto.AdminLoginRequestDTO;
-import cn.szu.app.model.dto.AdminLoginRespDTO;
-import cn.szu.app.service.AdminService;
+import cn.szu.app.common.auth.PublicApi;
+import cn.szu.app.model.dto.admin.AdminInfoDTO;
+import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.admin.AdminLoginResponseDTO;
+import cn.szu.app.service.admin.AdminService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,14 +22,15 @@ public class AdminLoginController {
     this.adminService = adminService;
   }
 
+  @PublicApi
   @PostMapping("/login")
-  public ApiResponse<AdminLoginRespDTO> login(HttpServletRequest request, @RequestBody AdminLoginRequestDTO dto) {
+  public ApiResponse<AdminLoginResponseDTO> login(HttpServletRequest request, @RequestBody AdminLoginRequestDTO dto) {
       String token = adminService.login(dto);
 
       AdminInfoDTO infoDto = new AdminInfoDTO();
-      AdminLoginRespDTO respDto = new AdminLoginRespDTO();
+      AdminLoginResponseDTO respDto = new AdminLoginResponseDTO();
 
-      infoDto.setUserId((Long) request.getAttribute("currAdminId"));
+      infoDto.setUserId(adminService.getAdminIdByToken(token));
       infoDto.setUsername(adminService.getAccountByToken(token));
       respDto.setToken(token);
       respDto.setAdminInfo(infoDto);

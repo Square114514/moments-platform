@@ -5,10 +5,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import cn.szu.app.common.ApiResponse;
-import cn.szu.app.model.dto.UserInfoDTO;
-import cn.szu.app.model.dto.UserUpdateRequestDTO;
-import cn.szu.app.model.dto.UserUpdateResponseDTO;
-import cn.szu.app.service.UserService;
+import cn.szu.app.model.dto.user.UserInfoDTO;
+import cn.szu.app.model.dto.user.UserUpdateRequestDTO;
+import cn.szu.app.model.dto.user.UserUpdateResponseDTO;
+import cn.szu.app.service.user.UserService;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;

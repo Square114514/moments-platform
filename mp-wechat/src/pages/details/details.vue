@@ -1,34 +1,29 @@
 <template>
   <view class="detail">
-    <view class="nav">
-      <view
-        class="nav-icon"
-        @click="handleBack"
-      >
-        <uni-icons
-          type="back"
-          size="22"
-          color="#111"
-        />
-      </view>
-      <text class="nav-title">
-        动态详情
-      </text>
-      <view class="nav-actions">
-        <uni-icons
-          type="more"
-          size="20"
-          color="#111"
-        />
-        <view class="scope-dot" />
-      </view>
-    </view>
+    <NavBar
+      title="动态详情"
+      :show-back="true"
+      custom-class="detail-nav"
+      @back="handleBack"
+    />
+    
     <scroll-view
       class="scroll-area"
       scroll-y="true"
+      @scrolltolower="loadMoreComments"
     >
       <view class="post-detail">
-        <view class="post">
+        <view
+          v-if="!postData.content && isLoading"
+          class="loading-placeholder"
+        >
+          加载中...
+        </view>
+
+        <view
+          v-else-if="postData.content"
+          class="post"
+        >
           <view class="author-info">
             <image
               class="author-avatar"
@@ -38,13 +33,28 @@
               {{ postData.author?.nickname? postData.author.nickname : '未知用户' }}
             </text>
           </view>
+          
           <view class="post-content">
-            <text class="post-text">
+            <view class="post-text">
               {{ postData.content }}
-            </text>
-					
+            </view>
+            
+            <view 
+              v-if="postData.video && postData.video.url" 
+              class="post-video-wrapper"
+            >
+              <video
+                id="myVideo"
+                class="post-video"
+                :src="postData.video.url"
+                :poster="postData.video.cover"
+                controls
+                object-fit="contain"
+              />
+            </view>
+
             <view
-              v-if="postData.img&&postData.images.length>0"
+              v-else-if="postData.images && postData.images.length > 0"
               class="post-images-swiper"
             >
               <swiper
@@ -62,11 +72,13 @@
                   <image
                     class="post-image-swiper"
                     :src="item"
+                    mode="aspectFit"
                     @click="previewImage(index)"
                   />
                 </swiper-item>
               </swiper>
             </view>
+            
             <view class="date">
               <text class="post-date">
                 {{ postData.publishTime }}
@@ -74,223 +86,284 @@
             </view>
           </view>
         </view>
+        
         <view class="comment-list">
           <commentItem
             v-for="(item) in commentList"
             :key="item.commentId"
             :data="item"
+            @delete="handleDeleteComment"
           />
+        </view>
+        
+        <view
+          v-if="isLoading"
+          class="loading-text"
+        >
+          加载中...
+        </view>
+        <view
+          v-if="!hasMore && commentList.length > 0"
+          class="loading-text"
+        >
+          没有更多评论了
         </view>
       </view>
     </scroll-view>
+    
     <comment
       v-if="!!userStore.token"
       class=""
-      :blog-id="detailId"
+      :blog-id="currentBlogId"
       @comment="addComment"
     />
   </view>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
-import { onLoad, onReachBottom } from '@dcloudio/uni-app';
+import { ref } from 'vue';
+import { onShow, onHide } from '@dcloudio/uni-app'; 
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
-import { get } from '../../utils/api-utils/request.js';
+import NavBar from '@/components/NavBar.vue';
+import { del, get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 import { useNavStore } from '@/store/nav.js';
 
 const navStore = useNavStore();
 const userStore = useUserStore();
-let page = ref(1);
-let size = ref(10);
-let detailId = 0;
-let postData = reactive({});
-let hasMore = ref(true);
+
+const page = ref(1);
+const size = ref(10);
+const currentBlogId = ref(0);
+const postData = ref({ images: [], video: null });
+const hasMore = ref(true);
 const isLoading = ref(false);
 const commentList = ref([]);
+
+onShow(() => {
+  const newId = navStore.currentBlogId;
+  if (newId) {
+    currentBlogId.value = newId;
+    postData.value = { images: [], video: null }; 
+    commentList.value = [];
+
+    page.value = 1;
+    hasMore.value = true;
+    isLoading.value = true;
+
+    fetchDetail();
+    fetchComment();
+  }
+});
+
+onHide(() => {
+  postData.value = { images: [], video: null };
+  commentList.value = [];
+});
+
 const fetchDetail = async () => {
   try {
-    const path = `/api/blogs/${detailId}`; 
+    const path = `/api/blogs/${currentBlogId.value}`; 
     const responseBody = await get(path);
     if (responseBody && responseBody.code === 0) {
-      Object.assign(postData, responseBody.data);
+      postData.value = responseBody.data || {};
+      postData.value.images = postData.value.images || [];
+      if (!postData.value.video) {
+        postData.value.video = null;
+      }
     }
   } catch (error) {
     console.error('获取帖子详情请求失败:', error.message);
   }
 };
+
 const fetchComment = async () => {
   if (!hasMore.value) return [];
-    
+  isLoading.value = true;
+  
   try {
-    const path = `/api/blogs/${detailId}/comments`; 
+    const path = `/api/blogs/${currentBlogId.value}/comments`;
     const responseBody = await get(path, {
-		  params: {
-			  page: page.value,
+      params: {
+        page: page.value,
         size: size.value,
       },
     });
 
     if (responseBody && responseBody.code === 0) {
       let newItems = responseBody.data.commentList;
-
-      //无数据判断
       if (newItems.length === 0) {
         hasMore.value = false;
         return [];
       }
+      if (newItems.length < size.value) {
+        hasMore.value = false;
+      }
             
-      // 字段转换和添加新评论
       const formattedItems = newItems.map(item => ({
         commentId: item.commentId,
-        userId: item.user.userId,
-        nickName: item.user.nickname, 
+        authorId: item.author.userId,
+        authorName: item.author.nickname, 
         commentTime: item.commentTime,
-        userAvatar: item.user.avatar? item.user.avatar : '../../static/default-avatar.png',
+        authorAvatar: item.author.avatar ? item.author.avatar : '../../static/default-avatar.png',
         content: item.content,
       }));
             
       commentList.value.push(...formattedItems);
       page.value++;
-
-      return formattedItems; // 返回新数据
-            
+      return formattedItems; 
     }
   } catch (error) {
     console.error('获取评论列表请求失败:', error.message);
-    return [];
+  } finally {
+    isLoading.value = false;
   }
 };
 
-onLoad((options) => {
-  detailId = options.id;
-  page.value=1;
-  size.value=10;
-  isLoading.value = true;
-  commentList.value = [];
-  fetchDetail();
-  fetchComment();
-});
-onReachBottom(() => {
-  if( hasMore.value ){
+const loadMoreComments = () => {
+  if(hasMore.value && !isLoading.value){
     fetchComment();
   }
-});
+};
+
 function previewImage(index) {
   uni.previewImage({
     current: index, 
-    urls: postData.images, 
+    urls: postData.value.images, 
   });
 }
+
 function addComment(newComment){
   commentList.value.unshift(newComment);
 }
 
 function handleBack() {
-  navStore.myHandleBack();
+  uni.switchTab({
+    url: '/pages/index/index',
+  });
 }
+
+const handleDeleteComment = async (id) => {
+  try{
+    const response = await del(`/api/comments/${id}`);
+    if(response.code === 0){
+      uni.showToast({ title: '删除成功', icon: 'success' });
+      commentList.value = commentList.value.filter(c => c.commentId !== id);
+    }
+  } catch (e){
+    uni.showToast({ title: '删除失败', icon: 'none' });
+  }
+};
 </script>
 
 <style scoped>
-.author-avatar{
-	border-radius: 50%;
-	width: 45px;
-	height: 46px;
-}
-.nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-
-.nav-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f5f7fb;
-}
-
-.nav-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.scope-dot {
-  width: 32px;
-  height: 32px;
-  border-radius: 16px;
-  border: 1px solid #e5e7eb;
-}
-
-.post{
-	width: 100%;
-}
-.author-info{
-	display: flex;
-	gap: 9px;
-	align-items: center;
-}
-.author-name{
-	font-weight: 600;
-	color: #1a1a1a;
-	font-size: 18px;
-	line-height: 1.5;
-}
-.post-date{
-	font-size: 14px;
-	color: #999999;
-	font-weight: 400;
-}
-.post-content{
-	margin-top: 9px;
-	width: 100%;
-}
-.post-image-swiper{
-	border-radius: 6px;
-	width: 100%;
-	height: 100%;
-}
-.post-images-swiper{
-	margin-top: 14px;
-	width: 100%;
-	height: calc(100vw - 28px);
-}
-.date{
-	margin-top: 10px;
-}
-.scroll-area {
-  flex: 1;             
-  overflow: auto;
-  padding: 14px;
-  box-sizing: border-box;
-	padding-bottom: 77px;
-}
-.my-swiper{
-	width: 100%;
-	height: 100%;
-}
-.comment-list{
-	margin-top: 10px;
-}
 .detail {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh; 
+  overflow: hidden;
   background: #ffffff;
-  padding: 16px 16px 90px;
   box-sizing: border-box;
+}
+
+.scroll-area {
+  flex: 1;
+  height: 0; 
+  width: 100%;
+  background-color: #fff;
+}
+
+.post-detail {
+  padding-bottom: 90px;
+}
+
+.loading-placeholder {
+  text-align: center;
+  margin-top: 100px;
+  color: #999;
+}
+
+.post-video-wrapper {
+  margin-top: 14px;
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+  display: flex;
+  justify-content: center;
+}
+
+.post-video {
+  width: 100%;
+  height: 225px; 
+}
+
+.author-avatar{ 
+  border-radius: 50%; 
+  width: 45px; 
+  height: 46px; 
+}
+.detail-nav { 
+  margin-bottom: 20px; 
+}
+.post{ 
+  width: 100%; 
+  padding: 0 16px 9px 16px; 
+  border: solid #e5e7eb; 
+  border-width: 0 0 1px 0; 
+}
+.author-info{ 
+  display: flex; 
+  gap: 9px; 
+  align-items: center; 
+}
+.author-name { 
+  font-weight: 600; 
+  color: #1a1a1a; 
+  font-size: 30rpx; 
+  line-height: 1.4; 
+}
+.post-date { 
+  font-size: 24rpx; 
+  color: #94a3b8; 
+  font-weight: 400; 
+}
+.post-content{ 
+  margin-top: 9px; 
+  width: calc(100vw - 32px); 
+}
+.post-text { 
+  font-size: 16px; 
+  color: #111827; 
+  line-height: 1.6; 
+  word-wrap: break-word; 
+  word-break: break-all; 
+  white-space: pre-wrap; 
+}
+.post-image-swiper{ 
+  border-radius: 6px; 
+  height: 100%; 
+  width: calc(100vw - 32px); 
+}
+.post-images-swiper{ 
+  margin-top: 14px; 
+  width: 100%; 
+  height: calc(100vw - 32px); 
+  object-fit: contain; 
+}
+.date { 
+  margin-top: 30rpx; 
+  padding-bottom: 10rpx; 
+}
+.my-swiper{ 
+  width: calc(100vw - 32px); 
+  height: calc(100vw - 32px); 
+}
+.loading-text { 
+  text-align: center; 
+  color: #999; 
+  font-size: 12px; 
+  padding: 10px 0; 
 }
 </style>

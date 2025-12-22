@@ -1,0 +1,480 @@
+package cn.szu.app.service.admin.impl;
+
+import cn.szu.app.common.auth.SessionInfo;
+import cn.szu.app.common.auth.TokenManager;
+import cn.szu.app.common.enums.*;
+import cn.szu.app.common.exception.BusinessException;
+import cn.szu.app.common.utils.DateFormatUtils;
+import cn.szu.app.common.utils.PasswordUtil;
+import cn.szu.app.common.utils.TokenGenerator;
+import cn.szu.app.common.utils.UrlGenerator;
+import cn.szu.app.config.UploadProperties;
+import cn.szu.app.mapper.*;
+import cn.szu.app.model.converter.blog.BlogConverter;
+import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
+import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
+import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
+import cn.szu.app.model.entity.*;
+import cn.szu.app.service.admin.AdminService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static cn.szu.app.common.enums.ErrorCode.*;
+
+@Slf4j
+@Service
+public class AdminServiceImpl implements AdminService {
+
+    private final AdminMapper adminMapper;
+    private final TokenManager tokenManager;
+    private final TokenGenerator tokenGenerator;
+    private final UserMapper userMapper;
+    private final BlogMapper blogMapper;
+    private final CommentMapper commentMapper;
+    private final MediaMapper mediaMapper;
+    private final BlogMediaMapper blogMediaMapper;
+    private final UploadProperties uploadProperties;
+    public AdminServiceImpl(AdminMapper adminMapper, TokenManager tokenManager, TokenGenerator tokenGenerator, UserMapper userMapper, BlogMapper blogMapper, CommentMapper commentMapper, MediaMapper mediaMapper, BlogMediaMapper blogMediaMapper, UploadProperties uploadProperties) {
+        this.adminMapper = adminMapper;
+        this.tokenManager = tokenManager;
+        this.tokenGenerator = tokenGenerator;
+        this.userMapper = userMapper;
+        this.blogMapper = blogMapper;
+        this.commentMapper = commentMapper;
+      this.mediaMapper = mediaMapper;
+      this.blogMediaMapper = blogMediaMapper;
+      this.uploadProperties = uploadProperties;
+    }
+
+  /**
+   *管理员登录业务
+   *
+   * @param dto 管理员登录请求体
+   * @return token 生成的管理员token
+   */
+  @Override
+  public String login(AdminLoginRequestDTO dto) {
+
+    //验证用户名和密码是否正确
+    LambdaQueryWrapper<AdminEntity> queryWrapper = new LambdaQueryWrapper<AdminEntity>()
+      .eq(AdminEntity::getAccount, dto.getLoginIdentifier());
+    AdminEntity admin = adminMapper.selectOne(queryWrapper);
+
+    if (admin == null) {
+        throw new BusinessException(ACCOUNT_NOT_FOUND);
+    }
+
+    if (admin.getStatus() == AdminStatus.DISABLED) {
+        throw new BusinessException(ACCOUNT_DISABLED);
+    }
+
+    if (!PasswordUtil.matches(dto.getPassword(), admin.getPasswordHash())) {
+        throw new BusinessException(ACCOUNT_PASSWORD_ERROR);
+    }
+
+    //生成token
+    String token = tokenGenerator.generateToken();
+    tokenManager.storeAdminToken(token, admin.getAdminId());
+
+    return token;
+  }
+
+  /**
+   * 获取token对应的id
+   *
+   * @param token 管理员token
+   * @return token对应的id
+   */
+  @Override
+  public Long getAdminIdByToken(String token){
+
+    if(!tokenManager.checkToken(token)){
+        throw new BusinessException(UNAUTHORIZED);
+    }
+
+    SessionInfo sessionInfo = tokenManager.getSession(token);
+    return sessionInfo.getSubjectId();
+  }
+
+  /**
+   * 获取token对应的用户名
+   *
+   * @param token 管理员token
+   * @return token对应的用户名
+   */
+  @Override
+  public String getAccountByToken(String token){
+
+    if(!tokenManager.checkToken(token)){
+        throw new BusinessException(UNAUTHORIZED);
+    }
+
+    SessionInfo sessionInfo = tokenManager.getSession(token);
+    AdminEntity admin = adminMapper.selectById(sessionInfo.getSubjectId());
+
+    return admin.getAccount();
+  }
+
+  /**
+   * 获取表格动态数据
+   *
+   * @param request
+   * @param page 分页参数
+   * @param size 分页参数
+   * @param status 筛选用户状态
+   * @param startTime 筛选起始时间
+   * @param endTime 结束时间
+   * @param sort 返回数据排序方法
+   * @param publisherKeyword 模糊搜索关键词
+   * @return 携带分页数据的dto
+   */
+  @Override
+  public AdminBlogPageResponseDTO getBlogPage(
+    HttpServletRequest request,
+    int page,
+    int size,
+    String status,
+    String startTime,
+    String endTime,
+    String sort,
+    String publisherKeyword) {
+
+    log.info("开始获取分页数据，入参：page={}, size={}, status={}, startTime={}, endTime={}, sort={}, publisherKeyword={}",
+      page, size, status, startTime, endTime, sort, publisherKeyword);
+
+    // 分页参数校验
+    if(page < 1) {
+      log.warn("分页参数page={}不合法，已修正为1", page);
+      page = 1;
+    }
+    if(size < 1 || size > 100) {
+      log.warn("分页参数size={}不合法（范围1-100），已修正为10", size);
+      size = 10;
+    }
+
+    // 构建分页对象
+    Page<BlogEntity> mpPage = new Page<>(page, size);
+    log.info("分页对象构建完成，当前页：{}，每页条数：{}", mpPage.getCurrent(), mpPage.getSize());
+
+    // 构建查询条件
+    LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
+
+    // 状态筛选
+    if (StringUtils.hasText(status)) {
+      try {
+        BlogStatus blogStatus = BlogStatus.valueOf(status);
+        wrapper.eq(BlogEntity::getStatus, blogStatus);
+      } catch (IllegalArgumentException e) {
+        log.error("状态参数解析失败，status={}，异常信息：{}", status, e.getMessage());
+        throw new BusinessException(PARAM_INVALID);
+      }
+    } else {
+      log.info("未传入状态筛选参数");
+    }
+
+    // 时间范围筛选
+    if (StringUtils.hasText(startTime)) {
+      try {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yy-MM-dd");
+        LocalDate startDate = LocalDate.parse(startTime, formatter);
+        LocalDateTime start = startDate.atStartOfDay();
+        wrapper.ge(BlogEntity::getPublishTime, start);
+      } catch (Exception e) {
+        log.error("起始时间解析失败，startTime={}，异常信息：{}", startTime, e.getMessage());
+        throw new BusinessException(PARAM_INVALID);
+      }
+    } else {
+      log.info("未传入起始时间参数");
+    }
+
+    if (StringUtils.hasText(endTime)) {
+      try {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yy-MM-dd");
+        LocalDate endDate = LocalDate.parse(endTime, formatter);
+        LocalDateTime end = endDate.atTime(23, 59, 59);
+        wrapper.le(BlogEntity::getPublishTime, end);
+      } catch (Exception e) {
+        log.error("结束时间解析失败，endTime={}，异常信息：{}", endTime, e.getMessage());
+        throw new BusinessException(PARAM_INVALID);
+      }
+    } else {
+      log.info("未传入结束时间参数");
+    }
+
+    // 发布者关键字筛选 (需关联用户表)
+    if (StringUtils.hasText(publisherKeyword)) {
+      LambdaQueryWrapper<UserEntity> userWrapper = new LambdaQueryWrapper<>();
+      userWrapper.like(UserEntity::getNickname, publisherKeyword)
+        .or()
+        .like(UserEntity::getAccount, publisherKeyword);
+      List<UserEntity> users = userMapper.selectList(userWrapper);
+      if (users.isEmpty()) {
+        // 没有匹配的用户，直接返回空结果
+        log.info("没有和关键字匹配的用户");
+        return buildEmptyResponse(page, size);
+      }
+      Set<Long> userIds = users.stream().map(UserEntity::getUserId).collect(Collectors.toSet());
+      wrapper.in(BlogEntity::getUserId, userIds);
+    }else {
+      log.info("未传入发布者关键词");
+    }
+
+    // 排序处理
+    if ("time".equals(sort)) {
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
+    }
+
+    // 执行分页查询
+    Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
+    List<BlogEntity> blogs = resultPage.getRecords();
+
+    if (blogs.isEmpty()) {
+      log.info("当前查询条件下无数据");
+      return buildEmptyResponse(page, size);
+    }
+
+    // 获取关联数据
+    // 获取用户信息
+    Set<Long> userIds = blogs.stream().map(BlogEntity::getUserId).collect(Collectors.toSet());
+    log.info("开始查询关联用户信息，userId列表：{}", userIds);
+    List<UserEntity> users = userMapper.selectBatchIds(userIds);
+    Map<Long, UserEntity> userMap = users.stream()
+      .collect(Collectors.toMap(UserEntity::getUserId, u -> u));
+    log.info("关联用户信息查询完成，共查询到{}个用户", users.size());
+
+    // 获取评论数
+    List<Long> blogIds = blogs.stream().map(BlogEntity::getBlogId).collect(Collectors.toList());
+
+    QueryWrapper<CommentEntity> commentQw = new QueryWrapper<>();
+    commentQw.in("blog_id", blogIds);
+    commentQw.eq("status", CommentStatus.ENABLED);
+    commentQw.eq("is_deleted", DeleteFlag.NOT_DELETED.getCode());
+    commentQw.select("blog_id AS blogId", "COUNT(1) AS cnt");
+    commentQw.groupBy("blog_id");
+
+    List<Map<String, Object>> commentCountMaps = commentMapper.selectMaps(commentQw);
+
+    Map<Long, Integer> commentCountMap = commentCountMaps.stream()
+      .collect(Collectors.toMap(
+        m -> Long.valueOf(m.get("blogId").toString()),
+        m -> Integer.valueOf(m.get("cnt").toString()),
+        (existing, replacement) -> replacement,
+        // 兜底：如果无数据，返回空HashMap（可选）
+        HashMap::new
+      ));
+    log.info("评论数查询完成，共查询到{}个动态的评论数", commentCountMap.size());
+
+    //  转换为响应DTO
+    List<AdminBlogPageResponseDTO.BlogItem> blogItems = blogs.stream().map(blog -> {
+      AdminBlogPageResponseDTO.BlogItem item = new AdminBlogPageResponseDTO.BlogItem();
+      item.setBlogId(blog.getBlogId());
+
+      // 设置发布者信息
+      UserEntity user = userMap.get(blog.getUserId());
+      if (user != null) {
+        AdminBlogPageResponseDTO.PublisherInfoDTO publisher = new AdminBlogPageResponseDTO.PublisherInfoDTO();
+        publisher.setUserId(user.getUserId());
+        publisher.setNickname(user.getNickname());
+        publisher.setAccount(user.getAccount());
+        item.setPublisher(publisher);
+      } else {
+        log.warn("动态ID={}的发布者ID={}未查询到用户信息", blog.getBlogId(), blog.getUserId());
+      }
+
+      // 设置内容摘要（截取50字）
+      String content = blog.getContent();
+      if (content != null) {
+        item.setContentPreview(content.length() > 50 ? content.substring(0, 50) : content);
+      }
+
+      // 设置其他字段
+      item.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+      item.setStatus(blog.getStatus().name());
+      item.setLikeCount(0); // 预留字段，默认0
+      item.setCommentCount(commentCountMap.getOrDefault(blog.getBlogId(), 0));
+
+      return item;
+    }).collect(Collectors.toList());
+
+    // 6. 构建并返回分页结果
+    AdminBlogPageResponseDTO responseDTO = new AdminBlogPageResponseDTO();
+    responseDTO.setBlogList(blogItems);
+    responseDTO.setPage(page);
+    responseDTO.setSize(size);
+    responseDTO.setTotal((int) resultPage.getTotal()); // 转换为int类型
+
+    log.info("分页数据查询完成，最终返回：总条数={}，当前页数据条数={}",
+      responseDTO.getTotal(), responseDTO.getBlogList().size());
+
+    return responseDTO;
+  }
+
+  // 构建空响应
+  private AdminBlogPageResponseDTO buildEmptyResponse(int page, int size) {
+    AdminBlogPageResponseDTO responseDTO = new AdminBlogPageResponseDTO();
+    responseDTO.setBlogList(List.of());
+    responseDTO.setPage(page);
+    responseDTO.setSize(size);
+    responseDTO.setTotal(0);
+    return responseDTO;
+  }
+
+  /**
+   * 单删动态
+   *
+   * @param blogId
+   * @return BlogDeleteRespDTO 删除结果
+   */
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public BlogDeleteRespDTO deleteBlog(Long blogId) {
+    //  前置校验：ID合法性
+    if (blogId == null || blogId <= 0) {
+      log.warn("删除动态失败：动态ID不合法，blogId={}", blogId);
+      throw new BusinessException(PARAM_INVALID.getCode(), "动态ID不合法");
+    }
+
+    // 查询动态是否存在
+    BlogEntity blog = blogMapper.selectById(blogId);
+    if (blog == null) {
+      log.warn("动态id={}不存在或已被删除", blogId);
+      throw new BusinessException(PARAM_INVALID.getCode(), "动态不存在或已被删除");
+    }
+
+    try {
+      // 动态删除
+      int blogDeleteCount = blogMapper.deleteById(blogId);
+      if (blogDeleteCount != 1) {
+        log.error("动态id={}删除失败，影响行数为{}", blogId, blogDeleteCount);
+        throw new BusinessException(SERVER_ERROR.getCode(), "动态删除失败");
+      }
+      log.info("动态id={}已成功逻辑删除", blogId);
+
+      // 级联删除评论
+      QueryWrapper<CommentEntity> commentQueryWrapper = new QueryWrapper<>();
+      commentQueryWrapper.eq("blog_id", blogId);
+      int commentDeleteCount = commentMapper.delete(commentQueryWrapper);
+      log.info("动态id={}的评论已成功逻辑删除，影响{}条评论", blogId, commentDeleteCount);
+
+    } catch (BusinessException e) {
+      throw e;
+    } catch (Exception e) {
+      // 捕获数据库异常
+      log.error("删除动态id={}时发生数据库操作异常", blogId, e);
+      throw new BusinessException(SERVER_ERROR.getCode(), "删除动态过程中发生错误，请稍后重试");
+    }
+
+    // 5. 构建返回结果
+    BlogDeleteRespDTO dto = new BlogDeleteRespDTO();
+    dto.setDeleted(true);
+    return dto;
+  }
+
+  /**
+   * 获取单条动态详情
+   *
+   * @param blogId
+   * @return 动态详情
+   */
+  @Override
+  public AdminBlogDetailResponseDTO getBlogDetail(Long blogId) {
+
+    // 前置校验：ID合法性
+    if (blogId == null || blogId <= 0) {
+      log.warn("动态ID不合法，blogId={}", blogId);
+      throw new BusinessException(PARAM_INVALID.getCode(), "动态ID不合法");
+    }
+    // 查询博客基本信息
+    BlogEntity blogEntity = blogMapper.selectById(blogId);
+    if (blogEntity == null) {
+      log.warn("动态不存在，blogId={}", blogId);
+      throw new BusinessException(PARAM_INVALID.getCode(), "动态不存在");
+    }
+
+    // 查询发布者信息
+    UserEntity userEntity = userMapper.selectById(blogEntity.getUserId());
+    if (userEntity == null) {
+      log.warn("动态发布者不存在，userId={}", blogEntity.getUserId());
+      throw new BusinessException(PARAM_INVALID.getCode(), "发布者信息不存在");
+    }
+
+    // 转换发布者信息
+    AdminBlogPageResponseDTO.PublisherInfoDTO publisher = new AdminBlogPageResponseDTO.PublisherInfoDTO();
+    publisher.setUserId(userEntity.getUserId());
+    publisher.setNickname(userEntity.getNickname());
+    publisher.setAccount(userEntity.getAccount());
+
+    // 查询媒体资源关联关系
+    QueryWrapper<BlogMediaEntity> blogMediaQuery = new QueryWrapper<>();
+    blogMediaQuery.eq("blog_id", blogId)
+      .orderByAsc("sort_order");
+    List<BlogMediaEntity> blogMediaEntities = blogMediaMapper.selectList(blogMediaQuery);
+
+    List<AdminBlogDetailResponseDTO.MediaInfoDTO> mediaList = new ArrayList<>();
+    if (!blogMediaEntities.isEmpty()) {
+      // 提取媒体ID集合
+      Set<Long> mediaIds = blogMediaEntities.stream()
+        .map(BlogMediaEntity::getMediaId)
+        .collect(Collectors.toSet());
+      List<MediaEntity> mediaEntities = mediaMapper.selectBatchIds(mediaIds);
+      Map<Long, MediaEntity> mediaMap = mediaEntities.stream()
+        .collect(Collectors.toMap(MediaEntity::getMediaId, media -> media));
+
+      // 组装媒体列表
+      for (BlogMediaEntity blogMedia : blogMediaEntities) {
+        MediaEntity media = mediaMap.get(blogMedia.getMediaId());
+        if (media == null) {
+          log.warn("媒体资源不存在，mediaId={}", blogMedia.getMediaId());
+          continue;
+        }
+
+        AdminBlogDetailResponseDTO.MediaInfoDTO mediaInfo = new AdminBlogDetailResponseDTO.MediaInfoDTO();
+        mediaInfo.setMediaType(BlogConverter.toBoardV2MediaType(media.getMediaType()));
+        mediaInfo.setMediaId(media.getMediaId());
+        mediaInfo.setUrl(UrlGenerator.makeResourseUrl(media.getMediaPath(), uploadProperties));
+        mediaInfo.setPreviewUrl(UrlGenerator.makeResourseUrl(media.getPreviewPath(), uploadProperties));
+        mediaInfo.setWidth(media.getWidth() != null ? String.valueOf(media.getWidth()) : "");
+        mediaInfo.setHeight(media.getHeight() != null ? String.valueOf(media.getHeight()) : "");
+        mediaInfo.setDuration(media.getDuration() != null ? media.getDuration() : 0);
+
+        mediaList.add(mediaInfo);
+      }
+    }
+
+    // 查询评论数
+    QueryWrapper<CommentEntity> commentWrapper = new QueryWrapper<>();
+    commentWrapper.eq("blog_id", blogId)
+      .eq("status", CommentStatus.ENABLED)
+      .eq("is_deleted", DeleteFlag.NOT_DELETED.getCode());
+    Long commentCount = commentMapper.selectCount(commentWrapper);
+
+    // 组装返回结果
+    AdminBlogDetailResponseDTO responseDTO = new AdminBlogDetailResponseDTO();
+    responseDTO.setBlogId(blogEntity.getBlogId());
+    responseDTO.setPublisher(publisher);
+    responseDTO.setContent(blogEntity.getContent());
+    responseDTO.setMediaList(mediaList);
+    responseDTO.setStatus(blogEntity.getStatus().name());
+    responseDTO.setLikeCount(0L);
+    responseDTO.setCommentCount(commentCount);
+    responseDTO.setPublishTime(DateFormatUtils.formatLocalDateTime(blogEntity.getPublishTime()));
+    responseDTO.setUpdatedTime(DateFormatUtils.formatLocalDateTime(blogEntity.getUpdateTime()));
+    responseDTO.setDeleted(blogEntity.getIsDeleted() == DeleteFlag.DELETED.getCode());
+
+    return responseDTO;
+  }
+
+}

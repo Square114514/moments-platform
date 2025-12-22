@@ -1,5 +1,6 @@
 <template>
   <view class="home">
+    <NavBar title="朋友圈" />
     <view
       class="user-card"
       @click="toProfile"
@@ -57,33 +58,26 @@
     </view>
 
     <view class="bottom">
-      我也是有底线的~
+      没有了555555
     </view>
-    <view
-      v-if="!!userStore.token"
-      class="toPost"
-      @click="goToPost"
-    >
-      <uni-icons
-        type="plusempty"
-        size="30"
-        color="#fff"
-      />
-    </view>
+    <uni-icons
+      type="plusempty"
+      size="30"
+      color="#fff"
+    />
   </view>
-  <TabBar />
+  <TabBar @tab-change="onTabChange" />
 </template>
 
 <script setup>
 import { nextTick, ref, computed } from 'vue';
 import { onReachBottom, onShow } from '@dcloudio/uni-app';
 import TabBar from '../../components/TabBar.vue';
+import NavBar from '../../components/NavBar.vue';
 import postCard from './postCard.vue';
 import { get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
-import { useNavStore } from '../../store/nav.js';
 
-const navStore = useNavStore();
 const userStore = useUserStore();
 let isLoggin = computed(() => {
   return !!userStore.token;
@@ -93,6 +87,7 @@ let rightColumn = ref([]);
 let leftHeight = 0;
 let rightHeight = 0;
 const measureList = ref([]);
+const isLoading = ref(false);
 // 分页控制
 let page = 1;
 const pageSize = 10;
@@ -115,7 +110,7 @@ const getRect = (selector) => {
 const fetchData = async () => {
   if (!hasMore.value) return [];
   try {
-    const responseBody = await get('api/blogs', {
+    const responseBody = await get('/api/blogs', {
       params: {
         page: page,
         size: pageSize,
@@ -134,13 +129,12 @@ const fetchData = async () => {
         uniqueId: generateUniqueId(),
         postId: item.blogId, 
         authorName: item.author.nickname,
-        avatarUrl: item.author.avatar? item.author.avatar : '../../static/default-avatar.png',
+        avatarUrl: item.author.avatar || '../../static/default-avatar.png',
         text: item.content,
-        images: item.images || [],
+        images: item.images || [], // API返回的images已经是完整URL数组
         commentCount: item.commentCount,
         publishTime: item.publishTime,
       }));
-            
       page++;
       return newItems;
             
@@ -172,14 +166,19 @@ const appendToWaterfall = async (list) => {
 };
 
 const loadData = async () => {
+  if(isLoading.value) return;
+  isLoading.value = true;
   const newList = await fetchData();
   if ( newList && newList.length > 0) {
     await appendToWaterfall(newList);
   }
-};
+  isLoading.value = false;
+};  
 
 onShow(() => {
-  loadData();
+  if(leftColumn.value.length === 0 && rightColumn.value.length === 0){
+    loadData();
+  }
 });
 
 onReachBottom(() => {
@@ -187,18 +186,38 @@ onReachBottom(() => {
     loadData();
   }
 });
-function goToPost(){
-  navStore.setFromPage('/pages/index/index');
-  uni.switchTab({
-    url: '/pages/post/post',
-  });
-}
 
 function toProfile(){
   uni.switchTab({
     url:'/pages/profile/profile',
   });
 }
+
+const onTabChange = async (e) => {
+  if(e.type === 'refresh' && e.item.pagePath === '/pages/index/index'){
+    if(isLoading.value) return;
+    // 重置分页
+    page = 1;
+    hasMore.value = true;
+    leftColumn.value = [];
+    rightColumn.value = [];
+    leftHeight = 0;
+    rightHeight = 0;
+    uni.pageScrollTo({
+      scrollTop: 0,
+      duration: 300,
+    });
+    uni.showLoading({
+      title: '正在刷新...',
+    });
+    await loadData();
+    uni.hideLoading();
+    uni.showToast({
+      title: '刷新完成',
+      duration: 1000,
+    });
+  }
+};
 </script>
 
 <style scoped>
@@ -209,8 +228,9 @@ function toProfile(){
 	}
 
 	.user-card {
+    margin:5px 0;
 		height: 222px;
-		border-radius: 0px 0px 8px 8px;
+		border-radius: 0px 0px 7px 7px;
 		background-color: #fff;
     box-shadow: 0 2px 6px rgba(0,0,0,0.04);
 	}
@@ -221,7 +241,8 @@ function toProfile(){
 
 	.background {
 		height: 132px;
-		background: linear-gradient(to right, #DCFCE7, #DBEAFE);
+    border-radius: 7px 7px 0 0;
+		background: #66ccff;
 		position: relative;
 	}
 
@@ -268,18 +289,5 @@ function toProfile(){
 		padding: 10px 0;
 		color: #999;
 		font-size: 12px;
-	}
-	.toPost{
-    position: fixed;
-    right: 22px;
-    bottom: 100px;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: linear-gradient(120deg, #73c1ff, #66ccff);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 10px 24px rgba(102, 204, 255, 0);
 	}
 </style>

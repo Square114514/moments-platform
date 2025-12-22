@@ -3,10 +3,16 @@ package cn.szu.app.controller;
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.auth.PublicApi;
-import cn.szu.app.model.dto.*;
-import cn.szu.app.service.BlogService;
-import cn.szu.app.service.CommentService;
+import cn.szu.app.model.dto.blog.*;
+import cn.szu.app.model.dto.comment.CommentCreateRequestDTO;
+import cn.szu.app.model.dto.comment.CommentCreateResponseDTO;
+import cn.szu.app.model.dto.comment.CommentPageResponseDTO;
+import cn.szu.app.service.blog.BlogService;
+import cn.szu.app.service.blog.impl.BlogServiceImpl;
+import cn.szu.app.service.comment.CommentService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -24,6 +30,7 @@ public class BlogController {
   /**
    * 获取朋友圈看板
    */
+  @PublicApi
   @GetMapping("/blogs")
   public ApiResponse<BlogBoardResponseDTO> getBlogBoard(
     @RequestParam int page,
@@ -52,6 +59,40 @@ public class BlogController {
     // 4. 成功返回
     return ApiResponse.ok(data);
   }
+
+  /**
+   * 获取动态看板的数据V2
+   */
+  @PublicApi
+  @GetMapping("/v2/blogs")
+  public ApiResponse<BlogBoardResponseV2DTO> getBlogBoardV2(
+    @RequestParam int page,
+    @RequestParam int size,
+    @RequestParam(required = false, defaultValue = "time") String sort
+  ) {
+
+    // 1. 参数校验：page>=1, 1<=size<=100
+    if (page < 1 || size < 1 || size > 100) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "page 必须 >= 1 且 1 <= size <= 100"
+      );
+    }
+
+    // 2. sort：本迭代仅实现 time，其它取值暂不处理 -> 按 time 处理
+    if (!"time".equals(sort)) {
+      sort = "time";
+    }
+
+    // 3. 调用服务层
+    BlogBoardResponseV2DTO data = blogService.getBlogBoardV2(page, size, sort);
+
+    // 4. 成功返回
+    return ApiResponse.ok(data);
+  }
+
+
+
 
   /**
    * 获取我的动态列表
@@ -195,6 +236,7 @@ public class BlogController {
    * GET /api/blogs/{blogId}
    * 获取指定动态详情
    */
+  @PublicApi
   @GetMapping("/blogs/{blogId}")
   public ApiResponse<BlogDetailResponseDTO> getBlogDetail(@PathVariable("blogId") Long blogId) {
 
@@ -241,6 +283,29 @@ public class BlogController {
     BlogDeleteRespDTO dto = blogService.deleteBlog((Long) request.getAttribute("currUserId"), blogId);
 
     return ApiResponse.ok(dto);
+  }
+
+  /**
+   * 发布动态V2
+   */
+  @PostMapping("/v2/blogs")
+  public ApiResponse<BlogPostResponeseV2DTO> createBlogPostV2(HttpServletRequest request, @RequestBody @Valid BlogPostRequestV2DTO dto) {
+    Long userId = (Long)request.getAttribute("currUserId");
+    return ApiResponse.ok(blogService.postBlogV2(userId, dto));
+  }
+
+  /**
+   * 修改动态V2
+   * 当前版本仅支持修改纯文本，暂不支持修改媒体
+   */
+  @PatchMapping("/v2/blog/{blogId}")
+  public ApiResponse<BlogUpdateResponeseDTO> updateBlog(
+              HttpServletRequest request,
+              @PathVariable("blogId") Long blogId,
+              @RequestBody @Valid BlogUpdateRequestDTO dto
+  ) {
+    Long userId = (Long)request.getAttribute("currUserId");
+    return ApiResponse.ok(blogService.updatePost(userId, blogId, dto));
   }
 
 }

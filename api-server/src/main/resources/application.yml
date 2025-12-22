@@ -18,8 +18,8 @@ spring:
   # 文件上传
   servlet:
     multipart:
-      max-file-size: 5MB
-      max-request-size: 5MB
+      max-file-size: 50MB
+      max-request-size: 50MB
 
 # 路径变量
 app:
@@ -27,7 +27,7 @@ app:
     root: ./data/uploads
     public-prefix: /uploads
     thumb-width: 300
-    base-url: localhost:8080
+    base-url: http://localhost:8080
 
 # springdoc配置
 springdoc:
@@ -49,3 +49,7 @@ logging:
       max-file-size: 10MB
       max-history: 14
 
+# ffmpeg: 确保配置了 ffmpeg/ffprobe 的环境变量（或写绝对路径）
+ffmpeg:
+  task-path: ffmpeg
+  probe-path: ffprobe

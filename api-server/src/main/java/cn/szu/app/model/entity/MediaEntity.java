@@ -15,13 +15,15 @@ public class MediaEntity {
 
   @TableField("uploader_id")
   private Long uploaderId; // 上传者ID，对应用户ID或管理员ID
+
+  private String fileName;  // 文件名
   private MediaTypeEnum mediaType; // 1 - 图片, 2 - 视频, 3 - 音频
 
-  @TableField("media_url")
+  @TableField("media_path")
   private String mediaPath;
 
-  @TableField("thumbnail_url")
-  private String thumbnailPath;
+  @TableField("preview_path")
+  private String previewPath;
 
   private Long fileSize;
   private String fileFormat; // 文件后缀格式, 例如 png

@@ -3,11 +3,11 @@ package cn.szu.app.controller;
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.common.auth.PublicApi;
 import cn.szu.app.common.utils.TokenUtils;
-import cn.szu.app.model.dto.UserLoginRequestDTO;
-import cn.szu.app.model.dto.UserLoginResponseDTO;
-import cn.szu.app.model.dto.UserRegisterRequestDTO;
-import cn.szu.app.model.dto.UserRegisterResponseDTO;
-import cn.szu.app.service.AuthService;
+import cn.szu.app.model.dto.auth.UserLoginRequestDTO;
+import cn.szu.app.model.dto.auth.UserLoginResponseDTO;
+import cn.szu.app.model.dto.auth.UserRegisterRequestDTO;
+import cn.szu.app.model.dto.auth.UserRegisterResponseDTO;
+import cn.szu.app.service.auth.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 

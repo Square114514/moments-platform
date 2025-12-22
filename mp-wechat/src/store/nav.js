@@ -2,6 +2,8 @@ import { defineStore } from 'pinia';
 export const useNavStore = defineStore('nav', {
   state: () => ({
     fromPage: null,
+    currentBlogId: null,
+    editMode: false, // 是否编辑模式
   }),
   actions: {
     myHandleBack() {
@@ -13,6 +15,12 @@ export const useNavStore = defineStore('nav', {
     },
     setFromPage(page) {
       this.fromPage = page;
+    },
+    setCurrentBlogId(id) {
+      this.currentBlogId = id;
+    },
+    setEditMode(mode) {
+      this.editMode = mode;
     },
   },
 });
