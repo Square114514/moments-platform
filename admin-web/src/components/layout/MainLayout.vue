@@ -57,6 +57,7 @@ const navBarStyle = computed(() => ({
 .navbar-and-content {
   flex: 1;
   height: 100vh;
+  
 }
 .content{
   margin-top: 50px;
