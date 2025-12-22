@@ -1,5 +1,6 @@
 package cn.szu.app.service.admin;
 
+import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
@@ -19,4 +20,5 @@ public interface AdminService {
     String sort,
     String publisherKeyword);
   BlogDeleteRespDTO deleteBlog(Long blogId);
+  AdminBlogDetailResponseDTO getBlogDetail(Long blogId);
 }
