@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { createUniAppAxiosAdapter } from '@uni-helper/axios-adapter';
-
+import { useUserStore } from '../../store/user';
 // 环境区分
 let baseURL = import.meta.env.VITE_API_BASE_URL;
 
@@ -92,7 +92,9 @@ axiosInstance.interceptors.response.use(
       if (isRedirecting) {
         return Promise.reject(new Error('Token 已过期 (处理中)'));
       }
-
+      const userStore = useUserStore();
+      userStore.setToken(null);
+      userStore.setUserInfo(null);
       // 2. 获取当前页面栈，判断当前是否已经在登录页/首页
       const pages = getCurrentPages();
       const currentPage = pages[pages.length - 1];
@@ -117,7 +119,7 @@ axiosInstance.interceptors.response.use(
 
       // 4. 使用 reLaunch 清空页面栈，防止 webview limit exceed
       setTimeout(() => {
-        uni.reLaunch({
+        uni.switchTab({
           url: '/pages/index/index',
           success: () => {
             // 跳转成功后重置标志位
