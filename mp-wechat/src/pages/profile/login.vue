@@ -166,7 +166,7 @@ const navigateToRegister = () => {
 
 <style scoped>
 .login-container {
-  min-height: 100vh;
+  min-height: 80vh;
   background-color: #fff;
   display: flex;
   align-items: center;

@@ -2,12 +2,12 @@ package cn.szu.app.model.converter.blog;
 
 import cn.szu.app.common.enums.MediaTypeEnum;
 import cn.szu.app.common.utils.DateFormatUtils;
-import cn.szu.app.model.dto.blog.BlogBoardResponseV2DTO;
+import cn.szu.app.common.utils.UrlGenerator;
+import cn.szu.app.config.UploadProperties;
+import cn.szu.app.model.dto.blog.*;
 import cn.szu.app.model.dto.user.AuthorInfoDTO;
-import cn.szu.app.model.dto.blog.BlogBoardResponseDTO;
-import cn.szu.app.model.dto.blog.BlogDetailResponseDTO;
-import cn.szu.app.model.dto.blog.MyBlogResponseDTO;
 import cn.szu.app.model.entity.BlogEntity;
+import cn.szu.app.model.entity.MediaEntity;
 import cn.szu.app.model.entity.UserEntity;
 
 import java.util.Collections;
@@ -193,7 +193,59 @@ public class BlogConverter {
     return null;
   }
 
+  public static MyBlogResponseV2DTO buildMyBlogResponseV2DTO(
+    int page, int size, long total, List<MyBlogResponseV2DTO.BlogItem> blogList
+  ) {
+    MyBlogResponseV2DTO dto = new MyBlogResponseV2DTO();
+    dto.setPage(page);
+    dto.setSize(size);
+    dto.setTotal(total);
+    dto.setBlogList(blogList == null ? Collections.emptyList() : blogList);
+    return dto;
+  }
 
+  public static MyBlogResponseV2DTO.BlogItem toMyBlogItemV2DTO(
+    BlogEntity blog,
+    int commentCount,
+    List<MyBlogResponseV2DTO.MediaItem> mediaList
+  ) {
+    MyBlogResponseV2DTO.BlogItem item = new MyBlogResponseV2DTO.BlogItem();
+    item.setBlogId(blog.getBlogId());
+    item.setContent(blog.getContent());
+    item.setCommentCount(commentCount);
+    item.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+    item.setMediaList(mediaList == null ? Collections.emptyList() : mediaList);
+    return item;
+  }
 
+  /**
+   * MediaEntity -> MyBlogResponseV2DTO.MediaItem
+   * 返回 null 表示：不应出现在返回中（如非 image/video、url 为空等）
+   */
+  public static MyBlogResponseV2DTO.MediaItem toMyBlogV2MediaItem(MediaEntity media, UploadProperties uploadProperties) {
+    if (media == null) return null;
+
+    // 只允许 image / video（复用你已有映射）
+    String mediaType = toBoardV2MediaType(media.getMediaType());
+    if (mediaType == null) return null;
+
+    String url = UrlGenerator.makeResourseUrl(media.getMediaPath(), uploadProperties);
+    if (url == null || url.isBlank()) return null;
+
+    MyBlogResponseV2DTO.MediaItem item = new MyBlogResponseV2DTO.MediaItem();
+    item.setMediaType(mediaType);
+    item.setUrl(url);
+
+    item.setWidth(media.getWidth());
+    item.setHeight(media.getHeight());
+    item.setDuration(media.getDuration());
+
+    String previewUrl = UrlGenerator.makeResourseUrl(media.getPreviewPath(), uploadProperties);
+    if (previewUrl != null && !previewUrl.isBlank()) {
+      item.setPreviewUrl(previewUrl);
+    }
+
+    return item;
+  }
 
 }

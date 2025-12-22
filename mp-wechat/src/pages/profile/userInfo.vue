@@ -99,6 +99,12 @@
               <view class="content">
                 {{ item.content }}
               </view>
+              <image
+                v-if="item.images && item.images.length > 0"
+                class="main-img"
+                :src="item.images[0]"
+                mode="widthFix"
+              />
               <view class="footer-inline">
                 <text class="views">
                   浏览 {{ item.viewCount || 0 }} 次
@@ -134,13 +140,6 @@
             </view>
           </view>
         </view>
-
-        <image
-          v-if="item.images && item.images.length > 0"
-          class="main-img"
-          :src="item.images[0]"
-          mode="widthFix"
-        />
       </view>
 
       <view
@@ -635,7 +634,6 @@ defineExpose({ refresh });
   font-size: 16px;
   color: #111827;
   line-height: 1.6;
-  margin-top: 4px;
   word-wrap: break-word;
   word-break: break-all;
   white-space: pre-wrap;
@@ -644,7 +642,6 @@ defineExpose({ refresh });
 .main-img {
   width: 100%;
   border-radius: 8px;
-  margin-top: 12px;
   background: #e5e7eb;
   object-fit: cover;
 }
