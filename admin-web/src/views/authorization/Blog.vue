@@ -4,7 +4,6 @@
     shadow="never"
     :body-style="{ padding: '10px' }"
   >
-    <!-- 头部 -->
     <div class="header-section">
       <h2 class="page-title">
         动态管理
@@ -12,14 +11,17 @@
       <div class="search-area">
         <el-input
           v-model="queryParams.publisher"
-          placeholder="搜索发布者"
+          placeholder="搜索发布者昵称或账号"
           class="search-input"
           clearable
+          @keyup.enter="handleSearch"
+          @clear="handleSearch"
         />
         <el-button
           type="primary"
           :icon="Search"
           @click="handleSearch"
+          :loading="loading"
         >
           查询
         </el-button>
@@ -34,23 +36,14 @@
 
     <div class="divider" />
 
-    <!-- 筛选 -->
     <div class="filter-section">
       <div class="filter-item">
         <span class="label">状态：</span>
-        <el-radio-group v-model="queryParams.status">
-          <el-radio label="">
-            全部
-          </el-radio>
-          <el-radio label="published">
-            已发布
-          </el-radio>
-          <el-radio label="disabled">
-            禁用
-          </el-radio>
-          <el-radio label="deleted">
-            已删除
-          </el-radio>
+        <el-radio-group v-model="queryParams.status" @change="handleSearch">
+          <el-radio label="">全部</el-radio>
+          <el-radio label="PUBLISHED">已发布</el-radio>
+          <el-radio label="DISABLED">禁用</el-radio>
+          <el-radio label="DELETED">已删除</el-radio>
         </el-radio-group>
       </div>
 
@@ -63,19 +56,21 @@
           start-placeholder="开始日期"
           end-placeholder="结束日期"
           style="width: 260px"
+          value-format="YYYY-MM-DD"
+          @change="handleSearch"
         />
       </div>
     </div>
 
     <div class="divider" />
 
-    <!-- 批量操作 -->
     <div class="action-bar">
       <div>
         <el-button
           type="primary"
           plain
           @click="handleBatchEdit"
+          :disabled="!multipleSelection.length"
         >
           批量编辑
         </el-button>
@@ -83,6 +78,7 @@
           type="danger"
           plain
           @click="handleBatchDelete"
+          :disabled="!multipleSelection.length"
         >
           批量删除
         </el-button>
@@ -94,12 +90,12 @@
 
     <div class="divider" />
 
-    <!-- 表格 -->
     <el-table
       ref="multipleTableRef"
       :data="tableData"
       style="width: 100%"
       border
+      v-loading="loading"
       :header-cell-style="{ background: '#f5f7fa', color: '#606266' }"
       @selection-change="handleSelectionChange"
     >
@@ -113,42 +109,60 @@
         label="序号"
         width="60"
         align="center"
-      />
+      >
+        <template #default="scope">
+          {{ (currentPage - 1) * pageSize + scope.$index + 1 }}
+        </template>
+      </el-table-column>
+      
       <el-table-column
-        prop="publisher"
         label="发布者"
-        width="100"
-      />
+        width="150"
+      >
+        <template #default="scope">
+          <div>{{ scope.row.publisher?.nickname }}</div>
+          <div style="font-size: 12px; color: #999;">{{ scope.row.publisher?.account }}</div>
+        </template>
+      </el-table-column>
+
       <el-table-column
-        prop="content"
+        prop="contentPreview"
         label="动态内容"
         min-width="200"
         show-overflow-tooltip
       />
+
       <el-table-column
         prop="publishTime"
         label="发布时间"
         width="180"
-        sortable
+        sortable="custom" 
       />
+
       <el-table-column
         prop="status"
         label="状态"
         width="100"
       >
         <template #default="scope">
-          <span>{{ getStatusLabel(scope.row.status) }}</span>
+          <el-tag :type="getStatusType(scope.row.status)">
+            {{ getStatusLabel(scope.row.status) }}
+          </el-tag>
         </template>
       </el-table-column>
+
       <el-table-column
-        prop="likes"
+        prop="likeCount"
         label="点赞数"
         width="80"
+        align="center"
       />
+      
       <el-table-column
-        prop="comments"
+        prop="commentCount"
         label="评论数"
         width="80"
+        align="center"
       />
 
       <el-table-column
@@ -185,14 +199,15 @@
       </el-table-column>
     </el-table>
 
-    <!-- 分页 -->
     <div class="pagination-section">
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50, 100]"
         :total="total"
-        layout="prev, pager, next, jumper"
+        layout="total, sizes, prev, pager, next, jumper"
         background
+        @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
       />
     </div>
@@ -200,91 +215,153 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { Search, Refresh } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { get } from '../../utils/api-utils/request'; // 假设你的 get 工具路径
 
+// --- 状态定义 ---
+const loading = ref(false);
 const currentPage = ref(1);
 const pageSize = ref(10);
-const total = ref(120);
+const total = ref(0);
 const multipleSelection = ref([]);
+const tableData = ref([]);
 
+// 查询参数
 const queryParams = reactive({
-  publisher: '',
-  status: '',
-  dateRange: [],
+  publisher: '', // 对应 API publisherKeyword
+  status: '',    // 对应 API status
+  dateRange: [], // 临时存放日期范围
 });
 
-const tableData = ref([
-  { id: 1, publisher: '段勇', content: '今天拍到了绝美的日落！火烧云太...', publishTime: '2025-11-24 10:53:00', status: 'published', likes: 8, comments: 1 },
-  { id: 2, publisher: '袁艳', content: '周末和朋友们去爬山了，看到了很...', publishTime: '2025-11-24 10:53:00', status: 'disabled', likes: 1, comments: 2 },
-  { id: 3, publisher: '邹秀兰', content: '最近读了一本非常棒的书，叫做《...', publishTime: '2025-11-24 10:53:00', status: 'published', likes: 3, comments: 3 },
-]);
+// --- API 交互逻辑 ---
+
+// 获取表格数据
+const fetchTableData = async () => {
+  loading.value = true;
+  try {
+    // 构造 API 参数
+    const params = {
+      page: currentPage.value,
+      size: pageSize.value,
+      // 如果为空字符串，则不传该字段(或者后端允许传空)
+      publisherKeyword: queryParams.publisher || undefined,
+      status: queryParams.status || undefined,
+      startTime: queryParams.dateRange?.[0] || undefined,
+      endTime: queryParams.dateRange?.[1] || undefined,
+      sort: 'time' // 默认时间倒序
+    };
+
+    const res = await get('/api/admin/blogs', params);
+
+    // 假设 res.data 是后端返回的 Result 对象 { code, msg, data }
+    if (res.data && res.data.code === 0) {
+      const respData = res.data.data;
+      tableData.value = respData.blogList;
+      total.value = respData.total;
+      // 也可以同步更新当前的 page/size 以防后端纠正
+      currentPage.value = respData.page;
+    } else {
+      ElMessage.error(res.data?.msg || '获取数据失败');
+    }
+  } catch (error) {
+    console.error('Fetch Error:', error);
+    ElMessage.error('网络异常，请稍后重试');
+  } finally {
+    loading.value = false;
+  }
+};
+
+// --- 工具函数 ---
 
 const getStatusLabel = (status) => {
   const map = {
-    published: '已发布',
-    disabled: '禁用',
-    deleted: '已删除',
+    PUBLISHED: '已发布',
+    DISABLED: '禁用',
+    DELETED: '已删除',
   };
   return map[status] || status;
 };
 
+const getStatusType = (status) => {
+  const map = {
+    PUBLISHED: 'success',
+    DISABLED: 'warning',
+    DELETED: 'danger',
+  };
+  return map[status] || 'info';
+};
+
+// --- 事件处理 ---
+
 const handleSearch = () => {
-  ElMessage.success('执行搜索操作');
+  currentPage.value = 1; // 搜索时重置回第一页
+  fetchTableData();
 };
 
 const handleReset = () => {
   queryParams.publisher = '';
   queryParams.status = '';
   queryParams.dateRange = [];
+  handleSearch();
 };
 
 const handleSelectionChange = (val) => {
   multipleSelection.value = val;
 };
 
+const handleCurrentChange = (val) => {
+  currentPage.value = val;
+  fetchTableData();
+};
+
+const handleSizeChange = (val) => {
+  pageSize.value = val;
+  currentPage.value = 1; // 改变页容量时通常回到第一页
+  fetchTableData();
+};
+
+// --- 占位操作 (需后续对接删除/编辑接口) ---
+
 const handleBatchEdit = () => {
-  if (!multipleSelection.value.length) {
-    ElMessage.warning('请先选择数据');
-    return;
-  }
-  ElMessage.info(`批量编辑 ${multipleSelection.value.length} 条数据`);
+  ElMessage.info(`批量编辑 ${multipleSelection.value.length} 条数据 - 接口开发中`);
 };
 
 const handleBatchDelete = () => {
-  if (!multipleSelection.value.length) {
-    ElMessage.warning('请先选择数据');
-    return;
-  }
   ElMessageBox.confirm('确认批量删除选中的数据吗?', '提示', {
     type: 'warning',
   }).then(() => {
-    ElMessage.success('删除成功');
+    ElMessage.success('批量删除模拟成功');
+    // TODO: 调用批量删除接口，成功后 fetchTableData()
   });
 };
 
 const handleEdit = (row) => {
   console.log('Edit', row);
+  ElMessage.info(`编辑动态 ID: ${row.blogId}`);
 };
 
 const handleDetail = (row) => {
   console.log('Detail', row);
+  // router.push(...)
 };
 
 const handleDelete = (row) => {
   ElMessageBox.confirm(
-    `确认删除发布者 ${row.publisher} 的这条动态吗?`,
-    '提示',
-    { type: 'warning' },
+    `确认删除用户 ${row.publisher?.nickname} 的这条动态吗?`,
+    '警告',
+    { type: 'warning', confirmButtonText: '确定删除', cancelButtonText: '取消' },
   ).then(() => {
-    ElMessage.success('删除成功');
+    ElMessage.success('删除模拟成功');
+    // TODO: 调用单条删除接口，成功后 fetchTableData()
   });
 };
 
-const handleCurrentChange = (val) => {
-  console.log('当前页:', val);
-};
+// --- 生命周期 ---
+onMounted(() => {
+  fetchTableData();
+});
 </script>
 
 <style scoped>
