@@ -347,7 +347,7 @@ const handleSave = async () => {
 }
 
 .profile-section {
-  margin: -50px 16px 0;
+  margin: -50px 0 0;
   background: #fff;
   padding: 16px;
   position: relative;
@@ -360,7 +360,7 @@ const handleSave = async () => {
   overflow: hidden;
   background: #f0f0f0;
   border: 3px solid #fff;
-  margin-bottom: 12px;
+  margin:-56px 0 12px;
   position: relative;
 }
 
