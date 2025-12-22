@@ -2,53 +2,79 @@
   <div class="login-container">
     <div class="login-left">
       <div class="logo-box">
-        <div class="logo-placeholder"></div>
+        <div class="logo-placeholder" />
         <span class="system-name">后台管理系统</span>
       </div>
       <div class="welcome-section">
         <div class="main-image-placeholder">
-          <img src="../../assets/images/login.png"></img>
+          <img src="../../assets/images/login.png" />
         </div>
-        <h1 class="welcome-text">欢迎进入后台管理系统</h1>
+        <h1 class="welcome-text">
+          欢迎进入后台管理系统
+        </h1>
       </div>
     </div>
 
     <div class="login-right">
       <div class="login-form">
-        <h2 class="form-title">系统登录</h2>
+        <h2 class="form-title">
+          系统登录
+        </h2>
         
         <div class="form-item">
           <label>账号</label>
-          <div class="input-wrapper" :class="{ 'account-error': accountError }">
+          <div
+            class="input-wrapper"
+            :class="{ 'account-error': accountError }"
+          >
             <el-icon class="icon-user">
               <component :is="User" />
             </el-icon>
-            <input type="text" placeholder="admin" v-model="account"/>
+            <input
+              v-model="account"
+              type="text"
+              placeholder="admin"
+            >
           </div>
         </div>
 
         <div class="form-item">
           <label>密码</label>
-          <div class="input-wrapper" :class="{'password-error': passwordError}">
+          <div
+            class="input-wrapper"
+            :class="{'password-error': passwordError}"
+          >
             <el-icon class="icon-lock">
               <component :is="Lock" />
             </el-icon>
-            <input type="password" placeholder="请输入密码" v-model="password"/>
-            <i class="icon-eye"></i>
+            <input
+              v-model="password"
+              type="password"
+              placeholder="请输入密码"
+            >
+            <i class="icon-eye" />
           </div>
         </div>
 
         <div class="form-options">
           <label class="checkbox-label">
-            <input type="checkbox" /> 记住我
+            <input type="checkbox"> 记住我
           </label>
         </div>
         
         <div class="error-hint">
-          <span class="error-msg" v-show="errorMessage">{{ errorMessage }}</span>
+          <span
+            v-show="errorMessage"
+            class="error-msg"
+          >{{ errorMessage }}</span>
         </div>
         
-        <button class="login-btn" @click="handleLogin">登 录</button>
+        <button
+          class="login-btn"
+          @click="handleLogin"
+        >
+          登 录
+        </button>
       </div>
     </div>
   </div>
@@ -101,7 +127,7 @@ const handleLogin = async () => {
   try {
     const result = await userStore.login({
       account: account.value,
-      password: password.value
+      password: password.value,
     });
 
     if (result.success) {
@@ -116,7 +142,7 @@ const handleLogin = async () => {
   } finally {
     isLoading.value = false;
   }
-}
+};
 </script>
 
 <style scoped>
