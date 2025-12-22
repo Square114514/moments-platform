@@ -1,6 +1,7 @@
 package cn.szu.app.controller;
 
 import cn.szu.app.common.ApiResponse;
+import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
 import cn.szu.app.service.admin.AdminService;
@@ -37,6 +38,14 @@ public class AdminController {
   public ApiResponse<BlogDeleteRespDTO> adminBlogDelete(@PathVariable("blogId") Long blogId) {
 
     BlogDeleteRespDTO dto = adminService.deleteBlog(blogId);
+
+    return ApiResponse.ok(dto);
+  }
+
+  @GetMapping("/blogs/{blogId}")
+  public ApiResponse<AdminBlogDetailResponseDTO> adminBlogDetail(@PathVariable("blogId") Long blogId) {
+
+    AdminBlogDetailResponseDTO dto = adminService.getBlogDetail(blogId);
 
     return ApiResponse.ok(dto);
   }

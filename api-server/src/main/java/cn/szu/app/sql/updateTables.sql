@@ -139,7 +139,7 @@ SET @col := (
     AND column_name = 'file_name'
 );
 SET @sql := IF(@col = 0,
-  'ALTER TABLE media ADD COLUMN file_name VARCHAR(30) NULL COMMENT ''文件名称'' AFTER uploader_id',
+  'ALTER TABLE media ADD COLUMN file_name VARCHAR(512) NULL COMMENT ''文件名称'' AFTER uploader_id',
   'SELECT 1'
 );
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
