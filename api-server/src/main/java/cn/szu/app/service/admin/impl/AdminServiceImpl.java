@@ -1,38 +1,63 @@
 package cn.szu.app.service.admin.impl;
 
+import static cn.szu.app.common.enums.ErrorCode.ACCOUNT_DISABLED;
+import static cn.szu.app.common.enums.ErrorCode.ACCOUNT_NOT_FOUND;
+import static cn.szu.app.common.enums.ErrorCode.ACCOUNT_PASSWORD_ERROR;
+import static cn.szu.app.common.enums.ErrorCode.PARAM_INVALID;
+import static cn.szu.app.common.enums.ErrorCode.SERVER_ERROR;
+import static cn.szu.app.common.enums.ErrorCode.UNAUTHORIZED;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.TokenManager;
-import cn.szu.app.common.enums.*;
+import cn.szu.app.common.enums.AdminStatus;
+import cn.szu.app.common.enums.BlogStatus;
+import cn.szu.app.common.enums.CommentStatus;
+import cn.szu.app.common.enums.DeleteFlag;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.common.utils.PasswordUtil;
 import cn.szu.app.common.utils.TokenGenerator;
 import cn.szu.app.common.utils.UrlGenerator;
 import cn.szu.app.config.UploadProperties;
-import cn.szu.app.mapper.*;
+import cn.szu.app.mapper.AdminMapper;
+import cn.szu.app.mapper.BlogMapper;
+import cn.szu.app.mapper.BlogMediaMapper;
+import cn.szu.app.mapper.CommentMapper;
+import cn.szu.app.mapper.MediaMapper;
+import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.converter.blog.BlogConverter;
 import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserPageResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
-import cn.szu.app.model.entity.*;
+import cn.szu.app.model.entity.AdminEntity;
+import cn.szu.app.model.entity.BlogEntity;
+import cn.szu.app.model.entity.BlogMediaEntity;
+import cn.szu.app.model.entity.CommentEntity;
+import cn.szu.app.model.entity.MediaEntity;
+import cn.szu.app.model.entity.UserEntity;
 import cn.szu.app.service.admin.AdminService;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
-import java.util.stream.Collectors;
-
-import static cn.szu.app.common.enums.ErrorCode.*;
 
 @Slf4j
 @Service
@@ -475,6 +500,102 @@ public class AdminServiceImpl implements AdminService {
     responseDTO.setDeleted(blogEntity.getIsDeleted() == DeleteFlag.DELETED.getCode());
 
     return responseDTO;
+  }
+
+  /**
+   * 获取用户分页列表
+   *
+   * @param request
+   * @param page
+   * @param size
+   * @param keyword
+   * @param isDisabled
+   * @return
+   */
+  @Override
+  public AdminUserPageResponseDTO getUserPage(
+    int page,
+    int size,
+    String keyword,
+    String sort) {
+    log.info("开始获取用户列表，入参：page={}, size={}, keyword={}, sort={}", page, size, keyword, sort);
+
+    // 分页参数校验
+    if (page < 1) {
+      log.warn("分页参数page={}不合法，已修正为1", page);
+      page = 1;
+    }
+    if (size < 1 || size > 100) {
+      log.warn("分页参数size={}不合法（范围1-100），已修正为10", size);
+      size = 10;
+    }
+
+    // 构建分页对象
+    Page<UserEntity> mpPage = new Page<>(page, size);
+    log.info("分页对象构建完成，当前页：{}，每页条数：{}", mpPage.getCurrent(), mpPage.getSize());
+
+    // 构建查询条件
+    LambdaQueryWrapper<UserEntity> wrapper = new LambdaQueryWrapper<>();
+
+    // 关键字筛选
+    if (StringUtils.hasText(keyword)) {
+      wrapper.like(UserEntity::getAccount, keyword)
+        .or()
+        .like(UserEntity::getNickname, keyword);
+    }
+
+    // 排序处理
+    if ("time".equals(sort)) {
+      wrapper.orderByDesc(UserEntity::getRegistrationDate);
+    }
+
+    // 执行分页查询
+    Page<UserEntity> resultPage = userMapper.selectPage(mpPage, wrapper);
+    List<UserEntity> users = resultPage.getRecords();
+
+    if (users.isEmpty()) {
+      log.info("当前查询条件下无用户数据");
+      return buildEmptyUserResponse(page, size);
+    }
+
+    // 转换为响应DTO
+    List<AdminUserPageResponseDTO.User> userItems = users.stream()
+      .map(this::convertToUserItem)
+      .collect(Collectors.toList());
+
+    // 构建并返回分页结果
+    AdminUserPageResponseDTO responseDTO = new AdminUserPageResponseDTO();
+    responseDTO.setUserList(userItems);
+    responseDTO.setPage(page);
+    responseDTO.setSize(size);
+    responseDTO.setTotal(resultPage.getTotal());
+
+    log.info("用户列表查询完成，最终返回：总条数={}，当前页数据条数={}",
+      responseDTO.getTotal(), responseDTO.getUserList().size());
+
+    return responseDTO;
+  }
+
+  // 构建空响应
+  private AdminUserPageResponseDTO buildEmptyUserResponse(int page, int size) {
+    AdminUserPageResponseDTO responseDTO = new AdminUserPageResponseDTO();
+    responseDTO.setUserList(List.of());
+    responseDTO.setPage(page);
+    responseDTO.setSize(size);
+    responseDTO.setTotal(0L);
+    return responseDTO;
+  }
+
+  // 转换用户实体为响应项
+  private AdminUserPageResponseDTO.User convertToUserItem(UserEntity user) {
+    AdminUserPageResponseDTO.User item = new AdminUserPageResponseDTO.User();
+    item.setUserId(user.getUserId());
+    item.setAccount(user.getAccount());
+    item.setNickname(user.getNickname());
+    // 将userState转换为isDisabled：0表示禁用，1表示启用
+    item.setIsDisabled(user.getUserState() != null && user.getUserState() == 0);
+    item.setRegisterTime(DateFormatUtils.formatLocalDateTime(user.getRegistrationDate()));
+    return item;
   }
 
 }
