@@ -47,7 +47,7 @@ import cn.szu.app.model.converter.blog.BlogConverter;
 import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
-import cn.szu.app.model.dto.admin.AdminUserPageResponseDTO;
+import cn.szu.app.model.dto.admin.AdminUserListResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
 import cn.szu.app.model.entity.AdminEntity;
 import cn.szu.app.model.entity.BlogEntity;
@@ -513,7 +513,7 @@ public class AdminServiceImpl implements AdminService {
    * @return
    */
   @Override
-  public AdminUserPageResponseDTO getUserList(
+  public AdminUserListResponseDTO getUserList(
     int page,
     int size,
     String keyword,
@@ -544,9 +544,13 @@ public class AdminServiceImpl implements AdminService {
         .like(UserEntity::getNickname, keyword);
     }
 
-    // 排序处理
+    // 排序处理：只支持time排序，其他参数默认按time处理
     if ("time".equals(sort)) {
       wrapper.orderByDesc(UserEntity::getRegistrationDate);
+    } else {
+      // 默认按注册时间倒序
+      wrapper.orderByDesc(UserEntity::getRegistrationDate);
+      log.warn("不支持的排序参数: {}", sort);
     }
 
     // 执行分页查询
@@ -559,12 +563,12 @@ public class AdminServiceImpl implements AdminService {
     }
 
     // 转换为响应DTO
-    List<AdminUserPageResponseDTO.User> userItems = users.stream()
+    List<AdminUserListResponseDTO.User> userItems = users.stream()
       .map(this::convertToUserItem)
       .collect(Collectors.toList());
 
     // 构建并返回分页结果
-    AdminUserPageResponseDTO responseDTO = new AdminUserPageResponseDTO();
+    AdminUserListResponseDTO responseDTO = new AdminUserListResponseDTO();
     responseDTO.setUserList(userItems);
     responseDTO.setPage(page);
     responseDTO.setSize(size);
@@ -577,8 +581,8 @@ public class AdminServiceImpl implements AdminService {
   }
 
   // 构建空响应
-  private AdminUserPageResponseDTO buildEmptyUserResponse(int page, int size) {
-    AdminUserPageResponseDTO responseDTO = new AdminUserPageResponseDTO();
+  private AdminUserListResponseDTO buildEmptyUserResponse(int page, int size) {
+    AdminUserListResponseDTO responseDTO = new AdminUserListResponseDTO();
     responseDTO.setUserList(List.of());
     responseDTO.setPage(page);
     responseDTO.setSize(size);
@@ -587,8 +591,8 @@ public class AdminServiceImpl implements AdminService {
   }
 
   // 转换用户实体为响应项
-  private AdminUserPageResponseDTO.User convertToUserItem(UserEntity user) {
-    AdminUserPageResponseDTO.User item = new AdminUserPageResponseDTO.User();
+  private AdminUserListResponseDTO.User convertToUserItem(UserEntity user) {
+    AdminUserListResponseDTO.User item = new AdminUserListResponseDTO.User();
     item.setUserId(user.getUserId());
     item.setAccount(user.getAccount());
     item.setNickname(user.getNickname());

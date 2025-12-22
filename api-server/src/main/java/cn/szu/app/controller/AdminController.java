@@ -8,9 +8,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import cn.szu.app.common.ApiResponse;
+import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
-import cn.szu.app.model.dto.admin.AdminUserPageResponseDTO;
+import cn.szu.app.model.dto.admin.AdminUserListResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
 import cn.szu.app.service.admin.AdminService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,6 +35,14 @@ public class AdminController {
     @RequestParam(required = false) String endTime,
     @RequestParam(required = false, defaultValue = "time") String sort,
     @RequestParam(required = false) String publisherKeyword) {
+    
+    // sort 参数合法性校验
+    if (!"time".equals(sort)) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "排序方式暂只支持 time"
+      );
+    }
 
       AdminBlogPageResponseDTO dto = adminService.getBlogPage(
         request, page, size, status, startTime, endTime, sort, publisherKeyword);
@@ -58,12 +67,20 @@ public class AdminController {
   }
 
   @GetMapping("/users")
-  public ApiResponse<AdminUserPageResponseDTO> adminUserList(
+  public ApiResponse<AdminUserListResponseDTO> adminUserList(
     @RequestParam(defaultValue = "1") int page,
     @RequestParam(defaultValue = "15") int size,
     @RequestParam(required = false) String keyword,
     @RequestParam(required = false, defaultValue = "time") String sort) {
-    AdminUserPageResponseDTO dto = adminService.getUserList(
+    // sort 参数合法性校验
+    if (!"time".equals(sort)) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "排序方式暂只支持 time"
+      );
+    }
+    
+    AdminUserListResponseDTO dto = adminService.getUserList(
       page, size, keyword, sort);
     
     return ApiResponse.ok(dto);

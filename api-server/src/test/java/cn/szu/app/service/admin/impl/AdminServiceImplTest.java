@@ -1,5 +1,44 @@
 package cn.szu.app.service.admin.impl;
 
+import static cn.szu.app.common.enums.ErrorCode.ACCOUNT_DISABLED;
+import static cn.szu.app.common.enums.ErrorCode.ACCOUNT_NOT_FOUND;
+import static cn.szu.app.common.enums.ErrorCode.ACCOUNT_PASSWORD_ERROR;
+import static cn.szu.app.common.enums.ErrorCode.UNAUTHORIZED;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.enums.AdminStatus;
@@ -13,30 +52,11 @@ import cn.szu.app.mapper.CommentMapper;
 import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
-import cn.szu.app.model.dto.admin.AdminUserPageResponseDTO;
+import cn.szu.app.model.dto.admin.AdminUserListResponseDTO;
 import cn.szu.app.model.entity.AdminEntity;
 import cn.szu.app.model.entity.BlogEntity;
 import cn.szu.app.model.entity.UserEntity;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.ArgumentMatchers;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.time.LocalDateTime;
-import java.util.*;
-
-import static cn.szu.app.common.enums.ErrorCode.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
 
 /**
  * AdminServiceImpl 单元测试
@@ -311,7 +331,7 @@ class AdminServiceImplTest {
     when(userMapper.selectPage(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(mockUserPageResult);
     
     // 2. 执行测试方法
-    AdminUserPageResponseDTO result = adminService.getUserList(1, 15, null, "time");
+    AdminUserListResponseDTO result = adminService.getUserList(1, 15, null, "time");
     
     // 3. 验证结果
     assertNotNull(result);
@@ -333,7 +353,7 @@ class AdminServiceImplTest {
     
     // 2. 执行测试方法
     String keyword = "test1";
-    AdminUserPageResponseDTO result = adminService.getUserList(1, 15, keyword, "time");
+    AdminUserListResponseDTO result = adminService.getUserList(1, 15, keyword, "time");
     
     // 3. 验证结果
     assertNotNull(result);
@@ -353,7 +373,7 @@ class AdminServiceImplTest {
     when(userMapper.selectPage(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(emptyPage);
     
     // 2. 执行测试方法
-    AdminUserPageResponseDTO result = adminService.getUserList(1, 15, "non_existent", "time");
+    AdminUserListResponseDTO result = adminService.getUserList(1, 15, "non_existent", "time");
     
     // 3. 验证结果
     assertNotNull(result);
@@ -372,21 +392,21 @@ class AdminServiceImplTest {
     when(userMapper.selectPage(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(mockUserPageResult);
     
     // 2. 执行测试方法 - 测试page<1的情况
-    AdminUserPageResponseDTO result1 = adminService.getUserList(0, 15, null, "time");
+    AdminUserListResponseDTO result1 = adminService.getUserList(0, 15, null, "time");
     
     // 3. 验证结果
     assertNotNull(result1);
     assertEquals(1, result1.getPage());
     
     // 4. 执行测试方法 - 测试size<1的情况
-    AdminUserPageResponseDTO result2 = adminService.getUserList(1, 0, null, "time");
+    AdminUserListResponseDTO result2 = adminService.getUserList(1, 0, null, "time");
     
     // 5. 验证结果
     assertNotNull(result2);
     assertEquals(15, result2.getSize());
     
     // 6. 执行测试方法 - 测试size>100的情况
-    AdminUserPageResponseDTO result3 = adminService.getUserList(1, 200, null, "time");
+    AdminUserListResponseDTO result3 = adminService.getUserList(1, 200, null, "time");
     
     // 7. 验证结果
     assertNotNull(result3);

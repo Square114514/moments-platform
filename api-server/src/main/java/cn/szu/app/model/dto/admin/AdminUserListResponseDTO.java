@@ -5,7 +5,7 @@ import java.util.List;
 import lombok.Data;
 
 @Data
-public class AdminUserPageResponseDTO {
+public class AdminUserListResponseDTO {
     private List<User> userList;
     private Integer page;   // 当前页码
     private Integer size;    // 每页数量
