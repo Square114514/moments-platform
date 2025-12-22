@@ -136,6 +136,7 @@ import { getToken } from '@/utils/storage';
 import { useNavStore } from '@/store/nav.js';
 import { useUserStore } from '@/store/user';
 import NavBar from '@/components/NavBar.vue';
+import { patch } from '../../utils/api-utils/request';
 
 const navStore = useNavStore();
 const userStore = useUserStore();
@@ -623,7 +624,7 @@ const handlePublish = async () => {
     // --- 编辑模式逻辑保持不变 (如果编辑接口也变了需要另外处理) ---
     if (editMode.value) {
       // 编辑模式，调用 v2 更新接口（仅支持修改文字）
-      resp = await put(`/api/v2/blog/${editBlogId.value}`, {
+      resp = await patch(`/api/v2/blog/${editBlogId.value}`, {
         content: content.value.trim(),
       });
     } 
