@@ -61,29 +61,64 @@
       </view>
 
       <view class="form-item">
-        <text class="label">昵称</text>
-        <input v-model="form.nickname" class="input" placeholder="请输入昵称" maxlength="30" />
+        <text class="label">
+          昵称
+        </text>
+        <input
+          v-model="form.nickname"
+          class="input"
+          placeholder="请输入昵称"
+          maxlength="30"
+        >
       </view>
 
       <view class="form-item">
-        <text class="label">个性签名</text>
-        <textarea v-model="form.bio" class="input textarea" placeholder="修改个性签名" maxlength="100"></textarea>
+        <text class="label">
+          个性签名
+        </text>
+        <textarea
+          v-model="form.bio"
+          class="input textarea"
+          placeholder="修改个性签名"
+          maxlength="100"
+        />
       </view>
 
       <view class="form-item">
-        <text class="label">性别</text>
-        <picker mode="selector" :range="genderOptions" :value="form.gender" @change="onGenderChange">
+        <text class="label">
+          性别
+        </text>
+        <picker
+          mode="selector"
+          :range="genderOptions"
+          :value="form.gender"
+          @change="onGenderChange"
+        >
           <view class="select-field">
-            <text class="select-text">{{ genderText }}</text>
-            <uni-icons type="arrowdown" size="14" color="#999" />
+            <text class="select-text">
+              {{ genderText }}
+            </text>
+            <uni-icons
+              type="arrowdown"
+              size="14"
+              color="#999"
+            />
           </view>
         </picker>
       </view>
 
       <view class="form-item">
-        <text class="label">生日</text>
-        <picker mode="date" :value="form.birthday" @change="onBirthdayChange">
-          <view class="date-field">{{ form.birthday || '请选择生日' }}</view>
+        <text class="label">
+          生日
+        </text>
+        <picker
+          mode="date"
+          :value="form.birthday"
+          @change="onBirthdayChange"
+        >
+          <view class="date-field">
+            {{ form.birthday || '请选择生日' }}
+          </view>
         </picker>
       </view>
     </view>
@@ -141,7 +176,6 @@ const form = ref({
   birthdayDay: '',
 });
 const saving = ref(false);
-const showGenderPicker = ref(false);
 const genderOptions = ['未知', '男', '女'];
 
 const genderText = computed(() => {

@@ -14,7 +14,7 @@
         placeholder="说点什么..."
         placeholder-class="placeholder"
         @input="onContentInput"
-      ></textarea>
+      />
       <view class="counter">
         已输入 {{ textCount }} / {{ MAX_LEN }}字
       </view>
@@ -57,7 +57,7 @@
             :src="video.localPath"
             :poster="video.poster"
             object-fit="cover"
-          ></video>
+          />
           <view class="video-play-icon">
             <uni-icons
               type="videocam-filled"
@@ -335,7 +335,6 @@ const chooseVideo = () => {
     maxDuration: MAX_VIDEO_DURATION,
     camera: 'back',
     success: (res) => {
-      console.log('API原始返回:', res);
       const file = (res.tempFiles && res.tempFiles[0]) || null;
       const filePath = file?.tempFilePath || file?.tempFilePath || '';
       const duration = file?.duration || 0;
@@ -377,7 +376,7 @@ const chooseVideo = () => {
       const errMsg = err.errMsg || '选择视频失败';
       if (errMsg.includes('cancel')) return;
       uni.showToast({ title: '选择视频失败，请重试', icon: 'none' });
-    }
+    },
   });
 };
 
@@ -641,7 +640,7 @@ const handlePublish = async () => {
           mediaList.push({
             mediaType: 'video', // 接口要求: "video"
             mediaId: v.id,
-            duration: Math.floor(v.duration || 0) // 接口要求: 整数秒
+            duration: Math.floor(v.duration || 0), // 接口要求: 整数秒
           });
         }
       } 
@@ -651,14 +650,14 @@ const handlePublish = async () => {
           .filter(img => img.id) // 过滤掉未上传成功的
           .map(img => ({
             mediaType: 'image', // 接口要求: "image"
-            mediaId: img.id
+            mediaId: img.id,
           }));
       }
 
       // 2. 构造请求体
       const requestBody = {
         content: content.value.trim(),
-        mediaList: mediaList // 即使是纯文字，也需要传空数组
+        mediaList: mediaList, // 即使是纯文字，也需要传空数组
       };
 
       // 3. 调用 V2 接口

@@ -117,7 +117,6 @@ const fetchData = async () => {
         sort: 'time',
       },
     });
-    console.log(responseBody);
     if (responseBody && responseBody.code === 0 && responseBody.data) {
       const { blogList: rawList = [], page: respPage = page, size: respSize = pageSize, total = 0 } = responseBody.data;
 

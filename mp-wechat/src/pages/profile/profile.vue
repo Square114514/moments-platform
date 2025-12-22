@@ -1,5 +1,8 @@
 <template>
-  <userInfo v-if="!!userStore.token" ref="userInfoRef" />
+  <userInfo
+    v-if="!!userStore.token"
+    ref="userInfoRef"
+  />
   <login v-else />
   <TabBar @tab-change="onTabChange" />
 </template>

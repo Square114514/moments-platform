@@ -50,7 +50,7 @@
                 :poster="postData.video.cover"
                 controls
                 object-fit="contain"
-              ></video>
+              />
             </view>
 
             <view
@@ -163,7 +163,7 @@ onHide(() => {
 });
 
 const fetchDetail = async () => {
-    try {
+  try {
     const path = `/api/blogs/${currentBlogId.value}`;
     const responseBody = await get(path);
     console.log('fetchDetail response:', responseBody);

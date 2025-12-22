@@ -49,7 +49,7 @@
                 </text>
               </view>
             </view>
-            </view>
+          </view>
         </view>
       </view>
       <view class="tabs">
@@ -217,7 +217,7 @@ const confirmLogout = () => {
       if (res.confirm) {
         handleLogout();
       }
-    }
+    },
   });
 };
 
@@ -237,7 +237,7 @@ const handleLogout = async () => {
       userStore.setUserInfo(null); 
     }
     if (userStore.setToken) {
-       userStore.setToken('');
+      userStore.setToken('');
     }
 
     uni.showToast({ title: '已退出登录', icon: 'success' });
@@ -245,7 +245,7 @@ const handleLogout = async () => {
     // 延迟跳转到登录页
     setTimeout(() => {
       uni.switchTab({
-        url: '/pages/profile/profile' // 请确保路径正确
+        url: '/pages/profile/profile', // 请确保路径正确
       });
     }, 800);
     

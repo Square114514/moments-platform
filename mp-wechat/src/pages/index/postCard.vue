@@ -18,27 +18,48 @@
         </text>
       </view>
     </view>
-    <view class="post-content" @click="goToDetail(props.data.postId)">
-        <view class="post-text">{{ props.data.text }}</view>
+    <view
+      class="post-content"
+      @click="goToDetail(props.data.postId)"
+    >
+      <view class="post-text">
+        {{ props.data.text }}
+      </view>
 
-        <view v-if="props.data.video && props.data.video.url" class="post-video-card">
-          <image class="post-video-cover" :src="videoCoverSrc" mode="aspectFill" />
-          <view class="video-play-badge">
-            <view class="play-triangle" />
-          </view>
-        </view>
-
-        <view v-else class="post-images" :class="gridClass">
-          <image
-            v-for="(item, index) in (props.data.images || []).slice(0,3)"
-            :key="index"
-            class="post-image"
-            :src="item"
-            mode="aspectFill"
-          />
-          <view v-if="(props.data.images || []).length > 3" class="image-overlay">+{{ props.data.images.length-3 }}</view>
+      <view
+        v-if="props.data.video && props.data.video.url"
+        class="post-video-card"
+      >
+        <image
+          class="post-video-cover"
+          :src="videoCoverSrc"
+          mode="aspectFill"
+        />
+        <view class="video-play-badge">
+          <view class="play-triangle" />
         </view>
       </view>
+
+      <view
+        v-else
+        class="post-images"
+        :class="gridClass"
+      >
+        <image
+          v-for="(item, index) in (props.data.images || []).slice(0,3)"
+          :key="index"
+          class="post-image"
+          :src="item"
+          mode="aspectFill"
+        />
+        <view
+          v-if="(props.data.images || []).length > 3"
+          class="image-overlay"
+        >
+          +{{ props.data.images.length-3 }}
+        </view>
+      </view>
+    </view>
     <view
       class="post-actions"
       @click="goToDetail(props.data.postId)"
