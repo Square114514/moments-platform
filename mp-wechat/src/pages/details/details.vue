@@ -50,7 +50,7 @@
                 :poster="postData.video.cover"
                 controls
                 object-fit="contain"
-              />
+              ></video>
             </view>
 
             <view
@@ -163,15 +163,54 @@ onHide(() => {
 });
 
 const fetchDetail = async () => {
-  try {
-    const path = `/api/blogs/${currentBlogId.value}`; 
+    try {
+    const path = `/api/blogs/${currentBlogId.value}`;
     const responseBody = await get(path);
-    if (responseBody && responseBody.code === 0) {
-      postData.value = responseBody.data || {};
-      postData.value.images = postData.value.images || [];
-      if (!postData.value.video) {
-        postData.value.video = null;
+    console.log('fetchDetail response:', responseBody);
+    if (responseBody && responseBody.code === 0 && responseBody.data) {
+      const data = responseBody.data;
+      // 兼容两种后端返回格式：
+      // 1) v2: 使用 mediaList（包含 IMAGE/VIDEO 单元）
+      // 2) 旧版: 直接返回 images 数组
+      let images = [];
+      let video = null;
+
+      if (Array.isArray(data.mediaList) && data.mediaList.length > 0) {
+        const medias = data.mediaList;
+        images = medias
+          .filter(m => (m.mediaType || '').toUpperCase() === 'IMAGE')
+          .map(m => m.url || m.previewUrl || '');
+        const videoRaw = medias.find(m => (m.mediaType || '').toUpperCase() === 'VIDEO');
+        if (videoRaw) {
+          video = {
+            url: videoRaw.url || '',
+            cover: videoRaw.previewUrl || videoRaw.url || '',
+            duration: videoRaw.duration || 0,
+            width: videoRaw.width || 0,
+            height: videoRaw.height || 0,
+          };
+        }
+      } else if (Array.isArray(data.images) && data.images.length > 0) {
+        // 兼容旧版：有时后台会把视频放在 images 数组里（URL 为 mp4/mov）
+        const legacyImages = data.images.slice();
+        const videoExtRe = /\.(mp4|mov|m4v|webm)(\?|#|$)/i;
+        const vidIdx = legacyImages.findIndex(u => typeof u === 'string' && videoExtRe.test(u));
+        if (vidIdx !== -1) {
+          const videoUrl = legacyImages[vidIdx];
+          video = {
+            url: videoUrl,
+            cover: '',
+            duration: 0,
+            width: 0,
+            height: 0,
+          };
+          // remove video url from images list
+          legacyImages.splice(vidIdx, 1);
+        }
+        images = legacyImages;
       }
+
+      postData.value = Object.assign({}, data, { images, video });
     }
   } catch (error) {
     console.error('获取帖子详情请求失败:', error.message);
@@ -239,6 +278,26 @@ function addComment(newComment){
 }
 
 function handleBack() {
+  const target = navStore.fromPage;
+  if (target) {
+    // 清理记录，避免下次误用
+    navStore.setFromPage(null);
+    uni.switchTab({
+      url: target,
+      fail: () => {
+        // 如果不是 tabBar 页面，再尝试普通跳转
+        uni.navigateTo({
+          url: target,
+          fail: () => {
+            // 最后兜底回首页
+            uni.switchTab({ url: '/pages/index/index' });
+          },
+        });
+      },
+    });
+    return;
+  }
+
   uni.switchTab({
     url: '/pages/index/index',
   });

@@ -30,15 +30,26 @@
                 {{ userBio }}
               </text>
             </view>
-            <view 
-              class="edit-btn"
-              @click="goToEditProfile"
-            >
-              <text class="edit-text">
-                编辑资料
-              </text>
+            
+            <view class="btn-group">
+              <view 
+                class="edit-btn"
+                @click="goToEditProfile"
+              >
+                <text class="edit-text">
+                  编辑资料
+                </text>
+              </view>
+              <view 
+                class="logout-btn"
+                @click="confirmLogout"
+              >
+                <text class="logout-text">
+                  退出登录
+                </text>
+              </view>
             </view>
-          </view>
+            </view>
         </view>
       </view>
       <view class="tabs">
@@ -59,7 +70,6 @@
       </view>
     </view>
 
-    <!-- 动态列表 -->
     <view 
       v-if="activeTab === 'moments'"
       class="list"
@@ -141,7 +151,6 @@
       </view>
     </view>
 
-    <!-- 媒体列表 -->
     <view 
       v-if="activeTab === 'media'"
       class="media-list"
@@ -173,7 +182,8 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
-import { get, del } from '@/utils/api-utils/request';
+// 修改点：引入 post 方法
+import { get, del, post } from '@/utils/api-utils/request';
 import { useUserStore } from '@/store/user';
 import { useNavStore } from '@/store/nav';
 import NavBar from '@/components/NavBar.vue';
@@ -198,16 +208,65 @@ const userBio = computed(() => {
   return userStore.userInfo?.bio || '';
 });
 
+// 新增：退出登录确认逻辑
+const confirmLogout = () => {
+  uni.showModal({
+    title: '退出登录',
+    content: '确定要退出当前账号吗？',
+    success: (res) => {
+      if (res.confirm) {
+        handleLogout();
+      }
+    }
+  });
+};
+
+// 新增：调用登出 API
+const handleLogout = async () => {
+  uni.showLoading({ title: '正在退出...' });
+  try {
+    // 调用后端登出接口（无论成功失败，前端都应该清除状态）
+    await post('/api/auth/logout');
+    
+    // 清除本地存储的 Token
+    uni.removeStorageSync('token'); // 假设你的 token key 是 'token'
+    
+    // 清空 Store 中的用户信息 (假设 store 有 clear 方法，或者手动重置)
+    // 如果 store 没有 clearUserInfo 方法，可以传入 null 或空对象
+    if (userStore.setUserInfo) {
+      userStore.setUserInfo(null); 
+    }
+    if (userStore.setToken) {
+       userStore.setToken('');
+    }
+
+    uni.showToast({ title: '已退出登录', icon: 'success' });
+    
+    // 延迟跳转到登录页
+    setTimeout(() => {
+      uni.switchTab({
+        url: '/pages/profile/profile' // 请确保路径正确
+      });
+    }, 800);
+    
+  } catch (err) {
+    console.error('Logout error', err);
+    // 即使接口报错，为了安全，通常前端也要强制登出
+    uni.removeStorageSync('token');
+    uni.switchTab({ url: '/pages/profile/profile' });
+  } finally {
+    uni.hideLoading();
+  }
+};
+
 const fetchMyBlogs = async () => {
   loading.value = true;
   try {
-    // 同时获取用户信息（包含bio）
     const [blogsRes, userRes] = await Promise.all([
       get('/api/my/blogs', { params: { page: 1, size: 10 } }),
-      get('/api/user/me').catch(() => ({ code: -1 })), // 如果失败不影响主流程
+      get('/api/user/me').catch(() => ({ code: -1 })),
     ]);
     
-    // 更新用户信息（包含bio）
     if (userRes.code === 0 && userRes.data) {
       userStore.setUserInfo({
         ...userStore.userInfo,
@@ -224,7 +283,6 @@ const fetchMyBlogs = async () => {
         commentCount: b.commentCount || 0,
         viewCount: b.viewCount || 0,
       }));
-      // 提取所有图片用于媒体标签页
       mediaImages.value = [];
       blogs.value.forEach(blog => {
         if (blog.images && blog.images.length > 0) {
@@ -305,15 +363,11 @@ const goToDetail = (blogId) => {
 };
 
 const goToEdit = (blogId) => {
-  // 关闭下拉菜单
   actionId.value = null;
-  // 延迟一下确保下拉菜单关闭动画完成
   setTimeout(() => {
-    // 由于post页面在tabBar中，不能使用navigateTo，需要通过store传递参数
     navStore.setCurrentBlogId(blogId);
     navStore.setEditMode(true);
     navStore.setFromPage('/pages/profile/profile');
-    // 使用switchTab跳转
     uni.switchTab({
       url: '/pages/post/post',
       fail: (err) => {
@@ -328,7 +382,6 @@ const refresh = () => {
   fetchMyBlogs();
 };
 
-// 每次页面展示刷新
 onShow(() => {
   fetchMyBlogs();
 });
@@ -414,16 +467,41 @@ defineExpose({ refresh });
   line-height: 1.4;
 }
 
+/* 新增：按钮组样式 */
+.btn-group {
+  display: flex;
+  gap: 8px; /* 两个按钮之间的间距 */
+}
+
+/* 编辑按钮 (保持原有样式基础) */
 .edit-btn {
   display: flex;
   background: #66CCFF;
   border-radius: 20px;
-  padding: 8px 20px;
+  padding: 8px 16px; /* 稍微调整padding以适应两个按钮 */
+  align-items: center;
+  justify-content: center;
 }
 
 .edit-text {
   font-size: 14px;
   color: #fff;
+  font-weight: 500;
+}
+
+/* 新增：退出按钮样式 (尺寸同 edit-btn) */
+.logout-btn {
+  display: flex;
+  background: #f3f4f6; /* 灰色背景用于区分 */
+  border-radius: 20px;
+  padding: 8px 16px;
+  align-items: center;
+  justify-content: center;
+}
+
+.logout-text {
+  font-size: 14px;
+  color: #ef4444; /* 红色文字表示危险操作 */
   font-weight: 500;
 }
 
@@ -620,5 +698,4 @@ defineExpose({ refresh });
   height: 100%;
   object-fit: cover;
 }
-
 </style>

@@ -14,7 +14,7 @@
         placeholder="说点什么..."
         placeholder-class="placeholder"
         @input="onContentInput"
-      />
+      ></textarea>
       <view class="counter">
         已输入 {{ textCount }} / {{ MAX_LEN }}字
       </view>
@@ -57,7 +57,7 @@
             :src="video.localPath"
             :poster="video.poster"
             object-fit="cover"
-          />
+          ></video>
           <view class="video-play-icon">
             <uni-icons
               type="videocam-filled"
@@ -67,7 +67,7 @@
           </view>
           <view
             class="thumb-close"
-            @click.stop="removeVideo()"
+            @click.stop="removeVideo(idx)"
           >
             <uni-icons
               type="closeempty"
@@ -140,6 +140,7 @@ import NavBar from '@/components/NavBar.vue';
 const navStore = useNavStore();
 const userStore = useUserStore();
 const MAX_LEN = 233;
+const MAX_VIDEO_DURATION = 60; // 秒，统一视频时长限制
 const API_BASE = (import.meta.env.VITE_MP_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 const DRAFT_KEY = 'post_draft';
 
@@ -152,7 +153,8 @@ const editBlogId = ref(null);
 
 const textCount = computed(() => Math.min(content.value.length, MAX_LEN));
 const canSubmit = computed(() => {
-  return !submitting.value && (content.value.trim().length > 0 || images.value.length > 0 || videos.value.length > 0);
+  // 发布必须含有文字内容，图片/视频不能替代文字
+  return !submitting.value && content.value.trim().length > 0;
 });
 
 const onContentInput = () => {
@@ -203,6 +205,12 @@ const hasContent = () => {
 };
 
 const handleBack = () => {
+  // 编辑模式直接返回，不弹保存草稿提示（发布页面仍保留提示）
+  if (editMode.value) {
+    doBack();
+    return;
+  }
+
   if (hasContent()) {
     uni.showModal({
       title: '提示',
@@ -298,8 +306,12 @@ const removeImage = (idx) => {
   images.value.splice(idx, 1);
 };
 
-const removeVideo = () => {
-  videos.value = [];
+const removeVideo = (idx) => {
+  if (typeof idx === 'number') {
+    videos.value.splice(idx, 1);
+  } else {
+    videos.value = [];
+  }
 };
 
 const previewImage = (current, index) => {
@@ -316,37 +328,38 @@ const chooseVideo = () => {
     return;
   }
 
-  uni.chooseVideo({
+  uni.chooseMedia({
+    count: 1, // 限制只能选 1 个
+    mediaType: ['video'], // 明确指定只选视频
     sourceType: ['album', 'camera'],
-    maxDuration: 120, // 最长2分钟
+    maxDuration: MAX_VIDEO_DURATION,
     camera: 'back',
     success: (res) => {
-      const filePath = res.tempFilePath;
-      const duration = res.duration || 0;
-      const size = res.size || 0;
+      console.log('API原始返回:', res);
+      const file = (res.tempFiles && res.tempFiles[0]) || null;
+      const filePath = file?.tempFilePath || file?.tempFilePath || '';
+      const duration = file?.duration || 0;
+      const size = file?.size || 0;
 
-      // 检查时长：最短3秒，最长2分钟
-      if (duration < 3) {
-        uni.showToast({ title: '视频时长不能少于3秒', icon: 'none' });
-        return;
-      }
-      if (duration > 120) {
-        uni.showToast({ title: '视频时长不能超过2分钟', icon: 'none' });
+      if (!filePath) {
+        uni.showToast({ title: '获取视频路径失败', icon: 'none' });
         return;
       }
 
-      // 检查大小：最大25MB
-      const maxSize = 25 * 1024 * 1024; // 25MB
+      if (duration > MAX_VIDEO_DURATION) {
+        uni.showToast({ title: `视频时长不能超过${MAX_VIDEO_DURATION}秒`, icon: 'none' });
+        return;
+      }
+
+      const maxSize = 25 * 1024 * 1024;
       if (size > maxSize) {
         uni.showToast({ title: '视频大小不能超过25MB', icon: 'none' });
         return;
       }
 
-      // 检查格式：MP4、MOV
       const ext = filePath.toLowerCase().split('.').pop();
       if (ext && ext !== 'mp4' && ext !== 'mov') {
-        uni.showToast({ title: '仅支持MP4和MOV格式', icon: 'none' });
-        return;
+        console.warn('当前视频格式:', ext);
       }
 
       const videoItem = {
@@ -362,12 +375,9 @@ const chooseVideo = () => {
     fail: (err) => {
       console.error('选择视频失败', err);
       const errMsg = err.errMsg || '选择视频失败';
-      if (errMsg.includes('cancel')) {
-        // 用户取消，不提示
-        return;
-      }
+      if (errMsg.includes('cancel')) return;
       uni.showToast({ title: '选择视频失败，请重试', icon: 'none' });
-    },
+    }
   });
 };
 
@@ -421,7 +431,18 @@ onMounted(() => {
 });
 
 onShow(() => {
-  // 如果不是编辑模式，检查是否有草稿
+  // 处理 switchTab 情况：如果通过 store 设置了 editMode（来自其他页面的 switchTab 跳转），优先加载该动态用于编辑
+  if (navStore.editMode && navStore.currentBlogId) {
+    editMode.value = true;
+    editBlogId.value = navStore.currentBlogId;
+    // 清除 store 中的标记，避免重复触发
+    navStore.setEditMode(false);
+    // 加载要编辑的内容（恢复为待发布状态）
+    loadBlogForEdit(editBlogId.value);
+    return;
+  }
+
+  // 普通显示逻辑：如果不是编辑模式，加载草稿
   if (!editMode.value) {
     loadDraft();
   }
@@ -441,7 +462,7 @@ const uploadSingleImage = (item) => {
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
   uni.uploadFile({
-    url: `${API_BASE}/upload/image`,
+    url: `${API_BASE}/api/upload/image`,
     filePath: item.localPath,
     name: 'file',
     header: headers,
@@ -472,15 +493,25 @@ const uploadSingleVideo = (item) => {
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
   uni.uploadFile({
-    url: `${API_BASE}/upload/video`,
+    url: `${API_BASE}/api/upload/video`,
     filePath: item.localPath,
     name: 'file',
     header: headers,
     success: (res) => {
       try {
         const data = JSON.parse(res.data || '{}');
-        if (data.code === 0 && data.data?.videoId) {
-          item.id = data.data.videoId;
+        if (data.code === 0 && data.data) {
+          const d = data.data;
+          // 后端可能使用 videoId / videoUrl / previewUrl 等字段
+          if (d.videoId !== undefined) item.id = d.videoId;
+          if (d.videoUrl) item.uploadedUrl = d.videoUrl;
+          if (d.videoUrl === undefined && d.url) item.uploadedUrl = d.url;
+          if (d.previewUrl) item.poster = d.previewUrl;
+          if (d.videoCover) item.poster = d.videoCover;
+          if (d.videoDuration !== undefined) item.duration = d.videoDuration;
+          if (d.size !== undefined) item.size = d.size;
+          if (d.width !== undefined) item.width = d.width;
+          if (d.height !== undefined) item.height = d.height;
         } else {
           console.error('上传失败:', data.msg);
         }
@@ -508,21 +539,68 @@ const previewVideo = (videoPath) => {
 const loadBlogForEdit = async (blogId) => {
   try {
     uni.showLoading({ title: '加载中...' });
-    const res = await get(`/api/blogs/${blogId}`);
-    if (res.code === 0 && res.data) {
-      content.value = res.data.content || '';
-      // 加载图片 - API返回的images是URL数组
-      images.value = [];
-      if (res.data.images && res.data.images.length > 0) {
-        images.value = res.data.images.map((imgUrl) => ({
-          localPath: imgUrl, // 直接使用API返回的完整URL
-          id: null, // 编辑模式下，图片ID不可用，使用URL标识
-          type: 'image',
-        }));
-      }
-    } else {
-      uni.showToast({ title: '加载动态失败', icon: 'none' });
+
+    // 优先从后端获取指定动态的详情（先尝试 legacy，再回退到 v2），然后把数据恢复为待发布状态保存为本地草稿
+    let res = null;
+    try {
+      res = await get(`/api/blogs/${blogId}`);
+    } catch (e) {
+      // legacy 不存在或返回错误时回退到 v2
     }
+    if (!(res && res.code === 0 && res.data)) {
+      try {
+        res = await get(`/api/v2/blogs/${blogId}`);
+      } catch (e) {
+        // v2 也可能不存在
+      }
+    }
+
+    if (!(res && res.code === 0 && res.data)) {
+      uni.showToast({ title: '加载动态失败', icon: 'none' });
+      return;
+    }
+
+    const data = res.data;
+    // 构建待发布的本地草稿对象
+    const draft = {
+      content: data.content || '',
+      images: [],
+      videos: [],
+      timestamp: Date.now(),
+    };
+
+    // mediaList 优先
+    if (Array.isArray(data.mediaList) && data.mediaList.length > 0) {
+      draft.images = data.mediaList
+        .filter(m => (m.mediaType || '').toUpperCase() === 'IMAGE')
+        .map(m => m.url || m.previewUrl || '');
+      const videoRaw = data.mediaList.find(m => (m.mediaType || '').toUpperCase() === 'VIDEO');
+      if (videoRaw) {
+        draft.videos = [{ localPath: videoRaw.url || '', poster: videoRaw.previewUrl || '', id: null, type: 'video' }];
+      }
+    } else if (Array.isArray(data.images) && data.images.length > 0) {
+      // 旧版 images 可能包含图片或视频
+      const legacy = data.images.slice();
+      const videoExtRe = /\.(mp4|mov|m4v|webm)(\?|#|$)/i;
+      const vidIdx = legacy.findIndex(u => typeof u === 'string' && videoExtRe.test(u));
+      if (vidIdx !== -1) {
+        draft.videos = [{ localPath: legacy[vidIdx], poster: '', id: null, type: 'video' }];
+        legacy.splice(vidIdx, 1);
+      }
+      draft.images = legacy;
+    }
+
+    // 写入本地草稿（以 blogId 为键，便于恢复为待发布状态）
+    try {
+      uni.setStorageSync(`${DRAFT_KEY}_${blogId}`, draft);
+    } catch (e) {
+      console.warn('保存本地草稿失败', e && e.message ? e.message : e);
+    }
+
+    // 将草稿加载到编辑器
+    content.value = draft.content || '';
+    images.value = (draft.images || []).map(u => ({ localPath: u, id: null, type: 'image' }));
+    videos.value = draft.videos || [];
   } catch (err) {
     console.error('加载动态失败', err);
     uni.showToast({ title: '加载动态失败', icon: 'none' });
@@ -539,48 +617,64 @@ const handlePublish = async () => {
 
   submitting.value = true;
   uni.showLoading({ title: editMode.value ? '更新中...' : '发布中...' });
-  
+
   try {
     let resp;
+    
+    // --- 编辑模式逻辑保持不变 (如果编辑接口也变了需要另外处理) ---
     if (editMode.value) {
-      // 编辑模式，调用更新API - 使用imageUrls（URL数组）
-      const imageUrls = images.value
-        .map(img => {
-          // 如果已有完整URL（编辑时加载的），直接使用
-          if (img.localPath && (img.localPath.startsWith('http://') || img.localPath.startsWith('https://'))) {
-            return img.localPath;
-          }
-          // 新上传的图片，使用上传后获取的URL
-          if (img.uploadedUrl) {
-            return img.uploadedUrl;
-          }
-          return null;
-        })
-        .filter(url => url !== null);
-      
-      resp = await put(`/api/blogs/${editBlogId.value}`, {
+      // 编辑模式，调用 v2 更新接口（仅支持修改文字）
+      resp = await put(`/api/v2/blog/${editBlogId.value}`, {
         content: content.value.trim(),
-        imageUrls: imageUrls.length > 0 ? imageUrls : [],
       });
-    } else {
-      // 发布模式，调用创建API - 使用imageIdList
-      const imageIdList = images.value.filter(img => img.id !== null).map(img => img.id);
-      // 构建请求体，如果imageIdList为空，不传该字段或传空数组
+    } 
+    // --- 发布模式逻辑 (修改部分) ---
+    else {
+      // 1. 构造 mediaList
+      let mediaList = [];
+
+      // 优先处理视频（因为业务逻辑是视频/图片互斥，有视频就不看图片）
+      if (videos.value.length > 0) {
+        const v = videos.value[0];
+        // 必须是有 ID 的视频（已上传成功）
+        if (v.id) {
+          mediaList.push({
+            mediaType: 'video', // 接口要求: "video"
+            mediaId: v.id,
+            duration: Math.floor(v.duration || 0) // 接口要求: 整数秒
+          });
+        }
+      } 
+      // 处理图片
+      else if (images.value.length > 0) {
+        mediaList = images.value
+          .filter(img => img.id) // 过滤掉未上传成功的
+          .map(img => ({
+            mediaType: 'image', // 接口要求: "image"
+            mediaId: img.id
+          }));
+      }
+
+      // 2. 构造请求体
       const requestBody = {
         content: content.value.trim(),
+        mediaList: mediaList // 即使是纯文字，也需要传空数组
       };
-      if (imageIdList.length > 0) {
-        requestBody.imageIdList = imageIdList;
-      }
-      resp = await post('/api/blogs', requestBody);
+
+      // 3. 调用 V2 接口
+      resp = await post('/api/v2/blogs', requestBody);
     }
-    
+
+    // --- 响应处理 ---
     if (resp.code === 0) {
       uni.showToast({ title: editMode.value ? '更新成功' : '发布成功', icon: 'success' });
+      // 清空数据
       content.value = '';
       images.value = [];
       videos.value = [];
       clearDraft();
+      
+      // 延迟返回
       setTimeout(() => {
         doBack();
       }, 800);
@@ -599,6 +693,7 @@ const handlePublish = async () => {
 <style scoped>
 .page {
   min-height: 100vh;
+  position: relative;
   background: #fff;
   padding-bottom: 80px;
 }
@@ -700,10 +795,11 @@ const handlePublish = async () => {
 }
 
 .bottom-bar {
-  position: fixed;
+  position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
+  z-index: 999;
   padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
   background: #fff;
   border-top: 1px solid #f0f0f0;
@@ -739,7 +835,7 @@ const handlePublish = async () => {
 }
 
 .publish-btn {
-  align-items: right;
+  align-items: center;
   background: #66CCFF;
   padding:8px 25px;
   color: #fff;
