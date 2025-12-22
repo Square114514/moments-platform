@@ -18,12 +18,6 @@
               size="20"
               color="#666"
             />
-            <uni-icons
-              type="flash"
-              size="12"
-              color="#66CCFF"
-              class="flash-overlay"
-            />
           </view>
         </view>
       </template>
