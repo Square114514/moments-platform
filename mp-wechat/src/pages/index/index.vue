@@ -231,7 +231,7 @@ onShow(() => {
   if(leftColumn.value.length === 0 && rightColumn.value.length === 0){
     loadData();
   }
-  navStore.setCurrentPage("/pages/index/index");
+  navStore.setCurrentPage('/pages/index/index');
 });
 
 onReachBottom(() => {

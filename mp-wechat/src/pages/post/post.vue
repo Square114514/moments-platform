@@ -163,7 +163,7 @@ const getCurrentSnapshot = () => {
   return JSON.stringify({
     content: content.value,
     images: images.value,
-    videos: videos.value
+    videos: videos.value,
   });
 };
 
@@ -277,7 +277,7 @@ onShow(() => {
     // 加载草稿
     // 只有当这是第一次进入或者被重置后才加载
     if (!hasContent()) {
-       loadDraft();
+      loadDraft();
     }
   }
 });
@@ -417,7 +417,7 @@ const chooseVideo = () => {
         type: 'video',
         duration: file.duration,
         size: file.size,
-        poster: file.thumbTempFilePath || '' 
+        poster: file.thumbTempFilePath || '', 
       };
       videos.value = [videoItem];
       uploadSingleVideo(videoItem);
@@ -471,7 +471,7 @@ const uploadSingleImage = (item) => {
         item.id = data.data.imageId;
         if (data.data.imageURL) item.uploadedUrl = data.data.imageURL;
       }
-    }
+    },
   });
 };
 
@@ -489,7 +489,7 @@ const uploadSingleVideo = (item) => {
         if (d.videoId !== undefined) item.id = d.videoId;
         if (d.previewUrl) item.poster = d.previewUrl;
       }
-    }
+    },
   });
 };
 
@@ -510,7 +510,7 @@ const loadBlogForEdit = async (blogId) => {
     let res = await get(`/api/v2/blogs/${blogId}`).catch(() => null);
     // 回退 V1
     if (!res || res.code !== 0) {
-        res = await get(`/api/blogs/${blogId}`).catch(() => null);
+      res = await get(`/api/blogs/${blogId}`).catch(() => null);
     }
 
     if (!(res && res.code === 0 && res.data)) {
@@ -530,9 +530,9 @@ const loadBlogForEdit = async (blogId) => {
       // V2 结构
       const imgList = data.mediaList.filter(m => m.mediaType === 'image');
       images.value = imgList.map(m => ({
-         localPath: m.url || m.previewUrl, 
-         id: m.mediaId, // 编辑时已有 ID
-         type: 'image' 
+        localPath: m.url || m.previewUrl, 
+        id: m.mediaId, // 编辑时已有 ID
+        type: 'image', 
       }));
       
       const vid = data.mediaList.find(m => m.mediaType === 'video');
@@ -542,12 +542,12 @@ const loadBlogForEdit = async (blogId) => {
           poster: vid.previewUrl,
           id: vid.mediaId,
           type: 'video',
-          duration: vid.duration
+          duration: vid.duration,
         }];
       }
     } else if (Array.isArray(data.images) && data.images.length > 0) {
-       // 兼容旧数据 (略)
-       images.value = data.images.map(u => ({ localPath: u, id: null, type: 'image' }));
+      // 兼容旧数据 (略)
+      images.value = data.images.map(u => ({ localPath: u, id: null, type: 'image' }));
     }
 
     // 重点：加载完编辑数据后，立刻更新快照

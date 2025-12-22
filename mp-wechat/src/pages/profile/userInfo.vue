@@ -198,8 +198,15 @@
             :src="media.mediaType === 'video' ? (media.previewUrl || media.url) : media.url"
             mode="aspectFill"
           />
-          <view v-if="media.mediaType === 'video'" class="grid-video-mark">
-            <uni-icons type="videocam-filled" size="20" color="#fff"></uni-icons>
+          <view
+            v-if="media.mediaType === 'video'"
+            class="grid-video-mark"
+          >
+            <uni-icons
+              type="videocam-filled"
+              size="20"
+              color="#fff"
+            />
           </view>
         </view>
       </view>
@@ -391,7 +398,7 @@ const handleMediaClick = (media) => {
   } else {
     uni.previewImage({
       urls: [media.url],
-      current: 0
+      current: 0,
     });
   }
 };
@@ -424,13 +431,13 @@ const refresh = () => {
 
 onShow(() => {
   fetchMyBlogs();
-  navStore.setCurrentPage("/pages/profile/profile");
+  navStore.setCurrentPage('/pages/profile/profile');
 });
 
 onMounted(() => {
   fetchMyBlogs();
-  navStore.setCurrentPage("/pages/profile/profile");
-})
+  navStore.setCurrentPage('/pages/profile/profile');
+});
 
 defineExpose({ refresh });
 </script>

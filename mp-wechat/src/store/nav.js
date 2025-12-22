@@ -25,6 +25,6 @@ export const useNavStore = defineStore('nav', {
     },
     setCurrentPage(page){
       this.currentPage = page;
-    }
+    },
   },
 });
