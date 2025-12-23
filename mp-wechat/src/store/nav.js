@@ -4,6 +4,7 @@ export const useNavStore = defineStore('nav', {
     fromPage: null,
     currentBlogId: null,
     editMode: false, // 是否编辑模式
+    currentPage: null,
   }),
   actions: {
     myHandleBack() {
@@ -21,6 +22,9 @@ export const useNavStore = defineStore('nav', {
     },
     setEditMode(mode) {
       this.editMode = mode;
+    },
+    setCurrentPage(page){
+      this.currentPage = page;
     },
   },
 });

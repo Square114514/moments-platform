@@ -183,6 +183,7 @@ onMounted(() => {
 const loadUserInfo = async () => {
   try {
     const res = await get('/api/user/me');
+    console.log(res);
     if (res.code === 0 && res.data) {
       form.value.nickname = res.data.nickname || '';
       form.value.avatar = res.data.avatar || '';
@@ -277,7 +278,7 @@ const handleSave = async () => {
       gender: form.value.gender,
       birthday: form.value.birthday || null,
     });
-
+    console.log(form.value.bio);
     if (res.code === 0) {
       // 更新store中的用户信息
       if (res.data) {

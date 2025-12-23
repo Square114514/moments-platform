@@ -22,7 +22,6 @@
 
     <view class="album">
       <view class="media-row">
-        <!-- 已选择的图片 -->
         <view
           v-for="(img, idx) in images"
           :key="img.localPath || idx"
@@ -45,7 +44,6 @@
             />
           </view>
         </view>
-        <!-- 已选择的视频 -->
         <view
           v-for="(video, idx) in videos"
           :key="video.localPath || idx"
@@ -76,7 +74,6 @@
             />
           </view>
         </view>
-        <!-- 添加媒体按钮（图片或视频） -->
         <view
           v-if="images.length < 9 && videos.length === 0"
           class="media-item add-media"
@@ -129,22 +126,22 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue';
-import { onShow, onLoad } from '@dcloudio/uni-app';
-import { post, get, put } from '@/utils/api-utils/request';
+import { computed, ref } from 'vue';
+import { onShow, onLoad, onUnload, onHide } from '@dcloudio/uni-app';
+import { post, get, patch } from '@/utils/api-utils/request';
 import { getToken } from '@/utils/storage';
 import { useNavStore } from '@/store/nav.js';
 import { useUserStore } from '@/store/user';
 import NavBar from '@/components/NavBar.vue';
-import { patch } from '../../utils/api-utils/request';
 
 const navStore = useNavStore();
 const userStore = useUserStore();
 const MAX_LEN = 233;
-const MAX_VIDEO_DURATION = 60; // 秒，统一视频时长限制
+const MAX_VIDEO_DURATION = 60; // 秒
 const API_BASE = (import.meta.env.VITE_MP_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 const DRAFT_KEY = 'post_draft';
 
+// 状态定义
 const content = ref('');
 const images = ref([]);
 const videos = ref([]);
@@ -152,11 +149,23 @@ const submitting = ref(false);
 const editMode = ref(false);
 const editBlogId = ref(null);
 
+// 快照机制：用于记录上次保存时的状态，判断返回时是否需要弹窗
+const lastSavedSnapshot = ref('');
+
+// 计算属性
 const textCount = computed(() => Math.min(content.value.length, MAX_LEN));
 const canSubmit = computed(() => {
-  // 发布必须含有文字内容，图片/视频不能替代文字
   return !submitting.value && content.value.trim().length > 0;
 });
+
+// --- 辅助函数：获取当前状态快照 ---
+const getCurrentSnapshot = () => {
+  return JSON.stringify({
+    content: content.value,
+    images: images.value,
+    videos: videos.value,
+  });
+};
 
 const onContentInput = () => {
   if (content.value.length > MAX_LEN) {
@@ -164,19 +173,21 @@ const onContentInput = () => {
   }
 };
 
+// --- 草稿管理 ---
+
 const loadDraft = () => {
   const draft = uni.getStorageSync(DRAFT_KEY);
   if (draft && draft.timestamp) {
-    // 只有明确保存的草稿才加载
     content.value = draft.content || '';
     images.value = draft.images || [];
     videos.value = draft.videos || [];
   } else {
-    // 没有草稿时清空内容
     content.value = '';
     images.value = [];
     videos.value = [];
   }
+  // 加载完成后，记录当前快照
+  lastSavedSnapshot.value = getCurrentSnapshot();
 };
 
 const saveDraft = () => {
@@ -188,6 +199,8 @@ const saveDraft = () => {
       timestamp: Date.now(),
     };
     uni.setStorageSync(DRAFT_KEY, draft);
+    // 保存成功后，更新快照
+    lastSavedSnapshot.value = getCurrentSnapshot();
   } catch (err) {
     console.error('保存草稿失败', err);
   }
@@ -205,59 +218,134 @@ const hasContent = () => {
   return content.value.trim().length > 0 || images.value.length > 0 || videos.value.length > 0;
 };
 
+// 自动保存逻辑
+const autoSaveDraft = () => {
+  // 如果正在提交、或是编辑模式、或是空内容，不自动存
+  if (submitting.value || editMode.value || !hasContent()) return;
+  
+  // 仅当内容与上次保存不同时才存
+  if (getCurrentSnapshot() !== lastSavedSnapshot.value) {
+    saveDraft();
+    console.log('触发自动保存草稿');
+  }
+};
+
+// --- 导航与生命周期 ---
+
+// 页面卸载或切后台时自动保存
+onUnload(() => autoSaveDraft());
+onHide(() => autoSaveDraft());
+
+onLoad((options) => {
+  if (!userStore.token) {
+    uni.navigateTo({ url: '/pages/profile/login' });
+    return;
+  }
+  // 兼容 URL 参数跳转编辑
+  if (options.blogId && options.mode === 'edit') {
+    // 这里只标记，实际加载交给 onShow 处理逻辑会更统一
+    navStore.setCurrentBlogId(parseInt(options.blogId));
+    navStore.setEditMode(true);
+  }
+});
+
+onShow(() => {
+  // 1. 检查是否携带编辑指令 (解决 TabBar 缓存问题的核心)
+  if (navStore.editMode && navStore.currentBlogId) {
+    console.log('Post: 进入编辑模式 ID:', navStore.currentBlogId);
+    editMode.value = true;
+    editBlogId.value = navStore.currentBlogId;
+    
+    // 消费指令，防止重复
+    navStore.setEditMode(false);
+    navStore.setCurrentBlogId(null);
+    
+    // 加载编辑数据
+    loadBlogForEdit(editBlogId.value);
+  } else {
+    // 2. 如果没有编辑指令，强制重置为普通发布模式
+    // 这一步修复了“离开编辑模式后再回来还是编辑模式”的 Bug
+    if (editMode.value) {
+      console.log('Post: 重置为发布模式');
+      editMode.value = false;
+      editBlogId.value = null;
+      content.value = '';
+      images.value = [];
+      videos.value = [];
+    }
+    
+    // 加载草稿
+    // 只有当这是第一次进入或者被重置后才加载
+    if (!hasContent()) {
+      loadDraft();
+    }
+  }
+});
+
+// 处理返回按钮
 const handleBack = () => {
-  // 编辑模式直接返回，不弹保存草稿提示（发布页面仍保留提示）
+  // 编辑模式直接返回
   if (editMode.value) {
     doBack();
     return;
   }
 
-  if (hasContent()) {
-    uni.showModal({
-      title: '提示',
-      content: '有未保存的内容，是否保存为草稿？',
-      confirmText: '保存',
-      cancelText: '不保存',
-      success: (res) => {
-        if (res.confirm) {
-          saveDraft();
-          uni.showToast({ title: '已保存为草稿', icon: 'success' });
-        } else {
-          content.value = '';
-          images.value = [];
-          videos.value = [];
-          clearDraft();
-        }
-        setTimeout(() => doBack(), 500);
-      },
-    });
-  } else {
+  // 获取当前快照
+  const currentSnap = getCurrentSnapshot();
+
+  // 1. 无内容 -> 直接走
+  if (!hasContent()) {
     clearDraft();
     doBack();
+    return;
   }
+
+  // 2. 有内容，但与上次保存的一致 (用户刚存过，或者没改动) -> 直接走，不弹窗
+  if (currentSnap === lastSavedSnapshot.value) {
+    doBack();
+    return;
+  }
+
+  // 3. 内容有变动 -> 弹窗询问
+  uni.showModal({
+    title: '提示',
+    content: '有未保存的内容，是否保存为草稿？',
+    confirmText: '保存',
+    cancelText: '不保存',
+    success: (res) => {
+      if (res.confirm) {
+        saveDraft();
+        uni.showToast({ title: '已保存为草稿', icon: 'success' });
+      } else {
+        // 选择不保存，清空编辑器并清除草稿（视需求，这里选择清空草稿箱）
+        content.value = '';
+        images.value = [];
+        videos.value = [];
+        clearDraft();
+      }
+      setTimeout(() => doBack(), 500);
+    },
+  });
 };
 
 const doBack = () => {
-  if (navStore.fromPage) {
+  if (navStore.currentPage) {
     uni.switchTab({
-      url: navStore.fromPage,
+      url: navStore.currentPage,
       fail: () => {
-        uni.navigateBack({
-          fail: () => uni.switchTab({ url: '/pages/index/index' }),
-        });
+        uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/index/index' }) });
       },
     });
+    navStore.setCurrentPage(null);
   } else {
-    uni.navigateBack({
-      fail: () => uni.switchTab({ url: '/pages/index/index' }),
-    });
+    uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/index/index' }) });
   }
 };
 
+// --- 媒体操作 ---
+
 const chooseMedia = () => {
-  // 如果已经有图片或视频，直接选择图片；否则弹出选择菜单
   if (images.value.length > 0 || videos.value.length > 0) {
-    // 如果已有视频，不能再添加
     if (videos.value.length > 0) {
       uni.showToast({ title: '已选择视频，不能再添加图片', icon: 'none' });
       return;
@@ -267,11 +355,8 @@ const chooseMedia = () => {
     uni.showActionSheet({
       itemList: ['选择图片', '选择视频'],
       success: (res) => {
-        if (res.tapIndex === 0) {
-          chooseImages();
-        } else if (res.tapIndex === 1) {
-          chooseVideo();
-        }
+        if (res.tapIndex === 0) chooseImages();
+        else if (res.tapIndex === 1) chooseVideo();
       },
     });
   }
@@ -279,10 +364,7 @@ const chooseMedia = () => {
 
 const chooseImages = () => {
   const remain = 9 - images.value.length;
-  if (remain <= 0) {
-    uni.showToast({ title: '最多选择9张图片', icon: 'none' });
-    return;
-  }
+  if (remain <= 0) return;
 
   uni.chooseImage({
     count: remain,
@@ -295,32 +377,22 @@ const chooseImages = () => {
         type: 'image',
       }));
       images.value = images.value.concat(list);
-      list.forEach(item => {
-        uploadSingleImage(item);
-      });
+      list.forEach(item => uploadSingleImage(item));
     },
   });
 };
-
 
 const removeImage = (idx) => {
   images.value.splice(idx, 1);
 };
 
 const removeVideo = (idx) => {
-  if (typeof idx === 'number') {
-    videos.value.splice(idx, 1);
-  } else {
-    videos.value = [];
-  }
+  videos.value = [];
 };
 
 const previewImage = (current, index) => {
   const urls = images.value.map(img => img.localPath);
-  uni.previewImage({
-    urls: urls,
-    current: current,
-  });
+  uni.previewImage({ urls: urls, current: current });
 };
 
 const chooseVideo = () => {
@@ -330,53 +402,30 @@ const chooseVideo = () => {
   }
 
   uni.chooseMedia({
-    count: 1, // 限制只能选 1 个
-    mediaType: ['video'], // 明确指定只选视频
+    count: 1,
+    mediaType: ['video'],
     sourceType: ['album', 'camera'],
     maxDuration: MAX_VIDEO_DURATION,
     camera: 'back',
     success: (res) => {
-      const file = (res.tempFiles && res.tempFiles[0]) || null;
-      const filePath = file?.tempFilePath || file?.tempFilePath || '';
-      const duration = file?.duration || 0;
-      const size = file?.size || 0;
-
-      if (!filePath) {
-        uni.showToast({ title: '获取视频路径失败', icon: 'none' });
-        return;
-      }
-
-      if (duration > MAX_VIDEO_DURATION) {
-        uni.showToast({ title: `视频时长不能超过${MAX_VIDEO_DURATION}秒`, icon: 'none' });
-        return;
-      }
-
-      const maxSize = 25 * 1024 * 1024;
-      if (size > maxSize) {
-        uni.showToast({ title: '视频大小不能超过25MB', icon: 'none' });
-        return;
-      }
-
-      const ext = filePath.toLowerCase().split('.').pop();
-      if (ext && ext !== 'mp4' && ext !== 'mov') {
-        console.warn('当前视频格式:', ext);
-      }
-
+      const file = res.tempFiles[0];
+      const filePath = file.tempFilePath;
+      
       const videoItem = {
         localPath: filePath,
         id: null,
         type: 'video',
-        duration: duration,
-        size: size,
+        duration: file.duration,
+        size: file.size,
+        poster: file.thumbTempFilePath || '', 
       };
       videos.value = [videoItem];
       uploadSingleVideo(videoItem);
     },
     fail: (err) => {
-      console.error('选择视频失败', err);
-      const errMsg = err.errMsg || '选择视频失败';
-      if (errMsg.includes('cancel')) return;
-      uni.showToast({ title: '选择视频失败，请重试', icon: 'none' });
+      if (!err.errMsg.includes('cancel')) {
+        uni.showToast({ title: '选择视频失败', icon: 'none' });
+      }
     },
   });
 };
@@ -391,62 +440,12 @@ const handleClear = () => {
         images.value = [];
         videos.value = [];
         clearDraft();
+        // 清空也是一种状态变更，更新快照
+        lastSavedSnapshot.value = getCurrentSnapshot();
       }
     },
   });
 };
-
-onLoad((options) => {
-  // 检查登录状态（编辑模式也需要登录）
-  if (!userStore.token) {
-    uni.navigateTo({
-      url: '/pages/profile/login',
-    });
-    return;
-  }
-  
-  // 检查是否是编辑模式（优先从store获取，因为tabBar页面无法通过URL传参）
-  if (navStore.editMode && navStore.currentBlogId) {
-    editMode.value = true;
-    editBlogId.value = navStore.currentBlogId;
-    // 清除编辑模式标记，避免下次进入时误判
-    navStore.setEditMode(false);
-    loadBlogForEdit(editBlogId.value);
-  } else if (options.blogId && options.mode === 'edit') {
-    // 兼容URL参数方式（如果post页面不在tabBar中）
-    editMode.value = true;
-    editBlogId.value = parseInt(options.blogId);
-    loadBlogForEdit(editBlogId.value);
-  } else {
-    // 普通发布模式，加载草稿
-    loadDraft();
-  }
-});
-
-onMounted(() => {
-  // 如果不是编辑模式，加载草稿
-  if (!editMode.value) {
-    loadDraft();
-  }
-});
-
-onShow(() => {
-  // 处理 switchTab 情况：如果通过 store 设置了 editMode（来自其他页面的 switchTab 跳转），优先加载该动态用于编辑
-  if (navStore.editMode && navStore.currentBlogId) {
-    editMode.value = true;
-    editBlogId.value = navStore.currentBlogId;
-    // 清除 store 中的标记，避免重复触发
-    navStore.setEditMode(false);
-    // 加载要编辑的内容（恢复为待发布状态）
-    loadBlogForEdit(editBlogId.value);
-    return;
-  }
-
-  // 普通显示逻辑：如果不是编辑模式，加载草稿
-  if (!editMode.value) {
-    loadDraft();
-  }
-});
 
 const handleSaveDraft = () => {
   if (!hasContent()) {
@@ -457,102 +456,61 @@ const handleSaveDraft = () => {
   uni.showToast({ title: '已保存为草稿', icon: 'success' });
 };
 
+// --- 上传逻辑 ---
+
 const uploadSingleImage = (item) => {
   const token = getToken();
-  const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
   uni.uploadFile({
     url: `${API_BASE}/api/upload/image`,
     filePath: item.localPath,
     name: 'file',
-    header: headers,
+    header: token ? { Authorization: `Bearer ${token}` } : {},
     success: (res) => {
-      try {
-        const data = JSON.parse(res.data || '{}');
-        if (data.code === 0 && data.data) {
-          item.id = data.data.imageId;
-          // 保存完整URL，编辑模式下需要使用
-          if (data.data.imageURL) {
-            item.uploadedUrl = data.data.imageURL;
-          }
-        } else {
-          console.error('上传失败:', data.msg);
-        }
-      } catch (err) {
-        console.error('响应解析失败', err);
+      const data = JSON.parse(res.data || '{}');
+      if (data.code === 0 && data.data) {
+        item.id = data.data.imageId;
+        if (data.data.imageURL) item.uploadedUrl = data.data.imageURL;
       }
-    },
-    fail: (err) => {
-      console.error('网络请求失败', err);
     },
   });
 };
 
 const uploadSingleVideo = (item) => {
   const token = getToken();
-  const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
   uni.uploadFile({
     url: `${API_BASE}/api/upload/video`,
     filePath: item.localPath,
     name: 'file',
-    header: headers,
+    header: token ? { Authorization: `Bearer ${token}` } : {},
     success: (res) => {
-      try {
-        const data = JSON.parse(res.data || '{}');
-        if (data.code === 0 && data.data) {
-          const d = data.data;
-          // 后端可能使用 videoId / videoUrl / previewUrl 等字段
-          if (d.videoId !== undefined) item.id = d.videoId;
-          if (d.videoUrl) item.uploadedUrl = d.videoUrl;
-          if (d.videoUrl === undefined && d.url) item.uploadedUrl = d.url;
-          if (d.previewUrl) item.poster = d.previewUrl;
-          if (d.videoCover) item.poster = d.videoCover;
-          if (d.videoDuration !== undefined) item.duration = d.videoDuration;
-          if (d.size !== undefined) item.size = d.size;
-          if (d.width !== undefined) item.width = d.width;
-          if (d.height !== undefined) item.height = d.height;
-        } else {
-          console.error('上传失败:', data.msg);
-        }
-      } catch (err) {
-        console.error('响应解析失败', err);
+      const data = JSON.parse(res.data || '{}');
+      if (data.code === 0 && data.data) {
+        const d = data.data;
+        if (d.videoId !== undefined) item.id = d.videoId;
+        if (d.previewUrl) item.poster = d.previewUrl;
       }
-    },
-    fail: (err) => {
-      console.error('网络请求失败', err);
     },
   });
 };
 
 const previewVideo = (videoPath) => {
-  // 预览视频
   uni.previewMedia({
-    sources: [{
-      url: videoPath,
-      type: 'video',
-    }],
+    sources: [{ url: videoPath, type: 'video' }],
     current: 0,
   });
 };
 
+// --- 加载编辑数据 ---
+
 const loadBlogForEdit = async (blogId) => {
   try {
     uni.showLoading({ title: '加载中...' });
-
-    // 优先从后端获取指定动态的详情（先尝试 legacy，再回退到 v2），然后把数据恢复为待发布状态保存为本地草稿
-    let res = null;
-    try {
-      res = await get(`/api/blogs/${blogId}`);
-    } catch {
-      // legacy 不存在或返回错误时回退到 v2
-    }
-    if (!(res && res.code === 0 && res.data)) {
-      try {
-        res = await get(`/api/v2/blogs/${blogId}`);
-      } catch {
-        // v2 也可能不存在
-      }
+    
+    // 尝试 V2 接口
+    let res = await get(`/api/v2/blogs/${blogId}`).catch(() => null);
+    // 回退 V1
+    if (!res || res.code !== 0) {
+      res = await get(`/api/blogs/${blogId}`).catch(() => null);
     }
 
     if (!(res && res.code === 0 && res.data)) {
@@ -561,53 +519,50 @@ const loadBlogForEdit = async (blogId) => {
     }
 
     const data = res.data;
-    // 构建待发布的本地草稿对象
-    const draft = {
-      content: data.content || '',
-      images: [],
-      videos: [],
-      timestamp: Date.now(),
-    };
+    
+    // 恢复数据
+    content.value = data.content || '';
+    images.value = [];
+    videos.value = [];
 
-    // mediaList 优先
+    // 处理媒体
     if (Array.isArray(data.mediaList) && data.mediaList.length > 0) {
-      draft.images = data.mediaList
-        .filter(m => (m.mediaType || '').toUpperCase() === 'IMAGE')
-        .map(m => m.url || m.previewUrl || '');
-      const videoRaw = data.mediaList.find(m => (m.mediaType || '').toUpperCase() === 'VIDEO');
-      if (videoRaw) {
-        draft.videos = [{ localPath: videoRaw.url || '', poster: videoRaw.previewUrl || '', id: null, type: 'video' }];
+      // V2 结构
+      const imgList = data.mediaList.filter(m => m.mediaType === 'image');
+      images.value = imgList.map(m => ({
+        localPath: m.url || m.previewUrl, 
+        id: m.mediaId, // 编辑时已有 ID
+        type: 'image', 
+      }));
+      
+      const vid = data.mediaList.find(m => m.mediaType === 'video');
+      if (vid) {
+        videos.value = [{
+          localPath: vid.url,
+          poster: vid.previewUrl,
+          id: vid.mediaId,
+          type: 'video',
+          duration: vid.duration,
+        }];
       }
     } else if (Array.isArray(data.images) && data.images.length > 0) {
-      // 旧版 images 可能包含图片或视频
-      const legacy = data.images.slice();
-      const videoExtRe = /\.(mp4|mov|m4v|webm)(\?|#|$)/i;
-      const vidIdx = legacy.findIndex(u => typeof u === 'string' && videoExtRe.test(u));
-      if (vidIdx !== -1) {
-        draft.videos = [{ localPath: legacy[vidIdx], poster: '', id: null, type: 'video' }];
-        legacy.splice(vidIdx, 1);
-      }
-      draft.images = legacy;
+      // 兼容旧数据 (略)
+      images.value = data.images.map(u => ({ localPath: u, id: null, type: 'image' }));
     }
 
-    // 写入本地草稿（以 blogId 为键，便于恢复为待发布状态）
-    try {
-      uni.setStorageSync(`${DRAFT_KEY}_${blogId}`, draft);
-    } catch (e) {
-      console.warn('保存本地草稿失败', e && e.message ? e.message : e);
-    }
+    // 重点：加载完编辑数据后，立刻更新快照
+    // 这样如果用户没修改直接点返回，就不会弹窗
+    lastSavedSnapshot.value = getCurrentSnapshot();
 
-    // 将草稿加载到编辑器
-    content.value = draft.content || '';
-    images.value = (draft.images || []).map(u => ({ localPath: u, id: null, type: 'image' }));
-    videos.value = draft.videos || [];
   } catch (err) {
-    console.error('加载动态失败', err);
-    uni.showToast({ title: '加载动态失败', icon: 'none' });
+    console.error(err);
+    uni.showToast({ title: '加载失败', icon: 'none' });
   } finally {
     uni.hideLoading();
   }
 };
+
+// --- 发布/更新逻辑 ---
 
 const handlePublish = async () => {
   if (!canSubmit.value) {
@@ -621,68 +576,59 @@ const handlePublish = async () => {
   try {
     let resp;
     
-    // --- 编辑模式逻辑保持不变 (如果编辑接口也变了需要另外处理) ---
     if (editMode.value) {
-      // 编辑模式，调用 v2 更新接口（仅支持修改文字）
+      // 编辑模式 (V2 Patch)
       resp = await patch(`/api/v2/blog/${editBlogId.value}`, {
         content: content.value.trim(),
       });
-    } 
-    // --- 发布模式逻辑 (修改部分) ---
-    else {
-      // 1. 构造 mediaList
+    } else {
+      // 发布模式 (V2 Post)
       let mediaList = [];
-
-      // 优先处理视频（因为业务逻辑是视频/图片互斥，有视频就不看图片）
       if (videos.value.length > 0) {
         const v = videos.value[0];
-        // 必须是有 ID 的视频（已上传成功）
         if (v.id) {
           mediaList.push({
-            mediaType: 'video', // 接口要求: "video"
+            mediaType: 'video',
             mediaId: v.id,
-            duration: Math.floor(v.duration || 0), // 接口要求: 整数秒
+            duration: Math.floor(v.duration || 0),
           });
         }
-      } 
-      // 处理图片
-      else if (images.value.length > 0) {
+      } else if (images.value.length > 0) {
         mediaList = images.value
-          .filter(img => img.id) // 过滤掉未上传成功的
+          .filter(img => img.id)
           .map(img => ({
-            mediaType: 'image', // 接口要求: "image"
+            mediaType: 'image',
             mediaId: img.id,
           }));
       }
 
-      // 2. 构造请求体
-      const requestBody = {
+      resp = await post('/api/v2/blogs', {
         content: content.value.trim(),
-        mediaList: mediaList, // 即使是纯文字，也需要传空数组
-      };
-
-      // 3. 调用 V2 接口
-      resp = await post('/api/v2/blogs', requestBody);
+        mediaList: mediaList,
+      });
     }
 
-    // --- 响应处理 ---
     if (resp.code === 0) {
       uni.showToast({ title: editMode.value ? '更新成功' : '发布成功', icon: 'success' });
-      // 清空数据
+      
+      // 清理数据
       content.value = '';
       images.value = [];
       videos.value = [];
       clearDraft();
       
-      // 延迟返回
+      // 核心：发布成功后，立即把编辑模式重置，防止下次进来还是编辑
+      editMode.value = false;
+      editBlogId.value = null;
+      
       setTimeout(() => {
         doBack();
       }, 800);
     } else {
-      throw new Error(resp.msg || (editMode.value ? '更新失败' : '发布失败'));
+      throw new Error(resp.msg);
     }
   } catch (err) {
-    uni.showToast({ title: err?.message || (editMode.value ? '更新失败' : '发布失败'), icon: 'none' });
+    uni.showToast({ title: err?.message || '操作失败', icon: 'none' });
   } finally {
     uni.hideLoading();
     submitting.value = false;
@@ -697,11 +643,10 @@ const handlePublish = async () => {
   background: #fff;
 }
 
-
 .editor {
   background: #fff;
   padding: 16px;
-  margin:0 20px;
+  margin: 0 20px;
 }
 
 .content-input {
@@ -725,7 +670,7 @@ const handlePublish = async () => {
 
 .album {
   padding: 16px;
-  margin:0 20px;
+  margin: 0 20px;
   background: #fff;
 }
 
@@ -836,7 +781,7 @@ const handlePublish = async () => {
 .publish-btn {
   align-items: center;
   background: #66CCFF;
-  padding:8px 25px;
+  padding: 8px 25px;
   color: #fff;
 }
 

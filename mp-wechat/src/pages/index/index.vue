@@ -77,7 +77,8 @@ import NavBar from '../../components/NavBar.vue';
 import postCard from './postCard.vue';
 import { get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
-
+import { useNavStore } from '../../store/nav.js';
+const navStore = useNavStore();
 const userStore = useUserStore();
 let isLoggin = computed(() => {
   return !!userStore.token;
@@ -230,6 +231,7 @@ onShow(() => {
   if(leftColumn.value.length === 0 && rightColumn.value.length === 0){
     loadData();
   }
+  navStore.setCurrentPage('/pages/index/index');
 });
 
 onReachBottom(() => {

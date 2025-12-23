@@ -54,7 +54,9 @@
 import { onShow } from '@dcloudio/uni-app';
 import { ref, onMounted } from 'vue';
 import { useUserStore } from '@/store/user';
+import { useNavStore } from '../store/nav';
 
+const navStore = useNavStore();
 const userStore = useUserStore();
 
 // 要添加按钮在这增加即可
