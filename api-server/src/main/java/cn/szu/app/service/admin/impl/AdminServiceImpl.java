@@ -324,7 +324,7 @@ public class AdminServiceImpl implements AdminService {
       }
 
       // 设置其他字段
-      item.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
+      item.setPublishTime(DateFormatUtils.formatLocalDate(blog.getPublishTime()));
       item.setStatus(blog.getStatus().name());
       item.setLikeCount(0); // 预留字段，默认0
       item.setCommentCount(commentCountMap.getOrDefault(blog.getBlogId(), 0));
@@ -737,7 +737,7 @@ public class AdminServiceImpl implements AdminService {
         AdminUserBatchStatusResponseDTO.UserStatus status = new AdminUserBatchStatusResponseDTO.UserStatus();
         status.setUserId(user.getUserId());
         status.setIsDisabled(isDisabled);
-        status.setUpdateTime(String.valueOf(user.getUpdateTime()));
+        status.setUpdateTime(DateFormatUtils.formatLocalDateTime(user.getUpdateTime()));
         return status;
       })
       .collect(Collectors.toList());
