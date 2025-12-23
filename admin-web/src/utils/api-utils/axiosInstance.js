@@ -35,5 +35,14 @@ service.interceptors.request.use(
 );
 
 // ... 响应拦截器保持不变 ...
-
+service.interceptors.response.use(
+  (response) => {
+    console.debug('[HTTP Response]', response.status, response.config.url, response.data);
+    return response;
+  },
+  (error) => {
+    console.error('[HTTP Response Error]', error.message, error.response);
+    return Promise.reject(error);
+  },
+);
 export default service;
