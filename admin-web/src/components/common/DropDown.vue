@@ -1,54 +1,53 @@
-<!--
-  * @FileDescription: 可复用下拉式导航栏组件
-  * @Author: 陈思宇
-  * @Date: 2025-10-27 11:30:00
-  * @LastEditors: 陈思宇
-  * @LastEditTime: 2025-11-10 19:57:00 
--->
 <template>
   <div
     class="nav"
-    :class="{expanded,isExpandSideBar:!isExpandSideBar}"
+    :class="{ expanded, isExpandSideBar: !isExpandSideBar }"
   >
     <div
       class="nav-box" 
-      :class="{highlight}"  
+      :class="{ highlight }"  
       @click="expandSubNav" 
       @mouseenter="showSubNav" 
       @mouseleave="hideSubNav"
     > 
       <el-icon 
-        color="#fff" 
-        :size="22" 
+        :size="18" 
         class="icon"
       >
-        <component 
-          :is="iconComponent" 
-        />
+        <component :is="iconComponent" />
       </el-icon>
+      
       <h2
         v-show="isExpandSideBar"
         class="nav-title"
       >
         {{ nav }}
       </h2>
+
+      <el-icon 
+        v-if="isExpandSideBar && subNav && subNav.length" 
+        class="arrow-icon" 
+        :class="{ 'is-rotated': expanded }"
+      >
+        <ArrowRight />
+      </el-icon>
     </div>
 
     <ul
       v-show="isShow" 
       class="sub-nav-list"  
-      :class="{isExpandSideBar:!isExpandSideBar}"  
+      :class="{ isExpandSideBar: !isExpandSideBar }"  
       @mouseenter="showSubNav"  
       @mouseleave="hideSubNav"
     >
       <li
-        v-for="(value,index) in subNav"
+        v-for="(value, index) in subNav"
         :key="index"
       >
         <router-link
           class="sub-nav"
           active-class="active"  
-          :to="{name:value.routeName}"
+          :to="{ name: value.routeName }"
         >
           {{ value.subNavName }}
         </router-link>
@@ -60,72 +59,47 @@
 <script setup>
 import { inject, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+// 引入箭头图标
+import { ArrowRight } from '@element-plus/icons-vue';
 
 const route = useRoute();
 
-/**
- * @typedef {Object} SubNavItem
- * @property {string} subNavName - 子导航名
- * @property {string} routeName - 子导航对应路由名
- */
-/**
- * @typedef {Object} DropDownProps
- * @property {SubNavItem[]} [subNav] - 可选的子导航数组
- * @property {string} nav - 必选父导航名
- * @property {string} iconType - 必选图标类型
- */
-/**
- * @type {DropDownProps}
- */
 const props = defineProps({
   subNav: { type: Array, default: null }, 
   nav: { type: String, required: true }, 
-  iconType: { type: String, required:true },
+  iconType: { type: String, required: true },
 });
 
-const iconComponent=ref(props.iconType);
+const iconComponent = ref(props.iconType);
 const expanded = ref(false);
 
-/**
- * @description 切换子导航展开/收起
- * @returns {void} 无返回值
- */
 function expandSubNav(){
-  expanded.value = !expanded.value;
+  // 只有侧边栏展开时，点击才能折叠/展开
+  if (isExpandSideBar.value) {
+    expanded.value = !expanded.value;
+  }
 }
 
-/**
- * @type {import('vue').Ref<boolean>}
- * @description 从父组件App.vue注入的响应式变量，用于控制侧边栏的展开/收起
- */
 let isExpandSideBar = inject('isExpandSideBar');
-
 let highlight = ref(false);
 
-
-/**
- * @description 侧边栏收起时，判断父导航高亮/不高亮
- * 高亮条件: 子导航中有路由与当前路由匹配
- * @returns {void} 无返回值
- */
 function checkNavHighlight(){
   if(!isExpandSideBar.value)
-    highlight.value = props.subNav.some(sub => sub.routeName === route.name);
+    highlight.value = props.subNav?.some(sub => sub.routeName === route.name);
   else
     highlight.value = false;
 }
 
-watch(()=>route.name, () => checkNavHighlight(), { immediate:true });
-
-watch(isExpandSideBar, () => checkNavHighlight(), { immediate:true });
+watch(()=>route.name, () => checkNavHighlight(), { immediate: true });
+watch(isExpandSideBar, (val) => {
+  checkNavHighlight();
+  // 侧边栏折叠时，强制收起子菜单
+  if (!val) expanded.value = false;
+}, { immediate: true });
 
 let isShow = ref(true);
 let timer = null;
 
-/**
- * @description 鼠标悬停时显示子导航（侧边栏收起时）
- * @returns {void} 无返回值
- */
 function showSubNav(){
   if(!isExpandSideBar.value){
     if(timer) clearTimeout(timer);
@@ -135,10 +109,6 @@ function showSubNav(){
   }
 }
 
-/**
- * @description 鼠标移开时隐藏子导航（侧边栏收起时）
- * @returns {void} 无返回值
- */
 function hideSubNav(){
   if(!isExpandSideBar.value){
     if(timer) clearTimeout(timer); 
@@ -149,81 +119,144 @@ function hideSubNav(){
 }
 
 watch(isExpandSideBar, ()=>{
-  isShow.value = isExpandSideBar.value ? true : false;
+  isShow.value = !!isExpandSideBar.value;
 });
 </script>
 
 <style scoped>
-.nav{
+/* 定义 CSS 变量方便统一调整 */
+.nav {
+  --nav-height: 50px;
+  --text-color: #bfcbd9;       /* 默认文字颜色 */
+  --text-hover: #ffffff;       /* 悬停文字颜色 */
+  --bg-hover: #263445;         /* 悬停背景颜色 */
+  --active-color: #409eff;     /* 选中高亮颜色 (原 Cyan 改为 Element Blue) */
+  --submenu-bg: #1f2d3d;       /* 子菜单背景色 */
+  --floating-bg: #304156;      /* 浮动菜单背景色 */
+
   width: 100%;
-  height: 56px;
+  /* 默认高度为标题栏高度，溢出隐藏实现手风琴效果 */
+  height: var(--nav-height); 
   overflow: hidden;
   cursor: pointer;
   position: relative;
+  transition: height 0.3s ease-in-out; /* 添加高度过渡 */
 }
-.nav.expanded{
+
+/* 展开状态：高度自适应 */
+.nav.expanded {
   height: auto;
+  background-color: var(--submenu-bg); /* 展开后整体背景变深一点 */
 }
 
-.nav-title{
-  font-size: 16px;
-}
-
-.nav.isExpandSideBar{
+/* 侧边栏收起模式：允许溢出显示浮动菜单 */
+.nav.isExpandSideBar {
   overflow: visible;
 }
 
-.sub-nav{
-  height: 50px;
+/* --- 父级菜单项 (.nav-box) --- */
+.nav-box {
   width: 100%;
-  padding-left: 40px;
-  padding-right: 20px;
+  height: var(--nav-height);
+  padding: 0 20px;
   display: flex;
-  background-color: #333;
+  align-items: center;
+  color: var(--text-color);
+  transition: background-color 0.3s, color 0.3s;
+  position: relative;
+}
+
+.nav-box:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-hover);
+}
+
+.nav-title {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0;
+  flex: 1; /* 撑开中间空间 */
   white-space: nowrap;
 }
 
-.sub-nav.active{
-  background-color: #00bcd4;
+.icon {
+  margin-right: 12px;
+  color: inherit; /* 图标颜色跟随文字 */
+  transition: color 0.3s;
 }
 
-.nav-title,.sub-nav{
-  color:#fff;
+/* 右侧箭头图标样式 */
+.arrow-icon {
+  font-size: 12px;
+  color: #909399;
+  transition: transform 0.3s;
 }
 
-.nav-box.highlight{
-  background-color: #00bcd4;
+.arrow-icon.is-rotated {
+  transform: rotate(90deg);
 }
 
-.nav-box,.sub-nav{
-  display: flex;
-  align-items: center;
+/* 侧边栏收起时的父级高亮样式 (左侧光标条) */
+.nav-box.highlight {
+  color: var(--active-color);
+}
+.nav-box.highlight .icon {
+  color: var(--active-color);
+}
+/* 侧边栏收起时高亮不改变背景，而是变色 */
+.nav.isExpandSideBar .nav-box.highlight {
+  background-color: transparent; 
 }
 
-.nav-box{
-  width: 100%;
-  height: 56px;
-  padding-left: 20px;
-  padding-right: 44px;
-}
-
-.icon{
-  width: 20px;
-  height: 20px;
-  margin-right: 5px;
-  fill:#fff;
-  flex-shrink: 0;
-}
-
-.sub-nav-list{
+/* --- 子菜单列表 (.sub-nav-list) --- */
+.sub-nav-list {
   display: flex;
   flex-direction: column;
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
 
-.sub-nav-list.isExpandSideBar{
+/* --- 子菜单项 (.sub-nav) --- */
+.sub-nav {
+  height: 50px;
+  width: 100%;
+  padding-left: 50px; /* 缩进 */
+  padding-right: 20px;
+  display: flex;
+  align-items: center;
+  color: var(--text-color);
+  text-decoration: none;
+  font-size: 13px;
+  transition: all 0.3s;
+  background-color: transparent; /* 默认透明 */
+}
+
+.sub-nav:hover {
+  color: var(--text-hover);
+  background-color: #001528;
+}
+
+/* 子菜单激活状态 */
+.sub-nav.active {
+  color: #fff;
+  background-color: var(--active-color) !important;
+}
+
+/* --- 侧边栏收起时的浮动菜单样式 --- */
+.sub-nav-list.isExpandSideBar {
   position: absolute;
-  left:110%;
-  top:10%;
-  width: 150px;
+  left: 64px; /* 紧贴侧边栏右侧 */
+  top: 0;
+  width: 140px;
+  background-color: var(--floating-bg);
+  box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+  z-index: 2000;
+}
+
+/* 浮动模式下的子菜单项调整 */
+.sub-nav-list.isExpandSideBar .sub-nav {
+  padding-left: 20px; /* 减少缩进 */
+  height: 40px;
 }
 </style>

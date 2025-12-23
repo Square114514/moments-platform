@@ -45,8 +45,7 @@ export const useUserStore = defineStore('user', {
     logout() {
       this.token = '';
       this.userInfo = {};
-      // 如果需要，这里还可以调用后端的登出接口
-      // localStorage 会被插件自动清除（如果配置了 null）或者被置空
+      localStorage.removeItem('admin-user-store');
     },
   },
 

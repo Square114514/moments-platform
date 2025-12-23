@@ -9,6 +9,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import homeRoutes from './modules/home';
 import authRoutes from './modules/authorization';
 import { useBreadCrumbStore } from '../store/modules/breadcrumb';
+import { useUserStore } from '../store/modules/user';
 
 const routes = [
   {
@@ -41,12 +42,29 @@ const router = createRouter({
   routes,
 });
 
+const whiteList = ['/login', '/test'];
+
 router.beforeEach((to, from, next) => {
   const breadcrumb = useBreadCrumbStore();
   if (to.path !== '/') {
     breadcrumb.changePath(to.path);
   }
-  next();
+  const userStore = useUserStore();
+  const token = userStore.token;
+  
+  if (token) {
+    if (to.path === '/login') {
+      next('/'); 
+    } else {
+      next();
+    }
+  } else {
+    if (whiteList.includes(to.path)) {
+      next(); 
+    } else {
+      next('/login'); 
+    }
+  }
 });
 
 export default router;

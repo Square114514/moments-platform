@@ -85,6 +85,7 @@ import { ref } from 'vue';
 import { User, Lock } from '@element-plus/icons-vue';
 import { useUserStore } from '../../store/modules/user';
 import { useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -131,6 +132,7 @@ const handleLogin = async () => {
     });
 
     if (result.success) {
+      ElMessage.success('登录成功');
       router.push('/home/analysis');
     } else {
       errorMessage.value = result.msg;
