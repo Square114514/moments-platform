@@ -1,15 +1,9 @@
 package cn.szu.app.controller;
 
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import cn.szu.app.common.ApiResponse;
+import cn.szu.app.model.dto.admin.*;
 import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
@@ -20,6 +14,8 @@ import cn.szu.app.model.dto.admin.AdminUserStatusUpdateResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
 import cn.szu.app.service.admin.AdminService;
 import jakarta.servlet.http.HttpServletRequest;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -76,10 +72,10 @@ public class AdminController {
         "排序方式暂只支持 time"
       );
     }
-    
+
     AdminUserListResponseDTO dto = adminService.getUserList(
       page, size, keyword, sort);
-    
+
     return ApiResponse.ok(dto);
   }
 
@@ -97,6 +93,13 @@ public class AdminController {
     AdminUserStatusUpdateResponseDTO dto = adminService.updateUserStatus(userId, requestDTO);
 
     return ApiResponse.ok(dto);
+  }
+  @PostMapping("/users/batch-status")
+  public ApiResponse<AdminUserBatchStatusResponseDTO> adminUserBatchStatus(@RequestBody AdminUserBatchStatusRequestDTO dto) {
+
+    AdminUserBatchStatusResponseDTO result = adminService.setUserBatchStatus(dto.getUserIds(), dto.getIsDisabled());
+
+    return ApiResponse.ok(result);
   }
 
 }

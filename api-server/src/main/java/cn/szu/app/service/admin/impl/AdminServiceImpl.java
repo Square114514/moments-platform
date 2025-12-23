@@ -47,6 +47,7 @@ import cn.szu.app.model.converter.blog.BlogConverter;
 import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserBatchStatusResponseDTO;
 import cn.szu.app.model.dto.admin.AdminUserDetailDTO;
 import cn.szu.app.model.dto.admin.AdminUserListResponseDTO;
 import cn.szu.app.model.dto.admin.AdminUserStatusUpdateRequestDTO;
@@ -59,8 +60,10 @@ import cn.szu.app.model.entity.CommentEntity;
 import cn.szu.app.model.entity.MediaEntity;
 import cn.szu.app.model.entity.UserEntity;
 import cn.szu.app.service.admin.AdminService;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.CollectionUtils;
 
 @Slf4j
 @Service
@@ -547,11 +550,10 @@ public class AdminServiceImpl implements AdminService {
   /**
    * 获取用户分页列表
    *
-   * @param request
    * @param page
    * @param size
    * @param keyword
-   * @param isDisabled
+   * @param sort
    * @return
    */
   @Override
@@ -690,5 +692,68 @@ public class AdminServiceImpl implements AdminService {
       log.error("更新用户状态时发生数据库操作异常，userId={}", userId, e);
       throw new BusinessException(SERVER_ERROR.getCode(), "更新用户状态过程中发生错误，请稍后重试");
     }
+  }
+  /**
+   * 批量用户状态管理
+   *
+   * @param userIds
+   * @return
+   */
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public AdminUserBatchStatusResponseDTO setUserBatchStatus(List<Long> userIds, Boolean isDisabled) {
+    // 参数校验
+    if (CollectionUtils.isEmpty(userIds)) {
+      log.warn("用户列表为空");
+      throw new BusinessException(PARAM_INVALID, "用户ID列表不能为空");
+    }
+
+    // 验证用户是否存在
+    List<UserEntity> existUsers = userMapper.selectBatchIds(userIds);
+    if (CollectionUtils.isEmpty(existUsers)) {
+      log.warn("所有用户id不存在");
+      throw new BusinessException(ACCOUNT_NOT_FOUND, "所有用户ID均不存在");
+    }
+
+    // 提取存在的用户ID，用于后续更新
+    Set<Long> existUserIds = existUsers.stream()
+      .map(UserEntity::getUserId)
+      .collect(Collectors.toSet());
+
+    // 处理不存在的用户ID
+    List<Long> notExistIds = userIds.stream()
+      .filter(id -> !existUserIds.contains(id))
+      .collect(Collectors.toList());
+    if (!CollectionUtils.isEmpty(notExistIds)) {
+      log.warn("批量更新用户状态时存在不存在的用户ID: {}", notExistIds);
+    }
+
+    // 批量更新用户状态（使用普通UpdateWrapper）
+    UpdateWrapper<UserEntity> updateWrapper = new UpdateWrapper<>();
+    updateWrapper.in("user_id", existUserIds)
+      .set("user_state", isDisabled ? 0 : 1)  // 0-禁用，1-正常
+      .set("update_time", LocalDateTime.now());  // 手动更新时间
+
+    int updateCount = userMapper.update(null, updateWrapper);
+    if (updateCount <= 0) {
+      log.warn("批量更新用户状态失败");
+      throw new BusinessException(SERVER_ERROR, "批量更新用户状态失败");
+    }
+
+    // 组装返回结果
+    List<AdminUserBatchStatusResponseDTO.UserStatus> userStatusList = existUsers.stream()
+      .map(user -> {
+        AdminUserBatchStatusResponseDTO.UserStatus status = new AdminUserBatchStatusResponseDTO.UserStatus();
+        status.setUserId(user.getUserId());
+        status.setIsDisabled(isDisabled);
+        status.setUpdateTime(String.valueOf(user.getUpdateTime()));
+        return status;
+      })
+      .collect(Collectors.toList());
+
+    AdminUserBatchStatusResponseDTO result = new AdminUserBatchStatusResponseDTO();
+    result.setUserList(userStatusList);
+
+    return result;
   }
 }
