@@ -1,68 +1,97 @@
 package cn.szu.app.service.admin.impl;
 
+import static cn.szu.app.common.enums.ErrorCode.ACCOUNT_DISABLED;
+import static cn.szu.app.common.enums.ErrorCode.ACCOUNT_NOT_FOUND;
+import static cn.szu.app.common.enums.ErrorCode.ACCOUNT_PASSWORD_ERROR;
+import static cn.szu.app.common.enums.ErrorCode.PARAM_INVALID;
+import static cn.szu.app.common.enums.ErrorCode.SERVER_ERROR;
+import static cn.szu.app.common.enums.ErrorCode.UNAUTHORIZED;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.TokenManager;
-import cn.szu.app.common.enums.*;
+import cn.szu.app.common.enums.AdminStatus;
+import cn.szu.app.common.enums.BlogStatus;
+import cn.szu.app.common.enums.CommentStatus;
+import cn.szu.app.common.enums.DeleteFlag;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.common.utils.PasswordUtil;
 import cn.szu.app.common.utils.TokenGenerator;
 import cn.szu.app.common.utils.UrlGenerator;
 import cn.szu.app.config.UploadProperties;
-import cn.szu.app.mapper.*;
+import cn.szu.app.mapper.AdminMapper;
+import cn.szu.app.mapper.BlogMapper;
+import cn.szu.app.mapper.BlogMediaMapper;
+import cn.szu.app.mapper.CommentMapper;
+import cn.szu.app.mapper.MediaMapper;
+import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.converter.blog.BlogConverter;
 import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
 import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
+import cn.szu.app.model.dto.admin.AdminUserDetailDTO;
+import cn.szu.app.model.dto.admin.AdminUserListResponseDTO;
 import cn.szu.app.model.dto.admin.AdminUserStatusUpdateRequestDTO;
 import cn.szu.app.model.dto.admin.AdminUserStatusUpdateResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
-import cn.szu.app.model.entity.*;
+import cn.szu.app.model.entity.AdminEntity;
+import cn.szu.app.model.entity.BlogEntity;
+import cn.szu.app.model.entity.BlogMediaEntity;
+import cn.szu.app.model.entity.CommentEntity;
+import cn.szu.app.model.entity.MediaEntity;
+import cn.szu.app.model.entity.UserEntity;
 import cn.szu.app.service.admin.AdminService;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
-import java.util.stream.Collectors;
-
-import static cn.szu.app.common.enums.ErrorCode.*;
 
 @Slf4j
 @Service
 public class AdminServiceImpl implements AdminService {
 
-    private final AdminMapper adminMapper;
-    private final TokenManager tokenManager;
-    private final TokenGenerator tokenGenerator;
-    private final UserMapper userMapper;
-    private final BlogMapper blogMapper;
-    private final CommentMapper commentMapper;
-    private final MediaMapper mediaMapper;
-    private final BlogMediaMapper blogMediaMapper;
-    private final UploadProperties uploadProperties;
-    public AdminServiceImpl(AdminMapper adminMapper, TokenManager tokenManager, TokenGenerator tokenGenerator, UserMapper userMapper, BlogMapper blogMapper, CommentMapper commentMapper, MediaMapper mediaMapper, BlogMediaMapper blogMediaMapper, UploadProperties uploadProperties) {
-        this.adminMapper = adminMapper;
-        this.tokenManager = tokenManager;
-        this.tokenGenerator = tokenGenerator;
-        this.userMapper = userMapper;
-        this.blogMapper = blogMapper;
-        this.commentMapper = commentMapper;
-      this.mediaMapper = mediaMapper;
-      this.blogMediaMapper = blogMediaMapper;
-      this.uploadProperties = uploadProperties;
-    }
+  private final AdminMapper adminMapper;
+  private final TokenManager tokenManager;
+  private final TokenGenerator tokenGenerator;
+  private final UserMapper userMapper;
+  private final BlogMapper blogMapper;
+  private final CommentMapper commentMapper;
+  private final MediaMapper mediaMapper;
+  private final BlogMediaMapper blogMediaMapper;
+  private final UploadProperties uploadProperties;
+
+  public AdminServiceImpl(AdminMapper adminMapper, TokenManager tokenManager, TokenGenerator tokenGenerator,
+      UserMapper userMapper, BlogMapper blogMapper, CommentMapper commentMapper, MediaMapper mediaMapper,
+      BlogMediaMapper blogMediaMapper, UploadProperties uploadProperties) {
+    this.adminMapper = adminMapper;
+    this.tokenManager = tokenManager;
+    this.tokenGenerator = tokenGenerator;
+    this.userMapper = userMapper;
+    this.blogMapper = blogMapper;
+    this.commentMapper = commentMapper;
+    this.mediaMapper = mediaMapper;
+    this.blogMediaMapper = blogMediaMapper;
+    this.uploadProperties = uploadProperties;
+  }
 
   /**
-   *管理员登录业务
+   * 管理员登录业务
    *
    * @param dto 管理员登录请求体
    * @return token 生成的管理员token
@@ -70,24 +99,24 @@ public class AdminServiceImpl implements AdminService {
   @Override
   public String login(AdminLoginRequestDTO dto) {
 
-    //验证用户名和密码是否正确
+    // 验证用户名和密码是否正确
     LambdaQueryWrapper<AdminEntity> queryWrapper = new LambdaQueryWrapper<AdminEntity>()
-      .eq(AdminEntity::getAccount, dto.getLoginIdentifier());
+        .eq(AdminEntity::getAccount, dto.getLoginIdentifier());
     AdminEntity admin = adminMapper.selectOne(queryWrapper);
 
     if (admin == null) {
-        throw new BusinessException(ACCOUNT_NOT_FOUND);
+      throw new BusinessException(ACCOUNT_NOT_FOUND);
     }
 
     if (admin.getStatus() == AdminStatus.DISABLED) {
-        throw new BusinessException(ACCOUNT_DISABLED);
+      throw new BusinessException(ACCOUNT_DISABLED);
     }
 
     if (!PasswordUtil.matches(dto.getPassword(), admin.getPasswordHash())) {
-        throw new BusinessException(ACCOUNT_PASSWORD_ERROR);
+      throw new BusinessException(ACCOUNT_PASSWORD_ERROR);
     }
 
-    //生成token
+    // 生成token
     String token = tokenGenerator.generateToken();
     tokenManager.storeAdminToken(token, admin.getAdminId());
 
@@ -101,10 +130,10 @@ public class AdminServiceImpl implements AdminService {
    * @return token对应的id
    */
   @Override
-  public Long getAdminIdByToken(String token){
+  public Long getAdminIdByToken(String token) {
 
-    if(!tokenManager.checkToken(token)){
-        throw new BusinessException(UNAUTHORIZED);
+    if (!tokenManager.checkToken(token)) {
+      throw new BusinessException(UNAUTHORIZED);
     }
 
     SessionInfo sessionInfo = tokenManager.getSession(token);
@@ -118,10 +147,10 @@ public class AdminServiceImpl implements AdminService {
    * @return token对应的用户名
    */
   @Override
-  public String getAccountByToken(String token){
+  public String getAccountByToken(String token) {
 
-    if(!tokenManager.checkToken(token)){
-        throw new BusinessException(UNAUTHORIZED);
+    if (!tokenManager.checkToken(token)) {
+      throw new BusinessException(UNAUTHORIZED);
     }
 
     SessionInfo sessionInfo = tokenManager.getSession(token);
@@ -134,35 +163,35 @@ public class AdminServiceImpl implements AdminService {
    * 获取表格动态数据
    *
    * @param request
-   * @param page 分页参数
-   * @param size 分页参数
-   * @param status 筛选用户状态
-   * @param startTime 筛选起始时间
-   * @param endTime 结束时间
-   * @param sort 返回数据排序方法
+   * @param page             分页参数
+   * @param size             分页参数
+   * @param status           筛选用户状态
+   * @param startTime        筛选起始时间
+   * @param endTime          结束时间
+   * @param sort             返回数据排序方法
    * @param publisherKeyword 模糊搜索关键词
    * @return 携带分页数据的dto
    */
   @Override
   public AdminBlogPageResponseDTO getBlogPage(
-    HttpServletRequest request,
-    int page,
-    int size,
-    String status,
-    String startTime,
-    String endTime,
-    String sort,
-    String publisherKeyword) {
+      HttpServletRequest request,
+      int page,
+      int size,
+      String status,
+      String startTime,
+      String endTime,
+      String sort,
+      String publisherKeyword) {
 
     log.info("开始获取分页数据，入参：page={}, size={}, status={}, startTime={}, endTime={}, sort={}, publisherKeyword={}",
-      page, size, status, startTime, endTime, sort, publisherKeyword);
+        page, size, status, startTime, endTime, sort, publisherKeyword);
 
     // 分页参数校验
-    if(page < 1) {
+    if (page < 1) {
       log.warn("分页参数page={}不合法，已修正为1", page);
       page = 1;
     }
-    if(size < 1 || size > 100) {
+    if (size < 1 || size > 100) {
       log.warn("分页参数size={}不合法（范围1-100），已修正为10", size);
       size = 10;
     }
@@ -220,8 +249,8 @@ public class AdminServiceImpl implements AdminService {
     if (StringUtils.hasText(publisherKeyword)) {
       LambdaQueryWrapper<UserEntity> userWrapper = new LambdaQueryWrapper<>();
       userWrapper.like(UserEntity::getNickname, publisherKeyword)
-        .or()
-        .like(UserEntity::getAccount, publisherKeyword);
+          .or()
+          .like(UserEntity::getAccount, publisherKeyword);
       List<UserEntity> users = userMapper.selectList(userWrapper);
       if (users.isEmpty()) {
         // 没有匹配的用户，直接返回空结果
@@ -230,7 +259,7 @@ public class AdminServiceImpl implements AdminService {
       }
       Set<Long> userIds = users.stream().map(UserEntity::getUserId).collect(Collectors.toSet());
       wrapper.in(BlogEntity::getUserId, userIds);
-    }else {
+    } else {
       log.info("未传入发布者关键词");
     }
 
@@ -254,7 +283,7 @@ public class AdminServiceImpl implements AdminService {
     log.info("开始查询关联用户信息，userId列表：{}", userIds);
     List<UserEntity> users = userMapper.selectBatchIds(userIds);
     Map<Long, UserEntity> userMap = users.stream()
-      .collect(Collectors.toMap(UserEntity::getUserId, u -> u));
+        .collect(Collectors.toMap(UserEntity::getUserId, u -> u));
     log.info("关联用户信息查询完成，共查询到{}个用户", users.size());
 
     // 获取评论数
@@ -270,16 +299,15 @@ public class AdminServiceImpl implements AdminService {
     List<Map<String, Object>> commentCountMaps = commentMapper.selectMaps(commentQw);
 
     Map<Long, Integer> commentCountMap = commentCountMaps.stream()
-      .collect(Collectors.toMap(
-        m -> Long.valueOf(m.get("blogId").toString()),
-        m -> Integer.valueOf(m.get("cnt").toString()),
-        (existing, replacement) -> replacement,
-        // 兜底：如果无数据，返回空HashMap（可选）
-        HashMap::new
-      ));
+        .collect(Collectors.toMap(
+            m -> Long.valueOf(m.get("blogId").toString()),
+            m -> Integer.valueOf(m.get("cnt").toString()),
+            (existing, replacement) -> replacement,
+            // 兜底：如果无数据，返回空HashMap（可选）
+            HashMap::new));
     log.info("评论数查询完成，共查询到{}个动态的评论数", commentCountMap.size());
 
-    //  转换为响应DTO
+    // 转换为响应DTO
     List<AdminBlogPageResponseDTO.BlogItem> blogItems = blogs.stream().map(blog -> {
       AdminBlogPageResponseDTO.BlogItem item = new AdminBlogPageResponseDTO.BlogItem();
       item.setBlogId(blog.getBlogId());
@@ -319,7 +347,7 @@ public class AdminServiceImpl implements AdminService {
     responseDTO.setTotal((int) resultPage.getTotal()); // 转换为int类型
 
     log.info("分页数据查询完成，最终返回：总条数={}，当前页数据条数={}",
-      responseDTO.getTotal(), responseDTO.getBlogList().size());
+        responseDTO.getTotal(), responseDTO.getBlogList().size());
 
     return responseDTO;
   }
@@ -343,7 +371,7 @@ public class AdminServiceImpl implements AdminService {
   @Override
   @Transactional(rollbackFor = Exception.class)
   public BlogDeleteRespDTO deleteBlog(Long blogId) {
-    //  前置校验：ID合法性
+    // 前置校验：ID合法性
     if (blogId == null || blogId <= 0) {
       log.warn("删除动态失败：动态ID不合法，blogId={}", blogId);
       throw new BusinessException(PARAM_INVALID.getCode(), "动态ID不合法");
@@ -422,18 +450,18 @@ public class AdminServiceImpl implements AdminService {
     // 查询媒体资源关联关系
     QueryWrapper<BlogMediaEntity> blogMediaQuery = new QueryWrapper<>();
     blogMediaQuery.eq("blog_id", blogId)
-      .orderByAsc("sort_order");
+        .orderByAsc("sort_order");
     List<BlogMediaEntity> blogMediaEntities = blogMediaMapper.selectList(blogMediaQuery);
 
     List<AdminBlogDetailResponseDTO.MediaInfoDTO> mediaList = new ArrayList<>();
     if (!blogMediaEntities.isEmpty()) {
       // 提取媒体ID集合
       Set<Long> mediaIds = blogMediaEntities.stream()
-        .map(BlogMediaEntity::getMediaId)
-        .collect(Collectors.toSet());
+          .map(BlogMediaEntity::getMediaId)
+          .collect(Collectors.toSet());
       List<MediaEntity> mediaEntities = mediaMapper.selectBatchIds(mediaIds);
       Map<Long, MediaEntity> mediaMap = mediaEntities.stream()
-        .collect(Collectors.toMap(MediaEntity::getMediaId, media -> media));
+          .collect(Collectors.toMap(MediaEntity::getMediaId, media -> media));
 
       // 组装媒体列表
       for (BlogMediaEntity blogMedia : blogMediaEntities) {
@@ -459,8 +487,8 @@ public class AdminServiceImpl implements AdminService {
     // 查询评论数
     QueryWrapper<CommentEntity> commentWrapper = new QueryWrapper<>();
     commentWrapper.eq("blog_id", blogId)
-      .eq("status", CommentStatus.ENABLED)
-      .eq("is_deleted", DeleteFlag.NOT_DELETED.getCode());
+        .eq("status", CommentStatus.ENABLED)
+        .eq("is_deleted", DeleteFlag.NOT_DELETED.getCode());
     Long commentCount = commentMapper.selectCount(commentWrapper);
 
     // 组装返回结果
@@ -480,9 +508,135 @@ public class AdminServiceImpl implements AdminService {
   }
 
   /**
-   * 更新用户状态（封禁/取消封禁）
+   * 获取用户详情
    *
    * @param userId 用户ID
+   * @return 用户详情DTO
+   */
+  @Override
+  public AdminUserDetailDTO getUserDetail(Long userId) {
+    // 前置校验：ID合法性
+    if (userId == null || userId <= 0) {
+      log.warn("用户ID不合法，userId={}", userId);
+      throw new BusinessException(PARAM_INVALID.getCode(), "用户ID不合法");
+    }
+    // 查询用户信息
+    UserEntity userEntity = userMapper.selectById(userId);
+    if (userEntity == null || userEntity.getIsDeleted() == DeleteFlag.DELETED.getCode()) {
+      log.warn("用户不存在或已被删除，userId={}", userId);
+      throw new BusinessException(ACCOUNT_NOT_FOUND);
+    }
+    // 构建返回结果
+    AdminUserDetailDTO responseDTO = new AdminUserDetailDTO();
+    responseDTO.setUserId(userEntity.getUserId());
+    responseDTO.setAccount(userEntity.getAccount());
+    responseDTO.setNickname(userEntity.getNickname());
+    // 手机号码加密显示，中间4位用*代替
+    String phoneNumber = userEntity.getPhoneNumber();
+    if (phoneNumber != null && phoneNumber.length() == 11) {
+      responseDTO.setPhoneMasked(phoneNumber.replaceAll("(\\d{3})\\d{4}(\\d{4})", "$1****$2"));
+    } else {
+      responseDTO.setPhoneMasked(phoneNumber);
+    }
+    responseDTO.setRegisterTime(DateFormatUtils.formatLocalDateTime(userEntity.getRegistrationDate()));
+    // 用户状态：0-正常，1-禁用，null默认为正常
+    responseDTO.setIsDisabled(userEntity.getUserState() != null && userEntity.getUserState() == 1);
+    return responseDTO;
+  }
+
+  /**
+   * 获取用户分页列表
+   *
+   * @param request
+   * @param page
+   * @param size
+   * @param keyword
+   * @param isDisabled
+   * @return
+   */
+  @Override
+  public AdminUserListResponseDTO getUserList(
+      int page,
+      int size,
+      String keyword,
+      String sort) {
+    log.info("开始获取用户列表，入参：page={}, size={}, keyword={}, sort={}", page, size, keyword, sort);
+    // 分页参数校验
+    if (page < 1) {
+      log.warn("分页参数page={}不合法，已修正为1", page);
+      page = 1;
+    }
+    if (size < 1 || size > 100) {
+      log.warn("分页参数size={}不合法（范围1-100），已修正为15", size);
+      size = 15;
+    }
+    // 构建分页对象
+    Page<UserEntity> mpPage = new Page<>(page, size);
+    log.info("分页对象构建完成，当前页：{}，每页条数：{}", mpPage.getCurrent(), mpPage.getSize());
+    // 构建查询条件
+    LambdaQueryWrapper<UserEntity> wrapper = new LambdaQueryWrapper<>();
+    // 关键字筛选
+    if (StringUtils.hasText(keyword)) {
+      wrapper.like(UserEntity::getAccount, keyword)
+          .or()
+          .like(UserEntity::getNickname, keyword);
+    }
+    // 排序处理：只支持time排序，其他参数默认按time处理
+    if ("time".equals(sort)) {
+      wrapper.orderByDesc(UserEntity::getRegistrationDate);
+    } else {
+      // 默认按注册时间倒序
+      wrapper.orderByDesc(UserEntity::getRegistrationDate);
+      log.warn("不支持的排序参数: {}", sort);
+    }
+    // 执行分页查询
+    Page<UserEntity> resultPage = userMapper.selectPage(mpPage, wrapper);
+    List<UserEntity> users = resultPage.getRecords();
+    if (users.isEmpty()) {
+      log.info("当前查询条件下无用户数据");
+      return buildEmptyUserResponse(page, size);
+    }
+    // 转换为响应DTO
+    List<AdminUserListResponseDTO.User> userItems = users.stream()
+        .map(this::convertToUserItem)
+        .collect(Collectors.toList());
+    // 构建并返回分页结果
+    AdminUserListResponseDTO responseDTO = new AdminUserListResponseDTO();
+    responseDTO.setUserList(userItems);
+    responseDTO.setPage(page);
+    responseDTO.setSize(size);
+    responseDTO.setTotal(resultPage.getTotal());
+    log.info("用户列表查询完成，最终返回：总条数={}，当前页数据条数={}",
+        responseDTO.getTotal(), responseDTO.getUserList().size());
+    return responseDTO;
+  }
+
+  // 构建空响应
+  private AdminUserListResponseDTO buildEmptyUserResponse(int page, int size) {
+    AdminUserListResponseDTO responseDTO = new AdminUserListResponseDTO();
+    responseDTO.setUserList(List.of());
+    responseDTO.setPage(page);
+    responseDTO.setSize(size);
+    responseDTO.setTotal(0L);
+    return responseDTO;
+  }
+
+  // 转换用户实体为响应项
+  private AdminUserListResponseDTO.User convertToUserItem(UserEntity user) {
+    AdminUserListResponseDTO.User item = new AdminUserListResponseDTO.User();
+    item.setUserId(user.getUserId());
+    item.setAccount(user.getAccount());
+    item.setNickname(user.getNickname());
+    // 将userState转换为isDisabled：0表示禁用，1表示启用
+    item.setIsDisabled(user.getUserState() != null && user.getUserState() == 0);
+    item.setRegisterTime(DateFormatUtils.formatLocalDateTime(user.getRegistrationDate()));
+    return item;
+  }
+
+  /**
+   * 更新用户状态（封禁/取消封禁）
+   *
+   * @param userId     用户ID
    * @param requestDTO 包含更新状态的请求参数
    * @return 更新结果
    */
@@ -512,23 +666,23 @@ public class AdminServiceImpl implements AdminService {
       // 更新用户状态
       userEntity.setUserState(requestDTO.getIsDisabled() ? 1 : 0); // 0: 正常, 1: 禁用
       userEntity.setUpdateTime(LocalDateTime.now());
-      
+
       int updateCount = userMapper.updateById(userEntity);
       if (updateCount != 1) {
         log.error("更新用户状态失败，userId={}，影响行数={}", userId, updateCount);
         throw new BusinessException(SERVER_ERROR.getCode(), "更新用户状态失败");
       }
-      
+
       log.info("更新用户状态成功，userId={}，isDisabled={}", userId, requestDTO.getIsDisabled());
-      
+
       // 构建返回结果
       AdminUserStatusUpdateResponseDTO responseDTO = new AdminUserStatusUpdateResponseDTO();
       responseDTO.setUserId(userId);
       responseDTO.setIsDisabled(requestDTO.getIsDisabled());
       responseDTO.setUpdateTime(DateFormatUtils.formatLocalDateTime(userEntity.getUpdateTime()));
-      
+
       return responseDTO;
-      
+
     } catch (BusinessException e) {
       throw e;
     } catch (Exception e) {

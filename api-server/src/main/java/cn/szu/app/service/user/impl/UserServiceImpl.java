@@ -60,11 +60,17 @@ public class UserServiceImpl implements UserService {
         if(userUpdateRequestDTO.getGender() != null) {
             userEntity.setGender(userUpdateRequestDTO.getGender());
         }
+        if(userUpdateRequestDTO.getBirthday() != null) {
+            userEntity.setBirthday(userUpdateRequestDTO.getBirthday());
+        }
         if (userUpdateRequestDTO.getAvatar() != null) {
             userEntity.setAvatar(userUpdateRequestDTO.getAvatar());
         }
-        if(userUpdateRequestDTO.getBirthday() != null) {
-            userEntity.setBirthday(userUpdateRequestDTO.getBirthday());
+        if(userUpdateRequestDTO.getPhoneNumber() != null) {
+            userEntity.setPhoneNumber(userUpdateRequestDTO.getPhoneNumber());
+        }
+        if(userUpdateRequestDTO.getBio() != null) {
+            userEntity.setBio(userUpdateRequestDTO.getBio());
         }
 
         userMapper.updateById(userEntity);
