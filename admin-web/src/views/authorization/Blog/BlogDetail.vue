@@ -7,10 +7,14 @@
     destroy-on-close
     append-to-body
   >
-    <div v-loading="loading" class="detail-wrapper">
-      
-      <div class="detail-container" v-if="detailData && !loading">
-        
+    <div
+      v-loading="loading"
+      class="detail-wrapper"
+    >
+      <div
+        v-if="detailData && !loading"
+        class="detail-container"
+      >
         <div class="user-info">
           <el-avatar 
             :size="50" 
@@ -20,10 +24,18 @@
             <div class="nickname">
               {{ detailData.publisher?.nickName || detailData.publisher?.nickname || '未知用户' }}
             </div>
-            <div class="account">账号: {{ detailData.publisher?.account }}</div>
-            <div class="time">{{ detailData.publishTime }}</div>
+            <div class="account">
+              账号: {{ detailData.publisher?.account }}
+            </div>
+            <div class="time">
+              {{ detailData.publishTime }}
+            </div>
           </div>
-          <el-tag :type="getStatusType(detailData.status)" size="small" class="status-tag">
+          <el-tag
+            :type="getStatusType(detailData.status)"
+            size="small"
+            class="status-tag"
+          >
             {{ getStatusLabel(detailData.status) }}
           </el-tag>
         </div>
@@ -32,14 +44,16 @@
           {{ detailData.content }}
         </div>
 
-        <div class="media-section" v-if="detailData.mediaList && detailData.mediaList.length">
+        <div
+          v-if="detailData.mediaList && detailData.mediaList.length"
+          class="media-section"
+        >
           <div class="media-grid">
             <div 
               v-for="(media, index) in detailData.mediaList" 
               :key="index" 
               :class="media.mediaType === 'video' ? 'media-item-large' : 'media-item'"
             >
-              
               <el-image 
                 v-if="media.mediaType === 'image'"
                 :src="media.url" 
@@ -56,8 +70,7 @@
                 :poster="media.previewUrl"
                 controls 
                 class="video-preview"
-              ></video>
-
+              />
             </div>
           </div>
         </div>
@@ -66,14 +79,19 @@
           <span><el-icon><Pointer /></el-icon> 点赞: {{ detailData.likeCount || 0 }}</span>
           <span><el-icon><ChatDotRound /></el-icon> 评论: {{ detailData.commentCount || 0 }}</span>
           
-          <span v-if="detailData.isDeleted" class="deleted-mark">
+          <span
+            v-if="detailData.isDeleted"
+            class="deleted-mark"
+          >
             (已逻辑删除)
           </span>
         </div>
-
       </div>
 
-      <div v-else-if="!loading && !detailData" class="empty-tip">
+      <div
+        v-else-if="!loading && !detailData"
+        class="empty-tip"
+      >
         暂无数据或获取失败
       </div>
     </div>
@@ -90,12 +108,12 @@ import { ElMessage } from 'element-plus';
 const props = defineProps({
   visible: {
     type: Boolean,
-    default: false
+    default: false,
   },
   blogId: {
     type: [Number, String],
-    default: null
-  }
+    default: null,
+  },
 });
 
 // --- Emits 定义 ---
@@ -108,7 +126,7 @@ const detailData = ref(null);
 // --- Computed: 双向绑定 visible ---
 const dialogVisible = computed({
   get: () => props.visible,
-  set: (val) => emit('update:visible', val)
+  set: (val) => emit('update:visible', val),
 });
 
 // --- Watch: 监听弹窗打开 ---
@@ -128,7 +146,7 @@ watch(
         detailData.value = null;
       }, 300);
     }
-  }
+  },
 );
 
 // --- API 请求 ---
@@ -172,7 +190,7 @@ const getAllImages = (list) => {
 const getImgIndex = (list, currentUrl) => {
   const imgs = getAllImages(list);
   return imgs.findIndex(url => url === currentUrl);
-}
+};
 
 const getStatusLabel = (status) => {
   const map = { PUBLISHED: '已发布', DISABLED: '禁用', DELETED: '已删除' };

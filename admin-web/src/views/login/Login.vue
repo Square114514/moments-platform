@@ -7,7 +7,7 @@
       </div>
       <div class="welcome-section">
         <div class="main-image-placeholder">
-          <img src="../../assets/images/login.png" />
+          <img src="../../assets/images/login.png">
         </div>
         <h1 class="welcome-text">
           欢迎进入后台管理系统
@@ -131,7 +131,6 @@ const handleLogin = async () => {
     });
 
     if (result.success) {
-      console.log('登录成功，Token:', userStore.token);
       router.push('/home/analysis');
     } else {
       errorMessage.value = result.msg;

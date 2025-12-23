@@ -21,8 +21,8 @@
           <el-button
             type="primary"
             :icon="Search"
-            @click="handleSearch"
             :loading="loading"
+            @click="handleSearch"
           >
             查询
           </el-button>
@@ -40,10 +40,19 @@
       <div class="filter-section">
         <div class="filter-item">
           <span class="label">状态：</span>
-          <el-radio-group v-model="queryParams.status" @change="handleSearch">
-            <el-radio label="">全部</el-radio>
-            <el-radio label="PUBLISHED">已发布</el-radio>
-            <el-radio label="DISABLED">禁用</el-radio>
+          <el-radio-group
+            v-model="queryParams.status"
+            @change="handleSearch"
+          >
+            <el-radio label="">
+              全部
+            </el-radio>
+            <el-radio label="PUBLISHED">
+              已发布
+            </el-radio>
+            <el-radio label="DISABLED">
+              禁用
+            </el-radio>
           </el-radio-group>
         </div>
 
@@ -69,16 +78,16 @@
           <el-button
             type="warning"
             plain
-            @click="handleBatchDisable"
             :disabled="!multipleSelection.length"
+            @click="handleBatchDisable"
           >
             批量禁用
           </el-button>
           <el-button
             type="danger"
             plain
-            @click="handleBatchDelete"
             :disabled="!multipleSelection.length"
+            @click="handleBatchDelete"
           >
             批量删除
           </el-button>
@@ -92,10 +101,10 @@
 
       <el-table
         ref="multipleTableRef"
+        v-loading="loading"
         :data="tableData"
         style="width: 100%"
         border
-        v-loading="loading"
         :header-cell-style="{ background: '#f5f7fa', color: '#606266' }"
         @selection-change="handleSelectionChange"
       >
@@ -267,11 +276,10 @@ const fetchTableData = async () => {
       status: queryParams.status || undefined,
       startTime: queryParams.dateRange?.[0] || undefined,
       endTime: queryParams.dateRange?.[1] || undefined,
-      sort: 'time'
+      sort: 'time',
     };
 
     const res = await get('/api/admin/blogs', { params });
-    console.log('API Response:', res); 
 
     // 1. 第一层判断：确保 Axios 请求成功且业务 Code 为 0
     if (res && res.data && res.data.code === 0) {
@@ -342,87 +350,83 @@ const handleSelectionChange = (val) => {
 const handleCurrentChange = (val) => {
   // 注意：v-model:current-page 此时已经自动更新了 currentPage.value
   // 所以这里不需要再手动赋值，直接查数据即可
-  console.log('页码改变:', val);
   fetchTableData();
 };
 
 // 分页大小改变
-const handleSizeChange = (val) => {
-  // 注意：v-model:page-size 此时已经自动更新了 pageSize.value
-  console.log('页容量改变:', val);
-  currentPage.value = 1; // 改变每页显示条数时，通常重置回第一页
-  fetchTableData();
-};
+// const handleSizeChange = (val) => {
+//   // 注意：v-model:page-size 此时已经自动更新了 pageSize.value
+//   currentPage.value = 1; // 改变每页显示条数时，通常重置回第一页
+//   fetchTableData();
+// };
 
 // --- 占位操作 (需后续对接删除/编辑接口) ---
 
 // 批量禁用动态
-const handleBatchDisable = () => {
-  const count = multipleSelection.value.length;
-  if (count === 0) return;
+// const handleBatchDisable = () => {
+//   const count = multipleSelection.value.length;
+//   if (count === 0) return;
 
-  ElMessageBox.confirm(
-    `确认要禁用选中的 ${count} 条动态吗？这将导致这些动态在前台不可见。`,
-    '系统提示',
-    {
-      confirmButtonText: '确定禁用',
-      cancelButtonText: '取消',
-      type: 'warning',
-    }
-  ).then(async () => {
-    try {
-      loading.value = true;
+//   ElMessageBox.confirm(
+//     `确认要禁用选中的 ${count} 条动态吗？这将导致这些动态在前台不可见。`,
+//     '系统提示',
+//     {
+//       confirmButtonText: '确定禁用',
+//       cancelButtonText: '取消',
+//       type: 'warning',
+//     },
+//   ).then(async () => {
+//     try {
+//       loading.value = true;
       
-      // 1. 提取所有选中的 ID
-      const ids = multipleSelection.value.map(item => item.blogId);
+//       // 1. 提取所有选中的 ID
+//       const ids = multipleSelection.value.map(item => item.blogId);
 
-      // --- 核心逻辑分支 ---
+//       // --- 核心逻辑分支 ---
       
-      // 方案 A：如果后端有批量接口 (推荐)
-      // const res = await post('/api/admin/blogs/batch-disable', { ids });
+//       // 方案 A：如果后端有批量接口 (推荐)
+//       // const res = await post('/api/admin/blogs/batch-disable', { ids });
 
-      // 方案 B：如果没有批量接口，只能循环调用单条更新接口 (临时方案)
-      // 这里假设你有一个更新状态的接口，或者复用编辑接口
-      // 下面是一个模拟请求，你需要换成真实的 API 调用
-      /* const promises = ids.map(id => 
-        // 假设有一个 put 接口更新状态
-        put(`/api/admin/blogs/${id}`, { status: 'DISABLED' }) 
-      );
-      await Promise.all(promises);
-      */
+//       // 方案 B：如果没有批量接口，只能循环调用单条更新接口 (临时方案)
+//       // 这里假设你有一个更新状态的接口，或者复用编辑接口
+//       // 下面是一个模拟请求，你需要换成真实的 API 调用
+//       /* const promises = ids.map(id => 
+//         // 假设有一个 put 接口更新状态
+//         put(`/api/admin/blogs/${id}`, { status: 'DISABLED' }) 
+//       );
+//       await Promise.all(promises);
+//       */
 
-      // 模拟成功 (你对接接口后删掉这行)
-      console.log('模拟禁用 ID:', ids); 
-      await new Promise(r => setTimeout(r, 500)); 
+//       // 模拟成功 (你对接接口后删掉这行)
+//       console.log('模拟禁用 ID:', ids); 
+//       await new Promise(r => setTimeout(r, 500)); 
 
-      // 2. 提示成功
-      ElMessage.success(`已成功禁用 ${count} 条动态`);
+//       // 2. 提示成功
+//       ElMessage.success(`已成功禁用 ${count} 条动态`);
 
-      // 3. 刷新表格
-      fetchTableData();
+//       // 3. 刷新表格
+//       fetchTableData();
       
-      // 4. 清空选中状态 (可选)
-      // multipleTableRef.value?.clearSelection();
+//       // 4. 清空选中状态 (可选)
+//       // multipleTableRef.value?.clearSelection();
 
-    } catch (error) {
-      console.error(error);
-      ElMessage.error('批量操作失败');
-    } finally {
-      loading.value = false;
-    }
-  }).catch(() => {
-    // 用户点击取消
-    console.log('取消批量禁用');
-  });
-};
+//     } catch (error) {
+//       console.error(error);
+//       ElMessage.error('批量操作失败');
+//     } finally {
+//       loading.value = false;
+//     }
+//   }).catch(() => {
+//     // 用户点击取消
+//     console.log('取消批量禁用');
+//   });
+// };
 
 const handleEdit = (row) => {
-  console.log('Edit', row);
   ElMessage.info(`编辑动态 ID: ${row.blogId}`);
 };
 
 const handleDetail = (row) => {
-  console.log('查看详情 ID:', row.blogId);
   currentBlogId.value = row.blogId; // 只传 ID
   detailVisible.value = true;       // 打开弹窗
 };
@@ -435,14 +439,13 @@ const handleDelete = (row) => {
     { 
       type: 'warning', 
       confirmButtonText: '确定删除', 
-      cancelButtonText: '取消' 
-    }
+      cancelButtonText: '取消', 
+    },
   ).then(async () => {
     try {
       // 1. 调用删除接口
       // 注意：根据你的 OpenAPI，路径是 /api/admin/blogs/{blogId}
       const res = await del(`/api/admin/blogs/${row.blogId}`);
-      console.log(res);
       // 2. 判断结果
       // 根据你之前的代码习惯，res.data 才是后端返回的真实 JSON
       if (res && res.data && res.data.code === 0) {
