@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import cn.szu.app.common.enums.*;
+import cn.szu.app.model.dto.admin.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -27,10 +29,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.TokenManager;
-import cn.szu.app.common.enums.AdminStatus;
-import cn.szu.app.common.enums.BlogStatus;
-import cn.szu.app.common.enums.CommentStatus;
-import cn.szu.app.common.enums.DeleteFlag;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.common.utils.PasswordUtil;
@@ -44,14 +42,6 @@ import cn.szu.app.mapper.CommentMapper;
 import cn.szu.app.mapper.MediaMapper;
 import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.converter.blog.BlogConverter;
-import cn.szu.app.model.dto.admin.AdminBlogDetailResponseDTO;
-import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
-import cn.szu.app.model.dto.admin.AdminLoginRequestDTO;
-import cn.szu.app.model.dto.admin.AdminUserBatchStatusResponseDTO;
-import cn.szu.app.model.dto.admin.AdminUserDetailDTO;
-import cn.szu.app.model.dto.admin.AdminUserListResponseDTO;
-import cn.szu.app.model.dto.admin.AdminUserStatusUpdateRequestDTO;
-import cn.szu.app.model.dto.admin.AdminUserStatusUpdateResponseDTO;
 import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
 import cn.szu.app.model.entity.AdminEntity;
 import cn.szu.app.model.entity.BlogEntity;
@@ -389,6 +379,7 @@ public class AdminServiceImpl implements AdminService {
 
     try {
       // 动态删除
+      blog.setStatus(BlogStatus.DELETED);
       int blogDeleteCount = blogMapper.deleteById(blogId);
       if (blogDeleteCount != 1) {
         log.error("动态id={}删除失败，影响行数为{}", blogId, blogDeleteCount);
@@ -753,6 +744,81 @@ public class AdminServiceImpl implements AdminService {
 
     AdminUserBatchStatusResponseDTO result = new AdminUserBatchStatusResponseDTO();
     result.setUserList(userStatusList);
+
+    return result;
+  }
+
+  /**
+   * 批量删除动态
+   *
+   * @param blogIds
+   * @return 删除动态数
+   */
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public AdminBlogBatchDeleteResponseDTO deleteBlogBatch(List<Long> blogIds) {
+
+    // 参数校验
+    if (blogIds == null || blogIds.isEmpty()) {
+      log.warn("动态id列表为空");
+      throw new BusinessException(PARAM_INVALID.getCode(), "动态ID列表不能为空");
+    }
+    for (Long blogId : blogIds) {
+      if (blogId == null || blogId <= 0) {
+        log.warn("动态ID{}不合法", blogId);
+        throw new BusinessException(PARAM_INVALID.getCode(), "动态ID不合法: " + blogId);
+      }
+    }
+    int deletedCount = 0;
+
+    try {
+      // 查询有效的动态（未被删除且存在）
+      QueryWrapper<BlogEntity> queryWrapper = new QueryWrapper<>();
+      queryWrapper.in("blog_id", blogIds)
+        .eq("is_deleted", DeleteFlag.NOT_DELETED.getCode());
+      List<BlogEntity> validBlogs = blogMapper.selectList(queryWrapper);
+
+      if (validBlogs.isEmpty()) {
+        AdminBlogBatchDeleteResponseDTO response = new AdminBlogBatchDeleteResponseDTO();
+        response.setDeletedCount(0);
+        log.info("列表中没有未删除的动态");
+        return response;
+      }
+
+      // 提取有效动态ID
+      List<Long> validBlogIds = validBlogs.stream()
+        .map(BlogEntity::getBlogId)
+        .collect(Collectors.toList());
+
+      // 级联删除评论
+      QueryWrapper<CommentEntity> commentWrapper = new QueryWrapper<>();
+      commentWrapper.in("blog_id", validBlogIds);
+      commentMapper.delete(commentWrapper);
+
+      // 5. 批量逻辑删除动态
+      UpdateWrapper<BlogEntity> updateWrapper = new UpdateWrapper<>();
+      updateWrapper.in("blog_id", validBlogIds);
+      updateWrapper.set("status", BlogStatus.DELETED.getCode());
+
+      QueryWrapper<BlogEntity> blogDeleteWrapper = new QueryWrapper<>();
+      blogDeleteWrapper.in("blog_id", validBlogIds);
+      deletedCount = blogMapper.delete(blogDeleteWrapper);
+
+      //验证删除结果
+      if (deletedCount <= 0) {
+        throw new BusinessException(SERVER_ERROR.getCode(), "批量删除动态失败");
+      }
+
+    } catch (BusinessException e) {
+      throw e;
+    } catch (Exception e) {
+      log.error("数据库操作异常", e);
+      throw new BusinessException(SERVER_ERROR.getCode(), "删除动态过程中发生错误，请稍后重试");
+    }
+
+    log.info("已成功删除{}条动态", deletedCount);
+    AdminBlogBatchDeleteResponseDTO result = new AdminBlogBatchDeleteResponseDTO();
+    result.setDeletedCount(deletedCount);
 
     return result;
   }

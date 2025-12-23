@@ -102,4 +102,12 @@ public class AdminController {
     return ApiResponse.ok(result);
   }
 
+  @PostMapping("/blogs/batch-delete")
+  public ApiResponse<AdminBlogBatchDeleteResponseDTO> adminBlogBatchDelete(@RequestBody AdminBlogBatchDeleteRequestDTO dto) {
+
+    AdminBlogBatchDeleteResponseDTO result = adminService.deleteBlogBatch(dto.getBlogIds());
+
+    return ApiResponse.ok(result);
+  }
+
 }
