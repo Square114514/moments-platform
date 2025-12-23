@@ -200,9 +200,9 @@ const handleBatchBan = () => {
 };
 
 // 单个详情
-const handleDetail = (row) => {
-  console.log('查看详情', row);
-};
+// const handleDetail = (row) => {
+
+// };
 
 // 单个封禁
 const handleBan = (row) => {
@@ -218,10 +218,9 @@ const handleBan = (row) => {
 };
 
 // 分页变化
-const handlePageChange = (page) => {
-  console.log(`当前页: ${page}`);
-  // 这里调用后端接口刷新数据
-};
+// const handlePageChange = (page) => {
+//   // 这里调用后端接口刷新数据
+// };
 </script>
 
 <style scoped>
