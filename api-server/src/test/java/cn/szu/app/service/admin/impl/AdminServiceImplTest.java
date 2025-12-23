@@ -172,7 +172,7 @@ class AdminServiceImplTest {
     validUser.setAccount("test_user");
     validUser.setNickname("测试用户");
     validUser.setPhoneNumber(null);
-    validUser.setUserState(0); // 正常状态
+    validUser.setUserState(1); // 正常状态
     validUser.setRegistrationDate(LocalDateTime.now());
     validUser.setIsDeleted(DeleteFlag.NOT_DELETED.getCode()); // 未删除
     
@@ -185,7 +185,7 @@ class AdminServiceImplTest {
     userWithPhone.setAccount("phone_user");
     userWithPhone.setNickname("手机号用户");
     userWithPhone.setPhoneNumber("13800138000");
-    userWithPhone.setUserState(0);
+    userWithPhone.setUserState(1);
     userWithPhone.setRegistrationDate(LocalDateTime.now());
     userWithPhone.setIsDeleted(DeleteFlag.NOT_DELETED.getCode());
     
@@ -194,7 +194,7 @@ class AdminServiceImplTest {
     userWithoutPhone.setAccount("no_phone_user");
     userWithoutPhone.setNickname("无手机号用户");
     userWithoutPhone.setPhoneNumber(null);
-    userWithoutPhone.setUserState(0);
+    userWithoutPhone.setUserState(1);
     userWithoutPhone.setRegistrationDate(LocalDateTime.now());
     userWithoutPhone.setIsDeleted(DeleteFlag.NOT_DELETED.getCode());
     
@@ -769,7 +769,7 @@ class AdminServiceImplTest {
     // 4. 验证用户状态是否被正确更新
     ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
     verify(userMapper, times(1)).updateById(userCaptor.capture());
-    assertEquals(1, userCaptor.getValue().getUserState()); // 1表示禁用
+    assertEquals(0, userCaptor.getValue().getUserState()); // 0表示禁用
     
     // 5. 验证依赖方法调用
     verify(userMapper, times(1)).selectById(eq(1001L));
@@ -781,7 +781,7 @@ class AdminServiceImplTest {
   @Test
   void updateUserStatus_UnbanUserSuccess() {
     // 1. Mock依赖行为
-    validUser.setUserState(1); // 设置用户为禁用状态
+    validUser.setUserState(0); // 设置用户为禁用状态
     when(userMapper.selectById(eq(1001L))).thenReturn(validUser);
     when(userMapper.updateById(any(UserEntity.class))).thenReturn(1);
     
@@ -797,7 +797,7 @@ class AdminServiceImplTest {
     // 4. 验证用户状态是否被正确更新
     ArgumentCaptor<UserEntity> userCaptor = ArgumentCaptor.forClass(UserEntity.class);
     verify(userMapper, times(1)).updateById(userCaptor.capture());
-    assertEquals(0, userCaptor.getValue().getUserState()); // 0表示正常
+    assertEquals(1, userCaptor.getValue().getUserState()); // 1表示正常
     
     // 5. 验证依赖方法调用
     verify(userMapper, times(1)).selectById(eq(1001L));

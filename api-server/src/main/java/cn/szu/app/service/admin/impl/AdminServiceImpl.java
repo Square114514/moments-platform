@@ -542,8 +542,8 @@ public class AdminServiceImpl implements AdminService {
       responseDTO.setPhoneMasked(phoneNumber);
     }
     responseDTO.setRegisterTime(DateFormatUtils.formatLocalDateTime(userEntity.getRegistrationDate()));
-    // 用户状态：0-正常，1-禁用，null默认为正常
-    responseDTO.setIsDisabled(userEntity.getUserState() != null && userEntity.getUserState() == 1);
+    // 用户状态：1-正常，0-禁用，null时默认正常
+    responseDTO.setIsDisabled(userEntity.getUserState() != null && userEntity.getUserState() == 0);
     return responseDTO;
   }
 
@@ -666,11 +666,11 @@ public class AdminServiceImpl implements AdminService {
 
     try {
       // 更新用户状态
-      userEntity.setUserState(requestDTO.getIsDisabled() ? 1 : 0); // 0: 正常, 1: 禁用
+      userEntity.setUserState(requestDTO.getIsDisabled() ? 0 : 1); // 1: 正常, 0: 禁用
       userEntity.setUpdateTime(LocalDateTime.now());
 
       int updateCount = userMapper.updateById(userEntity);
-      if (updateCount != 1) {
+      if (updateCount == 0) {
         log.error("更新用户状态失败，userId={}，影响行数={}", userId, updateCount);
         throw new BusinessException(SERVER_ERROR.getCode(), "更新用户状态失败");
       }
