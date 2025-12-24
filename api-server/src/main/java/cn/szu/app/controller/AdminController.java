@@ -110,4 +110,12 @@ public class AdminController {
     return ApiResponse.ok(result);
   }
 
+  @PatchMapping("/blogs/{blogId}")
+  public ApiResponse<AdminBlogEditResponseDTO> adminBlogEdit(@PathVariable("blogId") Long blogId, @RequestBody AdminBlogEditRequestDTO dto) {
+
+    AdminBlogEditResponseDTO result = adminService.editBlog(blogId, dto);
+
+    return ApiResponse.ok(result);
+  }
+
 }

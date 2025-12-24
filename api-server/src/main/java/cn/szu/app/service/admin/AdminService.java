@@ -30,4 +30,5 @@ public interface AdminService {
   AdminUserStatusUpdateResponseDTO updateUserStatus(Long userId, AdminUserStatusUpdateRequestDTO requestDTO);
   AdminUserBatchStatusResponseDTO setUserBatchStatus(List<Long> userIds, Boolean isDisabled);
   AdminBlogBatchDeleteResponseDTO deleteBlogBatch(List<Long> blogIds);
+  AdminBlogEditResponseDTO editBlog(Long blogId, AdminBlogEditRequestDTO dto);
 }

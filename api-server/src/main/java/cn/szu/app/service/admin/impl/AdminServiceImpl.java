@@ -10,15 +10,12 @@ import static cn.szu.app.common.enums.ErrorCode.UNAUTHORIZED;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import cn.szu.app.common.enums.*;
 import cn.szu.app.model.dto.admin.*;
+import cn.szu.app.model.dto.blog.BlogUpdateResponeseDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -822,4 +819,61 @@ public class AdminServiceImpl implements AdminService {
 
     return result;
   }
+
+  /** 动态编辑
+   *
+   * @param blogId
+   * @param dto
+   * @return 更新结果
+   */
+  @Override
+  @Transactional(rollbackFor = Exception.class)
+  public AdminBlogEditResponseDTO editBlog(Long blogId, AdminBlogEditRequestDTO dto) {
+
+    if (blogId == null || blogId <= 0) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "blogId 不合法");
+    }
+    if (dto == null || dto.getContent() == null || dto.getContent().trim().isEmpty()) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "content 不能为空");
+    }
+    if (dto.getStatus() < 0 || dto.getStatus() > 3) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "status 不合法");
+    }
+
+    log.info("开始查询动态{}...", blogId);
+    QueryWrapper<BlogEntity> wrapper = new QueryWrapper<>();
+    wrapper.eq("blog_id", blogId);
+
+    BlogEntity blog = blogMapper.selectOne(wrapper);
+
+    if(blog == null) {
+      log.error("动态查询失败, 动态{}不存在", blogId);
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "动态不存在");
+    }
+
+    String newContent = dto.getContent().trim();
+
+    LocalDateTime now = LocalDateTime.now();
+    UpdateWrapper<BlogEntity> updateWrapper = new UpdateWrapper<>();
+    updateWrapper.eq("blog_id", blogId)
+      .set("content", newContent)
+      .set("status", dto.getStatus())
+      .set("is_edited", 1)
+      .set("update_time", now);
+
+    int row = blogMapper.update(null, updateWrapper);
+    if (row != 1) {
+      log.error("修改动态{}失败, 数据库异常, affectedRows={}", blogId, row);
+      throw new BusinessException(ErrorCode.SERVER_ERROR);
+    }
+
+    log.info("更新动态 {} 完毕", blogId);
+
+    AdminBlogEditResponseDTO updateResult = new AdminBlogEditResponseDTO();
+    updateResult.setBlogId(blogId);
+    updateResult.setUpdatedTime(DateFormatUtils.formatLocalDateTime(now));
+
+    return updateResult;
+  }
+
 }
