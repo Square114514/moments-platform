@@ -35,6 +35,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * 上传服务单元测试：说明每个用例的输入数据与预期输出（或异常）。
+ */
 @ExtendWith(MockitoExtension.class)
 class UploadServiceImplTest {
 
@@ -68,6 +71,9 @@ class UploadServiceImplTest {
    *  上传图片单元测试
    */
 
+  /**
+   * 输入：合法 PNG 20x10、小文件；预期：生成原图+缩略图、返回 URL，媒体记录入库且尺寸/格式正确。
+   */
   @Test
   void uploadImage_success() throws Exception {
     doAnswer(invocation -> {
@@ -104,6 +110,9 @@ class UploadServiceImplTest {
     assertThat(saved.getPreviewPath()).contains("thumb_");
   }
 
+  /**
+   * 输入：content-type=text/plain 但扩展名 png；预期：抛 BusinessException，未入库。
+   */
   @Test
   void uploadImage_invalidContentType() throws Exception {
     MockMultipartFile file = new MockMultipartFile(
@@ -117,6 +126,9 @@ class UploadServiceImplTest {
     verify(mediaMapper, never()).insert(any(MediaEntity.class));
   }
 
+  /**
+   * 输入：扩展名 gif（不在白名单）；预期：抛 BusinessException，未入库。
+   */
   @Test
   void uploadImage_invalidExtension() throws Exception {
     MockMultipartFile file = buildImageFile("bad.gif", "image/gif", 5, 5);
@@ -128,6 +140,9 @@ class UploadServiceImplTest {
     verify(mediaMapper, never()).insert(any(MediaEntity.class));
   }
 
+  /**
+   * 输入：超出 5MB 的图片字节；预期：抛 BusinessException，未入库。
+   */
   @Test
   void uploadImage_oversize() throws Exception {
     byte[] oversized = new byte[(int) (5 * 1024 * 1024 + 1)];
@@ -149,6 +164,10 @@ class UploadServiceImplTest {
 
   /**
    * 测试: 上传 MP4 成功, 返回正确的DTO
+   */
+  /**
+   * 输入：合法 MP4，小文件，探测元数据宽1920高1080时长12s，成功生成封面。
+   * 预期：返回 DTO 含视频/封面 URL 和元数据，视频与封面文件存在，媒体记录入库。
    */
   @Test
   void uploadVideo_success() throws Exception {
@@ -209,6 +228,9 @@ class UploadServiceImplTest {
     assertThat(saved.getDuration()).isEqualTo(12);
   }
 
+  /**
+   * 输入：content-type=text/plain 的 mp4；预期：抛 BusinessException，未入库。
+   */
   @Test
   void uploadVideo_invalidContentType() {
     MockMultipartFile file = new MockMultipartFile("file", "video.mp4", "text/plain", new byte[10]);
@@ -220,6 +242,9 @@ class UploadServiceImplTest {
     verify(mediaMapper, never()).insert(any(MediaEntity.class));
   }
 
+  /**
+   * 输入：扩展名 avi（不在白名单）；预期：抛 BusinessException，未入库。
+   */
   @Test
   void uploadVideo_invalidExtension() {
     MockMultipartFile file = new MockMultipartFile("file", "video.avi", "video/avi", new byte[10]);
@@ -231,6 +256,9 @@ class UploadServiceImplTest {
     verify(mediaMapper, never()).insert(any(MediaEntity.class));
   }
 
+  /**
+   * 输入：空文件 mp4；预期：抛 BusinessException，未入库。
+   */
   @Test
   void uploadVideo_emptyFile() {
     MockMultipartFile file = new MockMultipartFile("file", "video.mp4", "video/mp4", new byte[0]);

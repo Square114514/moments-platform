@@ -27,6 +27,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+/**
+ * 博客更新接口单元测试：标注每个用例的输入与预期输出/异常。
+ */
 @ExtendWith(MockitoExtension.class)
 class UpdateBlogV2ServiceTest {
 
@@ -38,6 +41,9 @@ class UpdateBlogV2ServiceTest {
 
   @InjectMocks BlogServiceImpl blogService;
 
+  /**
+   * 输入：请求更新不存在的博客；预期：抛 PARAM_INVALID，未更新。
+   */
   @Test
   void updatePost_blogNotFound_shouldThrowParamInvalid() {
     when(blogMapper.selectOne(any())).thenReturn(null);
@@ -51,6 +57,9 @@ class UpdateBlogV2ServiceTest {
     verify(blogMapper, never()).updateById(any(BlogEntity.class));
   }
 
+  /**
+   * 输入：请求人不是作者；预期：抛 UNAUTHORIZED，未更新。
+   */
   @Test
   void updatePost_notOwner_shouldThrowUnauthorized() {
     BlogEntity existing = new BlogEntity();
@@ -67,6 +76,9 @@ class UpdateBlogV2ServiceTest {
     verify(blogMapper, never()).updateById(any(BlogEntity.class));
   }
 
+  /**
+   * 输入：作者更新但 mapper 返回 0（更新失败）；预期：抛 SERVER_ERROR。
+   */
   @Test
   void updatePost_updateFailed_shouldThrowServerError() {
     BlogEntity existing = new BlogEntity();
@@ -84,6 +96,9 @@ class UpdateBlogV2ServiceTest {
     assertEquals(ErrorCode.SERVER_ERROR.getCode(), ex.getCode());
   }
 
+  /**
+   * 输入：距离创建超过 24h；预期：抛 BLOG_EDIT_EXPIRED，未更新。
+   */
   @Test
   void updatePost_expired_shouldThrowBlogEditExpired() {
     BlogEntity existing = new BlogEntity();
@@ -101,6 +116,9 @@ class UpdateBlogV2ServiceTest {
     verify(blogMapper, never()).update(any(), any());
   }
 
+  /**
+   * 输入：作者在有效期内更新内容；预期：内容更新成功，返回 DTO 含新内容且 isEdited 为 true。
+   */
   @Test
   void updatePost_success_shouldUpdateContent_andReturnEditedTrue() {
     LocalDateTime t0 = LocalDateTime.now().minusHours(1);

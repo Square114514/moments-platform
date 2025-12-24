@@ -30,6 +30,9 @@ import java.time.LocalDate;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * 上传服务实现：负责图片、视频文件的校验、落盘、生成预览和入库。
+ */
 @Slf4j
 @Service
 public class UploadServiceImpl implements UploadService {
@@ -48,6 +51,9 @@ public class UploadServiceImpl implements UploadService {
     this.ffmpegService = ffmpegService;
   }
 
+  /**
+   * 图片上传：校验 -> 存储原图 -> 生成缩略图 -> 保存媒体记录。
+   */
   @Override
   public UploadResultDTO uploadImage(MultipartFile file, Long uploaderId) {
 
@@ -135,6 +141,9 @@ public class UploadServiceImpl implements UploadService {
     );
   }
 
+  /**
+   * 视频上传：校验 -> 存储视频 -> 抽取封面 -> 读取元数据 -> 保存媒体记录。
+   */
   @Override
   public VideoUploadResultDTO uploadVideo(MultipartFile file, Long uploaderId) {
     long startTimeMs = System.currentTimeMillis();
