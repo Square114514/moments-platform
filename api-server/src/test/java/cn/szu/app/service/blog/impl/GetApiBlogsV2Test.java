@@ -1,12 +1,14 @@
 package cn.szu.app.service.blog.impl;
 
 import cn.szu.app.common.enums.BlogStatus;
+import cn.szu.app.common.enums.DeleteFlag;
 import cn.szu.app.common.enums.MediaTypeEnum;
 import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.config.UploadProperties;
 import cn.szu.app.mapper.*;
 import cn.szu.app.model.dto.blog.BlogBoardResponseV2DTO;
 import cn.szu.app.model.entity.*;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,13 +37,16 @@ class GetApiBlogsV2Test {
 
   @Test
   void getBlogBoardV2_shouldReturnPageWithItems() {
-    // 固定 URL 生成前缀（和 V1 一样）
+    // 测试说明
+    // 正常分页返回一条博客
+    // 返回值包含 author commentCount mediaList
+    // mediaList 中 url previewUrl width height 等字段正确
+
     when(uploadProperties.getBaseUrl()).thenReturn("http://localhost:8080/");
     when(uploadProperties.getPublicPrefix()).thenReturn("uploads");
 
     LocalDateTime t = LocalDateTime.of(2025, 12, 2, 11, 0);
 
-    // 1) blog page
     BlogEntity blog = new BlogEntity();
     blog.setBlogId(101L);
     blog.setUserId(1L);
@@ -58,7 +63,6 @@ class GetApiBlogsV2Test {
 
     when(blogMapper.selectPage(any(Page.class), any())).thenReturn(page);
 
-    // 2) blog_media -> media（V2：mediaList）
     BlogMediaEntity bm = new BlogMediaEntity();
     bm.setBlogId(101L);
     bm.setMediaId(501L);
@@ -72,23 +76,18 @@ class GetApiBlogsV2Test {
     media.setMediaType(MediaTypeEnum.IMAGE);
     media.setWidth(100);
     media.setHeight(200);
-    // duration 对 IMAGE 一般为空
     when(mediaMapper.selectBatchIds(anyCollection())).thenReturn(List.of(media));
 
-    // 3) author
     UserEntity user = new UserEntity();
     user.setUserId(1L);
     user.setNickname("nick1");
     user.setAvatar("av1");
     when(userMapper.selectBatchIds(anyCollection())).thenReturn(List.of(user));
 
-    // 4) comment count group by
     when(commentMapper.selectMaps(any())).thenReturn(List.of(Map.of("blogId", 101L, "cnt", 3)));
 
-    // 5) call
     BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
 
-    // 6) assert page
     assertEquals(1L, dto.getTotal());
     assertEquals(1, dto.getBlogList().size());
 
@@ -98,16 +97,14 @@ class GetApiBlogsV2Test {
     assertEquals(DateFormatUtils.formatLocalDateTime(t), item.getPublishTime());
     assertEquals(3, item.getCommentCount());
 
-    // 7) assert author
     assertNotNull(item.getAuthor());
     assertEquals("nick1", item.getAuthor().getNickname());
 
-    // 8) assert mediaList（V2 核心）
     assertNotNull(item.getMediaList());
     assertEquals(1, item.getMediaList().size());
 
     BlogBoardResponseV2DTO.MediaItem m0 = item.getMediaList().get(0);
-    assertEquals("image", m0.getMediaType()); // 只允许 image/video
+    assertEquals("image", m0.getMediaType());
     assertEquals("http://localhost:8080/uploads/img-url", m0.getUrl());
     assertEquals("http://localhost:8080/uploads/img-preview-url", m0.getPreviewUrl());
     assertEquals(100, m0.getWidth());
@@ -117,6 +114,10 @@ class GetApiBlogsV2Test {
 
   @Test
   void getBlogBoardV2_shouldFilterNonImageVideoMedia() {
+    // 测试说明
+    // mediaMapper 返回 audio 和 video
+    // 最终 mediaList 只保留 video
+
     when(uploadProperties.getBaseUrl()).thenReturn("http://localhost:8080/");
     when(uploadProperties.getPublicPrefix()).thenReturn("uploads");
 
@@ -148,7 +149,6 @@ class GetApiBlogsV2Test {
 
     when(blogMediaMapper.selectList(any())).thenReturn(List.of(bm1, bm2));
 
-    // 一个 AUDIO（应被过滤） + 一个 VIDEO（保留）
     MediaEntity audio = new MediaEntity();
     audio.setMediaId(601L);
     audio.setMediaType(MediaTypeEnum.AUDIO);
@@ -176,12 +176,238 @@ class GetApiBlogsV2Test {
     assertEquals(1, dto.getBlogList().size());
     BlogBoardResponseV2DTO.BlogItem item = dto.getBlogList().get(0);
 
-    // AUDIO 被过滤，只剩 VIDEO
     assertNotNull(item.getMediaList());
     assertEquals(1, item.getMediaList().size());
     assertEquals("video", item.getMediaList().get(0).getMediaType());
     assertEquals("http://localhost:8080/uploads/v.mp4", item.getMediaList().get(0).getUrl());
     assertEquals("http://localhost:8080/uploads/v.jpg", item.getMediaList().get(0).getPreviewUrl());
     assertEquals(12, item.getMediaList().get(0).getDuration());
+  }
+
+  @Test
+  void getBlogBoardV2_shouldReturnEmpty_whenPageRecordsEmpty() {
+    // 测试说明
+    // 分页查询返回空 records 时直接返回空列表
+    // 不应继续查询作者 评论 媒体
+
+    Page<BlogEntity> page = new Page<>(1, 10);
+    page.setRecords(Collections.emptyList());
+    page.setTotal(0);
+    page.setCurrent(1);
+    page.setSize(10);
+
+    when(blogMapper.selectPage(any(Page.class), any())).thenReturn(page);
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+
+    assertNotNull(dto);
+    assertEquals(0L, dto.getTotal());
+    assertNotNull(dto.getBlogList());
+    assertEquals(0, dto.getBlogList().size());
+
+    verify(blogMapper).selectPage(any(Page.class), any(LambdaQueryWrapper.class));
+    verifyNoInteractions(userMapper, commentMapper, blogMediaMapper, mediaMapper, uploadProperties);
+  }
+
+  @Test
+  void getBlogBoardV2_shouldTruncateContentAndAppendEllipsis_whenLongerThan50() {
+    // 测试说明
+    // 返回 item 内容超过 50 时应截断前 50 并追加省略号
+    // 不做首位空格处理
+
+    LocalDateTime t = LocalDateTime.of(2025, 12, 2, 13, 0);
+
+    String longContent = "  01234567890123456789012345678901234567890123456789XYZ";
+    assertTrue(longContent.length() > 50);
+
+    BlogEntity blog = new BlogEntity();
+    blog.setBlogId(301L);
+    blog.setUserId(3L);
+    blog.setContent(longContent);
+    blog.setPublishTime(t);
+    blog.setStatus(BlogStatus.PUBLISHED);
+    blog.setIsDeleted(DeleteFlag.NOT_DELETED.getCode());
+
+    Page<BlogEntity> page = new Page<>(1, 10);
+    page.setRecords(List.of(blog));
+    page.setTotal(1);
+    page.setCurrent(1);
+    page.setSize(10);
+
+    when(blogMapper.selectPage(any(Page.class), any())).thenReturn(page);
+
+    when(blogMediaMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    when(userMapper.selectBatchIds(anyCollection())).thenReturn(List.of(new UserEntity() {{
+      setUserId(3L);
+      setNickname("nick3");
+      setAvatar("av3");
+    }}));
+
+    when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+
+    assertNotNull(dto);
+    assertEquals(1, dto.getBlogList().size());
+
+    BlogBoardResponseV2DTO.BlogItem item = dto.getBlogList().get(0);
+    assertNotNull(item.getContent());
+    assertEquals(longContent.substring(0, 50) + "...", item.getContent());
+    assertTrue(item.getContent().startsWith("  "));
+    assertEquals(53, item.getContent().length());
+
+    verifyNoInteractions(uploadProperties);
+  }
+
+  @Test
+  void getBlogBoardV2_shouldNotModifyContent_whenNullOrShort() {
+    // 测试说明
+    // item 内容为 null 时不处理
+    // item 内容长度不超过 50 时不处理
+
+    LocalDateTime t = LocalDateTime.of(2025, 12, 2, 14, 0);
+
+    BlogEntity blog1 = new BlogEntity();
+    blog1.setBlogId(401L);
+    blog1.setUserId(4L);
+    blog1.setContent(null);
+    blog1.setPublishTime(t);
+    blog1.setStatus(BlogStatus.PUBLISHED);
+    blog1.setIsDeleted(DeleteFlag.NOT_DELETED.getCode());
+
+    BlogEntity blog2 = new BlogEntity();
+    blog2.setBlogId(402L);
+    blog2.setUserId(5L);
+    blog2.setContent("short content");
+    blog2.setPublishTime(t);
+    blog2.setStatus(BlogStatus.PUBLISHED);
+    blog2.setIsDeleted(DeleteFlag.NOT_DELETED.getCode());
+
+    Page<BlogEntity> page = new Page<>(1, 10);
+    page.setRecords(List.of(blog1, blog2));
+    page.setTotal(2);
+    page.setCurrent(1);
+    page.setSize(10);
+
+    when(blogMapper.selectPage(any(Page.class), any())).thenReturn(page);
+
+    when(blogMediaMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    when(userMapper.selectBatchIds(anyCollection())).thenReturn(List.of(
+      new UserEntity() {{
+        setUserId(4L);
+        setNickname("n4");
+      }},
+      new UserEntity() {{
+        setUserId(5L);
+        setNickname("n5");
+      }}
+    ));
+
+    when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+
+    assertNotNull(dto);
+    assertEquals(2, dto.getBlogList().size());
+
+    BlogBoardResponseV2DTO.BlogItem item1 = dto.getBlogList().stream()
+      .filter(x -> Objects.equals(x.getBlogId(), 401L))
+      .findFirst().orElseThrow();
+
+    BlogBoardResponseV2DTO.BlogItem item2 = dto.getBlogList().stream()
+      .filter(x -> Objects.equals(x.getBlogId(), 402L))
+      .findFirst().orElseThrow();
+
+    assertNull(item1.getContent());
+    assertEquals("short content", item2.getContent());
+
+    verifyNoInteractions(uploadProperties);
+  }
+
+  @Test
+  void getBlogBoardV2_shouldUseDefaultCommentCountZero_whenSelectMapsEmpty() {
+    // 测试说明
+    // commentMapper.selectMaps 返回空时所有博客 commentCount 默认是 0
+
+    LocalDateTime t = LocalDateTime.of(2025, 12, 2, 15, 0);
+
+    BlogEntity blog = new BlogEntity();
+    blog.setBlogId(501L);
+    blog.setUserId(6L);
+    blog.setContent("hello");
+    blog.setPublishTime(t);
+    blog.setStatus(BlogStatus.PUBLISHED);
+    blog.setIsDeleted(DeleteFlag.NOT_DELETED.getCode());
+
+    Page<BlogEntity> page = new Page<>(1, 10);
+    page.setRecords(List.of(blog));
+    page.setTotal(1);
+    page.setCurrent(1);
+    page.setSize(10);
+
+    when(blogMapper.selectPage(any(Page.class), any())).thenReturn(page);
+
+    when(blogMediaMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    when(userMapper.selectBatchIds(anyCollection())).thenReturn(List.of(new UserEntity() {{
+      setUserId(6L);
+      setNickname("nick6");
+      setAvatar("av6");
+    }}));
+
+    when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+
+    assertNotNull(dto);
+    assertEquals(1, dto.getBlogList().size());
+
+    BlogBoardResponseV2DTO.BlogItem item = dto.getBlogList().get(0);
+    assertEquals(0, item.getCommentCount());
+
+    verifyNoInteractions(uploadProperties);
+  }
+
+  @Test
+  void getBlogBoardV2_shouldAllowNullAuthor_whenUserBatchReturnsNull() {
+    // 测试说明
+    // userMapper.selectBatchIds 返回 null 时 author 允许为 null
+    // 仍然返回 item 并且不会抛异常
+
+    LocalDateTime t = LocalDateTime.of(2025, 12, 2, 16, 0);
+
+    BlogEntity blog = new BlogEntity();
+    blog.setBlogId(601L);
+    blog.setUserId(7L);
+    blog.setContent("hello");
+    blog.setPublishTime(t);
+    blog.setStatus(BlogStatus.PUBLISHED);
+    blog.setIsDeleted(DeleteFlag.NOT_DELETED.getCode());
+
+    Page<BlogEntity> page = new Page<>(1, 10);
+    page.setRecords(List.of(blog));
+    page.setTotal(1);
+    page.setCurrent(1);
+    page.setSize(10);
+
+    when(blogMapper.selectPage(any(Page.class), any())).thenReturn(page);
+
+    when(blogMediaMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    when(userMapper.selectBatchIds(anyCollection())).thenReturn(null);
+
+    when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+
+    assertNotNull(dto);
+    assertEquals(1, dto.getBlogList().size());
+
+    BlogBoardResponseV2DTO.BlogItem item = dto.getBlogList().get(0);
+    assertNull(item.getAuthor());
+
+    verifyNoInteractions(uploadProperties);
   }
 }

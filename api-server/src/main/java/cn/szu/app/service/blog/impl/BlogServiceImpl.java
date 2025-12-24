@@ -590,6 +590,19 @@ public class BlogServiceImpl implements BlogService {
 
     log.info("getMyBlogsV2 done, userId={}, items={}", userId, items.size());
 
+    // 内容截断 + 省略号
+    final int maxLen = 50; // 最大字数
+    for (MyBlogResponseV2DTO.BlogItem item : items) {
+      if (item == null) continue;
+
+      String content = item.getContent(); // 如果字段名不同，改这里
+      if (content == null) continue;
+
+      if (content.length() > maxLen) {
+        item.setContent(content.substring(0, maxLen) + "...");
+      }
+    }
+
     return BlogConverter.buildMyBlogResponseV2DTO(
       (int) resultPage.getCurrent(),
       (int) resultPage.getSize(),
