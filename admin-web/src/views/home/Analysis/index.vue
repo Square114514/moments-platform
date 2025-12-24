@@ -70,11 +70,11 @@ import monthlySalesOption from './chartOptions/monthlySalesOption.js';
 <style scoped>
 .data-card-list{
   display: flex;
-  gap:20px;
+  gap:10px;
   flex-wrap: wrap;
 }
 .analysis{
-  padding:20px;
+  padding:10px;
   width: 100%;
 }
 .data-card-item{
@@ -83,9 +83,9 @@ import monthlySalesOption from './chartOptions/monthlySalesOption.js';
 }
 .chart-list{
   display: flex;
-  gap:20px;
+  gap:10px;
   flex-wrap: wrap;
-  margin-top:20px;
+  margin-top:10px;
 }
 .chart-item{
   flex:1 1 400px;

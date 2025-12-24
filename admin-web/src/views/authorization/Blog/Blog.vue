@@ -264,8 +264,6 @@ const queryParams = reactive({
 // --- API 交互逻辑 ---
 
 // 获取表格数据
-// 获取表格数据
-// 获取表格数据
 const fetchTableData = async () => {
   loading.value = true;
   try {
@@ -278,27 +276,21 @@ const fetchTableData = async () => {
       endTime: queryParams.dateRange?.[1] || undefined,
       sort: 'time',
     };
-
     const res = await get('/api/admin/blogs', { params });
-
-    // 1. 第一层判断：确保 Axios 请求成功且业务 Code 为 0
     if (res && res.data && res.data.code === 0) {
-      
-      // 2. 取出业务数据包：对应日志里的 res.data.data
-      const resultData = res.data.data; 
+      const resultData = res.data.data;
 
       if (resultData) {
-        // 赋值列表
         tableData.value = resultData.blogList || [];
         
-        // 赋值分页信息 (修复 NaN 的关键)
-        // 你的日志显示 page 是 1, size 是 10，这里直接取
+        // ✅ 只更新总条数
         if (resultData.total !== undefined) total.value = Number(resultData.total);
-        if (resultData.page !== undefined) currentPage.value = Number(resultData.page);
-        if (resultData.size !== undefined) pageSize.value = Number(resultData.size);
+        
+        // ❌ 【删除这两行】不要用后端的 page/size 覆盖前端的，容易出 bug
+        // if (resultData.page !== undefined) currentPage.value = Number(resultData.page);
+        // if (resultData.size !== undefined) pageSize.value = Number(resultData.size);
       }
     } else {
-      // 容错处理
       ElMessage.error(res?.data?.msg || '获取数据失败');
     }
   } catch (error) {
@@ -465,8 +457,6 @@ const handleDelete = (row) => {
       // request.js 通常会处理网络错误弹窗，这里也可以补一个
     }
   }).catch(() => {
-    // 点击取消不做处理
-    console.log('取消删除');
   });
 };
 
