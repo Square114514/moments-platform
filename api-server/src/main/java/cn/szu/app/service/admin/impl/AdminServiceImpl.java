@@ -209,7 +209,7 @@ public class AdminServiceImpl implements AdminService {
     // 时间范围筛选
     if (StringUtils.hasText(startTime)) {
       try {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yy-MM-dd");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         LocalDate startDate = LocalDate.parse(startTime, formatter);
         LocalDateTime start = startDate.atStartOfDay();
         wrapper.ge(BlogEntity::getPublishTime, start);
@@ -223,7 +223,7 @@ public class AdminServiceImpl implements AdminService {
 
     if (StringUtils.hasText(endTime)) {
       try {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yy-MM-dd");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         LocalDate endDate = LocalDate.parse(endTime, formatter);
         LocalDateTime end = endDate.atTime(23, 59, 59);
         wrapper.le(BlogEntity::getPublishTime, end);

@@ -507,7 +507,7 @@ class AdminServiceImplTest {
 
     // 2. 执行方法
     AdminBlogPageResponseDTO result = adminService.getBlogPage(
-      request, 1, 10, null, "25-01-01", "25-01-15", "time", null);
+      request, 1, 10, null, "2025-01-01", "2025-01-15", "time", null);
 
     // 3. 仅验证核心业务结果
     assertNotNull(result);
