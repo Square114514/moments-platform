@@ -27,6 +27,7 @@
             查询
           </el-button>
           <el-button
+            class="refresh"
             :icon="Refresh"
             @click="handleReset"
           >
@@ -231,25 +232,23 @@
 import { ref, reactive, onMounted } from 'vue';
 import { Search, Refresh } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { get, del } from '../../../utils/api-utils/request'; // 假设你的 get 工具路径
+import { get, del, post } from '../../../utils/api-utils/request'; // 假设你的 get 工具路径
 import 'element-plus/es/components/message-box/style/css';
-// 1. 引入子组件 (注意路径，如果是同级目录用 ./)
 import BlogDetail from './BlogDetail.vue'; 
+import { useUserStore } from '../../../store/modules/user';
+import { useRouter } from 'vue-router';
 
-// ... 原有的 import ...
-
-// 2. 新增控制详情弹窗的状态
+const userStore = useUserStore();
+const router = useRouter();
 const detailVisible = ref(false); // 控制弹窗显示
 const currentBlogId = ref(null);    // 存放当前选中的行数据
 
-// ... 原有的代码 ...
 
-// 3. 修改 handleDetail 函数
 
 // --- 状态定义 ---
 const loading = ref(false);
 const currentPage = ref(1);
-const pageSize = ref(10);
+const pageSize = ref(15);
 const total = ref(0);
 const multipleSelection = ref([]);
 const tableData = ref([]);
@@ -279,23 +278,22 @@ const fetchTableData = async () => {
     const res = await get('/api/admin/blogs', { params });
     if (res && res.data && res.data.code === 0) {
       const resultData = res.data.data;
-
       if (resultData) {
         tableData.value = resultData.blogList || [];
         
-        // ✅ 只更新总条数
         if (resultData.total !== undefined) total.value = Number(resultData.total);
-        
-        // ❌ 【删除这两行】不要用后端的 page/size 覆盖前端的，容易出 bug
-        // if (resultData.page !== undefined) currentPage.value = Number(resultData.page);
-        // if (resultData.size !== undefined) pageSize.value = Number(resultData.size);
       }
+    }else if(res.data.code === 1002){
+      userStore.logout();
+      router.push('/login');
     } else {
       ElMessage.error(res?.data?.msg || '获取数据失败');
     }
   } catch (error) {
     console.error('Fetch Error:', error);
     ElMessage.error('网络异常，请稍后重试');
+    userStore.logout();
+    router.push('/login');
   } finally {
     loading.value = false;
   }
@@ -345,14 +343,39 @@ const handleCurrentChange = (val) => {
   fetchTableData();
 };
 
-// 分页大小改变
-// const handleSizeChange = (val) => {
-//   // 注意：v-model:page-size 此时已经自动更新了 pageSize.value
-//   currentPage.value = 1; // 改变每页显示条数时，通常重置回第一页
-//   fetchTableData();
-// };
+const handleBatchDelete = () => {
+  const selection = multipleSelection.value;
+  const count = selection.length;
+  if (count === 0) return;
 
-// --- 占位操作 (需后续对接删除/编辑接口) ---
+  ElMessageBox.confirm(
+    `确认要彻底删除选中的 ${count} 条动态吗？此操作不可恢复。`,
+    '删除警告',
+    { confirmButtonText: '确定删除', cancelButtonText: '取消', type: 'error' },
+  ).then(async () => {
+    try {
+      loading.value = true;
+      const ids = selection.map(item => item.blogId);
+      
+      const res = await post('/api/admin/blogs/batch-delete', { blogIds: ids });
+
+      if (res?.data?.code === 0) {
+        ElMessage.success(`删除成功，共删除 ${res.data.data?.deletedCount || 0} 条`);
+        // 如果删光了当前页，跳回上一页
+        if (tableData.value.length === count && currentPage.value > 1) {
+          currentPage.value--;
+        }
+        fetchTableData();
+      } else {
+        ElMessage.error(res?.data?.msg || '删除失败');
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      loading.value = false;
+    }
+  });
+};
 
 // 批量禁用动态
 // const handleBatchDisable = () => {
@@ -536,5 +559,9 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   margin-top: 20px;
+}
+
+.refresh{
+  margin: 0;
 }
 </style>

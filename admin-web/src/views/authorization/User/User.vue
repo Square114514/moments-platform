@@ -26,6 +26,7 @@
             搜索
           </el-button>
           <el-button
+            class="refresh"
             :icon="Refresh"
             @click="handleReset"
           >
@@ -165,13 +166,16 @@ import { Search, Refresh } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { get, patch, post } from '../../../utils/api-utils/request';
 import UserDetail from './UserDetail.vue'; 
-
+import { useUserStore } from '../../../store/modules/user';
+import { useRouter } from 'vue-router';
 // --- 状态定义 ---
+const router = useRouter();
+const userStore = useUserStore();
 const loading = ref(false);
 const batchLoading = ref(false);
 const searchKeyword = ref('');
 const currentPage = ref(1);
-const pageSize = ref(10);
+const pageSize = ref(15);
 const total = ref(0);
 const tableData = ref([]);
 const multipleSelection = ref([]);
@@ -210,12 +214,17 @@ const fetchUserList = async () => {
       const data = res.data.data;
       tableData.value = data.userList;
       total.value = data.total;
+    } else if(res.data.code === 1002){
+      userStore.logout();
+      router.push('/login');
     } else {
       ElMessage.error(res.data.msg || '获取用户列表失败');
     }
   } catch (error) {
     console.error(error);
     ElMessage.error('网络请求异常');
+    userStore.logout();
+    router.push('/login');
   } finally {
     loading.value = false;
   }
@@ -339,4 +348,5 @@ const handleBan = (row) => {
 .action-bar .el-button + .el-button { margin-left: 12px; }
 .total-info { font-size: 14px; color: #606266; margin-left: auto; }
 .pagination-container { display: flex; justify-content: flex-end; margin-top: 20px; }
+.refresh{ margin: 0; }
 </style>
