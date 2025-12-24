@@ -20,6 +20,9 @@ public interface BlogService {
   /*根据 blogId 获取动态详情*/
   BlogDetailResponseDTO getBlogDetail(Long blogId);
 
+  /*根据 blogId 获取动态详情V2*/
+  BlogDetailResponseV2DTO getBlogDetailV2(Long blogId, Long currUserId);
+
   /*发布动态*/
   BlogPostRespDTO postBlog(HttpServletRequest request, BlogPostRequestDTO dto);
 
