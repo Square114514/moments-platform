@@ -143,6 +143,47 @@ public class BlogController {
   }
 
   /**
+   * 获取我的动态列表V2
+   */
+  @GetMapping("/v2/my/blogs")
+  public ApiResponse<MyBlogResponseV2DTO> getMyBlogsV2(
+    @RequestAttribute("currUserId") Long currUserId,
+    @RequestParam(required = false, defaultValue = "1") int page,
+    @RequestParam(required = false, defaultValue = "10") int size,
+    @RequestParam(required = false, defaultValue = "time") String sort
+  ) {
+
+    // 1. 参数校验：page>=1, 1<=size<=100
+    if (page < 1 || size < 1 || size > 100) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "page 必须 >= 1 且 1 <= size <= 100"
+      );
+    }
+
+    // 2. sort：本迭代只需支持按发布时间倒序，非 time 按 time 处理
+    if (!"time".equals(sort)) {
+      sort = "time";
+    }
+
+    // 3. 直接用拦截器塞进来的 currUserId
+    MyBlogResponseV2DTO data = blogService.getMyBlogsV2(currUserId, page, size, sort);
+
+    // 4. 返回成功
+    return ApiResponse.ok(data);
+  }
+
+
+
+
+
+
+
+
+
+
+
+  /**
    * 在指定动态下发表评论
    */
   @PostMapping("/blogs/{blogId}/comments")

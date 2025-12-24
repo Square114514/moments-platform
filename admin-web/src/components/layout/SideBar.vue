@@ -61,7 +61,7 @@ let isExpandSideBar = inject('isExpandSideBar');
 
 .SideBar{
   width: 64px;
-  background-color: #303030;
+  background-color: #18222c; 
   height: 100%;
   position:fixed;
   top:0;

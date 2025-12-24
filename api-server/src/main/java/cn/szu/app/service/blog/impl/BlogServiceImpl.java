@@ -256,6 +256,52 @@ public class BlogServiceImpl implements BlogService {
   }
 
   /**
+   * 批量查询博客对应的媒体列表（按 sortOrder 排序）
+   * key = blogId, value = 该动态的 mediaList（已生成完整 url/previewUrl，且只保留 image/video）
+   */
+  private Map<Long, List<MyBlogResponseV2DTO.MediaItem>> queryMyMediaListV2ByBlogIds(Collection<Long> blogIds) {
+    if (blogIds == null || blogIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    LambdaQueryWrapper<BlogMediaEntity> bmQw = new LambdaQueryWrapper<>();
+    bmQw.in(BlogMediaEntity::getBlogId, blogIds)
+      .orderByAsc(BlogMediaEntity::getSortOrder);
+
+    List<BlogMediaEntity> blogMediaList = blogMediaMapper.selectList(bmQw);
+    if (blogMediaList == null || blogMediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Set<Long> mediaIds = blogMediaList.stream()
+      .map(BlogMediaEntity::getMediaId)
+      .collect(Collectors.toSet());
+
+    List<MediaEntity> mediaList = mediaMapper.selectBatchIds(mediaIds);
+    if (mediaList == null || mediaList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Map<Long, MediaEntity> mediaMap = mediaList.stream()
+      .collect(Collectors.toMap(MediaEntity::getMediaId, m -> m));
+
+    Map<Long, List<MyBlogResponseV2DTO.MediaItem>> result = new HashMap<>();
+
+    for (BlogMediaEntity bm : blogMediaList) {
+      MediaEntity media = mediaMap.get(bm.getMediaId());
+      if (media == null) continue;
+
+      // 转为 DTO（内部会过滤非 image/video，生成 url/previewUrl）
+      MyBlogResponseV2DTO.MediaItem item = BlogConverter.toMyBlogV2MediaItem(media, uploadProperties);
+      if (item == null) continue;
+
+      result.computeIfAbsent(bm.getBlogId(), id -> new ArrayList<>()).add(item);
+    }
+
+    return result;
+  }
+
+  /**
    * 一次性统计评论数：blogId -> count
    * 只统计：status=1(PUBLISHED) 且 is_deleted=0
    *
@@ -494,6 +540,64 @@ public class BlogServiceImpl implements BlogService {
       items
     );
   }
+
+  // ===== 2. 我的动态V2 /api/v2/my/blogs =====
+  @Override
+  public MyBlogResponseV2DTO getMyBlogsV2(Long userId, int page, int size, String sort) {
+
+    log.info("getMyBlogsV2 start, userId={}, page={}, size={}, sort={}", userId, page, size, sort);
+
+    Page<BlogEntity> mpPage = new Page<>(page, size);
+    LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
+
+    // 对齐接口说明：已发布且未删除
+    wrapper.eq(BlogEntity::getUserId, userId)
+      .eq(BlogEntity::getStatus, BlogStatus.PUBLISHED)
+      .eq(BlogEntity::getIsDeleted, DeleteFlag.NOT_DELETED.getCode());
+
+    if ("time".equals(sort)) {
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
+    }
+
+    Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
+    List<BlogEntity> blogs = resultPage.getRecords();
+
+    log.info("getMyBlogsV2 queried, userId={}, total={}, records={}",
+      userId, resultPage.getTotal(), (blogs == null ? 0 : blogs.size()));
+
+    if (blogs == null || blogs.isEmpty()) {
+      return BlogConverter.buildMyBlogResponseV2DTO(page, size, 0L, Collections.emptyList());
+    }
+
+    List<Long> blogIds = blogs.stream().map(BlogEntity::getBlogId).toList();
+
+    // 批量 mediaList（V2）
+    log.debug("getMyBlogsV2 batch query mediaList, blogIds.size={}", blogIds.size());
+    Map<Long, List<MyBlogResponseV2DTO.MediaItem>> mediaListMap = queryMyMediaListV2ByBlogIds(blogIds);
+
+    // 批量 commentCount
+    log.debug("getMyBlogsV2 batch query commentCount, blogIds.size={}", blogIds.size());
+    Map<Long, Integer> commentCountMap = queryCommentCountByBlogIds(blogIds);
+
+    // items：放进 converter 做转换
+    List<MyBlogResponseV2DTO.BlogItem> items = blogs.stream()
+      .map(blog -> BlogConverter.toMyBlogItemV2DTO(
+        blog,
+        commentCountMap.getOrDefault(blog.getBlogId(), 0),
+        mediaListMap.getOrDefault(blog.getBlogId(), Collections.emptyList())
+      ))
+      .collect(Collectors.toList());
+
+    log.info("getMyBlogsV2 done, userId={}, items={}", userId, items.size());
+
+    return BlogConverter.buildMyBlogResponseV2DTO(
+      (int) resultPage.getCurrent(),
+      (int) resultPage.getSize(),
+      resultPage.getTotal(),
+      items
+    );
+  }
+
 
   // ===== 3. 动态详情 /api/blogs/{blogId} =====
 

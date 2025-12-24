@@ -23,33 +23,45 @@
               <text class="name">
                 {{ displayName }}
               </text>
-              <text 
+              <text
                 v-if="userBio"
                 class="bio"
               >
                 {{ userBio }}
               </text>
             </view>
-            <view 
-              class="edit-btn"
-              @click="goToEditProfile"
-            >
-              <text class="edit-text">
-                编辑资料
-              </text>
+
+            <view class="btn-group">
+              <view
+                class="edit-btn"
+                @click="goToEditProfile"
+              >
+                <text class="edit-text">
+                  编辑资料
+                </text>
+              </view>
+              <view
+                class="logout-btn"
+                @click="confirmLogout"
+              >
+                <text class="logout-text">
+                  退出登录
+                </text>
+              </view>
             </view>
           </view>
         </view>
       </view>
+      
       <view class="tabs">
-        <text 
+        <text
           class="tab"
           :class="{ active: activeTab === 'moments' }"
           @click="activeTab = 'moments'"
         >
           动态
         </text>
-        <text 
+        <text
           class="tab"
           :class="{ active: activeTab === 'media' }"
           @click="activeTab = 'media'"
@@ -59,8 +71,7 @@
       </view>
     </view>
 
-    <!-- 动态列表 -->
-    <view 
+    <view
       v-if="activeTab === 'moments'"
       class="list"
     >
@@ -86,16 +97,47 @@
                   {{ formatDate(item.publishTime) }}
                 </text>
               </view>
+              
               <view class="content">
                 {{ item.content }}
               </view>
+
+              <view
+                v-if="item.mediaList && item.mediaList.length > 0"
+                class="media-container"
+              >
+                <view
+                  v-if="hasVideo(item.mediaList)"
+                  class="video-cover-wrapper"
+                  @click.stop="goToDetail(item.blogId)"
+                >
+                  <image
+                    class="main-img"
+                    :src="getVideoCover(item.mediaList)"
+                    mode="aspectFill"
+                  />
+                  <view class="video-play-badge">
+                    <view class="play-triangle" />
+                  </view>
+                </view>
+
+                <image
+                  v-else
+                  class="main-img"
+                  :src="item.mediaList[0].url"
+                  mode="widthFix"
+                  @click.stop="previewBlogImage(item.mediaList, 0)"
+                />
+              </view>
+
               <view class="footer-inline">
                 <text class="views">
-                  浏览 {{ item.viewCount || 0 }} 次
+                  {{ item.commentCount || 0 }} 评论
                 </text>
               </view>
             </view>
           </view>
+          
           <view
             class="more-btn"
             @click.stop="toggleActions(item.blogId)"
@@ -124,13 +166,6 @@
             </view>
           </view>
         </view>
-
-        <image
-          v-if="item.images && item.images.length > 0"
-          class="main-img"
-          :src="item.images[0]"
-          mode="widthFix"
-        />
       </view>
 
       <view
@@ -141,29 +176,38 @@
       </view>
     </view>
 
-    <!-- 媒体列表 -->
-    <view 
+    <view
       v-if="activeTab === 'media'"
       class="media-list"
     >
       <view
-        v-if="mediaImages.length === 0 && !loading"
+        v-if="allMediaItems.length === 0 && !loading"
         class="empty"
       >
         暂无媒体
       </view>
       <view class="media-grid">
         <view
-          v-for="(img, idx) in mediaImages"
+          v-for="(media, idx) in allMediaItems"
           :key="idx"
           class="media-item"
-          @click="previewImage(img, idx)"
+          @click="handleMediaClick(media)"
         >
           <image
             class="media-img"
-            :src="img"
+            :src="media.mediaType === 'video' ? (media.previewUrl || media.url) : media.url"
             mode="aspectFill"
           />
+          <view
+            v-if="media.mediaType === 'video'"
+            class="grid-video-mark"
+          >
+            <uni-icons
+              type="videocam-filled"
+              size="20"
+              color="#fff"
+            />
+          </view>
         </view>
       </view>
     </view>
@@ -171,21 +215,24 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
-import { get, del } from '@/utils/api-utils/request';
+import { get, del, post } from '@/utils/api-utils/request';
 import { useUserStore } from '@/store/user';
 import { useNavStore } from '@/store/nav';
 import NavBar from '@/components/NavBar.vue';
 
 const userStore = useUserStore();
 const navStore = useNavStore();
+
+// 数据状态
 const blogs = ref([]);
 const loading = ref(false);
 const actionId = ref(null);
 const activeTab = ref('moments');
-const mediaImages = ref([]);
+const allMediaItems = ref([]);
 
+// 用户信息计算属性
 const avatarUrl = computed(() => {
   return userStore.userInfo?.avatar || '/static/default-avatar.png';
 });
@@ -198,37 +245,75 @@ const userBio = computed(() => {
   return userStore.userInfo?.bio || '';
 });
 
+// --- 退出登录 ---
+const confirmLogout = () => {
+  uni.showModal({
+    title: '退出登录',
+    content: '确定要退出当前账号吗？',
+    success: (res) => {
+      if (res.confirm) {
+        handleLogout();
+      }
+    },
+  });
+};
+
+const handleLogout = async () => {
+  uni.showLoading({ title: '正在退出...' });
+  try {
+    await post('/api/auth/logout');
+    uni.removeStorageSync('token');
+    if (userStore.setUserInfo) userStore.setUserInfo(null);
+    if (userStore.setToken) userStore.setToken('');
+    uni.showToast({ title: '已退出登录', icon: 'success' });
+  } catch (err) {
+    console.error('Logout error', err);
+    uni.removeStorageSync('token');
+    uni.switchTab({ url: '/pages/profile/profile' });
+  } finally {
+    uni.hideLoading();
+  }
+};
+
+// --- 获取动态列表 (OpenAPI V2) ---
 const fetchMyBlogs = async () => {
+  if(!userStore.token)return;
   loading.value = true;
   try {
-    // 同时获取用户信息（包含bio）
     const [blogsRes, userRes] = await Promise.all([
-      get('/api/my/blogs', { params: { page: 1, size: 10 } }),
-      get('/api/user/me').catch(() => ({ code: -1 })), // 如果失败不影响主流程
+      // 使用 V2 接口
+      get('/api/v2/my/blogs', { params: { page: 1, size: 10, sort: 'time' } }),
+      get('/api/user/me').catch(() => ({ code: -1 })),
     ]);
-    
-    // 更新用户信息（包含bio）
+
+    // 更新用户信息
     if (userRes.code === 0 && userRes.data) {
       userStore.setUserInfo({
         ...userStore.userInfo,
         ...userRes.data,
       });
     }
-    
+
+    // 处理动态列表
     if (blogsRes.code === 0) {
-      blogs.value = (blogsRes.data?.blogList || []).map((b) => ({
+      const list = blogsRes.data?.blogList || [];
+      
+      // 数据映射
+      blogs.value = list.map((b) => ({
         blogId: b.blogId,
         content: b.content,
-        images: b.images || [],
+        // API 返回的就是 mediaList 对象数组
+        mediaList: b.mediaList || [],
         publishTime: b.publishTime,
         commentCount: b.commentCount || 0,
-        viewCount: b.viewCount || 0,
       }));
-      // 提取所有图片用于媒体标签页
-      mediaImages.value = [];
+
+      // 聚合所有媒体数据，用于媒体墙
+      allMediaItems.value = [];
       blogs.value.forEach(blog => {
-        if (blog.images && blog.images.length > 0) {
-          mediaImages.value.push(...blog.images);
+        if (blog.mediaList && blog.mediaList.length > 0) {
+          const itemsWithId = blog.mediaList.map(m => ({ ...m, blogId: blog.blogId }));
+          allMediaItems.value.push(...itemsWithId);
         }
       });
     } else {
@@ -242,6 +327,26 @@ const fetchMyBlogs = async () => {
   }
 };
 
+// --- 辅助函数 ---
+const hasVideo = (mediaList) => {
+  return mediaList && mediaList.some(m => m.mediaType === 'video');
+};
+
+const getVideoCover = (mediaList) => {
+  const video = mediaList.find(m => m.mediaType === 'video');
+  return video ? (video.previewUrl || video.url) : '';
+};
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return '--';
+  const date = new Date(dateStr);
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  return `${year}年${month}月${day}日`;
+};
+
+// --- 交互逻辑 ---
 const toggleActions = (id) => {
   actionId.value = actionId.value === id ? null : id;
 };
@@ -264,6 +369,7 @@ const deleteBlog = async (blogId) => {
     const res = await del(`/api/blogs/${blogId}`);
     if (res.code === 0) {
       blogs.value = blogs.value.filter((b) => b.blogId !== blogId);
+      allMediaItems.value = allMediaItems.value.filter(m => m.blogId !== blogId);
       uni.showToast({ title: '已删除', icon: 'success' });
     } else {
       uni.showToast({ title: res.msg || '删除失败', icon: 'none' });
@@ -274,46 +380,41 @@ const deleteBlog = async (blogId) => {
   }
 };
 
-const formatDate = (dateStr) => {
-  if (!dateStr) return '--';
-  const date = new Date(dateStr);
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
-  return `${year}年${month}月${day}日`;
-};
-
 const goToEditProfile = () => {
-  uni.navigateTo({
-    url: '/pages/profile/editProfile',
+  uni.navigateTo({ url: '/pages/profile/editProfile' });
+};
+
+const previewBlogImage = (mediaList, index) => {
+  const images = mediaList.filter(m => m.mediaType === 'image').map(m => m.url);
+  uni.previewImage({
+    urls: images,
+    current: index,
   });
 };
 
-const previewImage = (current, index) => {
-  uni.previewImage({
-    urls: mediaImages.value,
-    current: current,
-  });
+const handleMediaClick = (media) => {
+  if (media.mediaType === 'video') {
+    goToDetail(media.blogId);
+  } else {
+    uni.previewImage({
+      urls: [media.url],
+      current: 0,
+    });
+  }
 };
 
 const goToDetail = (blogId) => {
   navStore.setFromPage('/pages/profile/profile');
   navStore.setCurrentBlogId(blogId);
-  uni.switchTab({
-    url: '/pages/details/details',
-  });
+  uni.switchTab({ url: '/pages/details/details' });
 };
 
 const goToEdit = (blogId) => {
-  // 关闭下拉菜单
   actionId.value = null;
-  // 延迟一下确保下拉菜单关闭动画完成
   setTimeout(() => {
-    // 由于post页面在tabBar中，不能使用navigateTo，需要通过store传递参数
     navStore.setCurrentBlogId(blogId);
     navStore.setEditMode(true);
     navStore.setFromPage('/pages/profile/profile');
-    // 使用switchTab跳转
     uni.switchTab({
       url: '/pages/post/post',
       fail: (err) => {
@@ -328,9 +429,14 @@ const refresh = () => {
   fetchMyBlogs();
 };
 
-// 每次页面展示刷新
 onShow(() => {
   fetchMyBlogs();
+  navStore.setCurrentPage('/pages/profile/profile');
+});
+
+onMounted(() => {
+  fetchMyBlogs();
+  navStore.setCurrentPage('/pages/profile/profile');
 });
 
 defineExpose({ refresh });
@@ -373,7 +479,7 @@ defineExpose({ refresh });
 .avatar {
   width: 80px;
   height: 80px;
-  margin-top:-56px;
+  margin-top: -56px;
   border-radius: 50%;
   border: 2px solid #fff;
   background: #e5e7eb;
@@ -414,16 +520,38 @@ defineExpose({ refresh });
   line-height: 1.4;
 }
 
+.btn-group {
+  display: flex;
+  gap: 8px;
+}
+
 .edit-btn {
   display: flex;
   background: #66CCFF;
   border-radius: 20px;
-  padding: 8px 20px;
+  padding: 8px 16px;
+  align-items: center;
+  justify-content: center;
 }
 
 .edit-text {
   font-size: 14px;
   color: #fff;
+  font-weight: 500;
+}
+
+.logout-btn {
+  display: flex;
+  background: #f3f4f6;
+  border-radius: 20px;
+  padding: 8px 16px;
+  align-items: center;
+  justify-content: center;
+}
+
+.logout-text {
+  font-size: 14px;
+  color: #ef4444;
   font-weight: 500;
 }
 
@@ -437,8 +565,8 @@ defineExpose({ refresh });
   color: #6b7280;
   font-size: 16px;
   position: relative;
-  margin-top:16px;
-  padding:4px 21%;
+  margin-top: 16px;
+  padding: 4px 21%;
 }
 
 .tab.active {
@@ -466,7 +594,7 @@ defineExpose({ refresh });
 .card {
   background: #fff;
   border-radius: 0;
-  padding:7px 16px;
+  padding: 7px 16px;
   margin-bottom: 0;
   border-bottom: 1px solid #f0f0f0;
   position: relative;
@@ -521,6 +649,77 @@ defineExpose({ refresh });
   color: #6b7280;
 }
 
+.content {
+  font-size: 16px;
+  color: #111827;
+  line-height: 1.6;
+  word-wrap: break-word;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+
+.media-container {
+  margin-top: 4px;
+}
+
+.main-img {
+  width: 100%;
+  border-radius: 8px;
+  background: #e5e7eb;
+  object-fit: cover;
+}
+
+.video-cover-wrapper {
+  position: relative; 
+  width: 100%;
+  height: 200px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+}
+
+.video-cover-wrapper .main-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-play-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+}
+
+.play-triangle {
+  width: 0;
+  height: 0;
+  border-left: 14px solid #fff;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  transform: translateX(2px);
+}
+
+.footer-inline {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.views {
+  display: flex;
+  align-items: center;
+}
+
+/* 更多操作按钮及下拉 */
 .more-btn {
   position: relative;
   flex-shrink: 0;
@@ -553,50 +752,13 @@ defineExpose({ refresh });
   color: #ef4444;
 }
 
-.content {
-  font-size: 16px;
-  color: #111827;
-  line-height: 1.6;
-  margin-top: 4px;
-  word-wrap: break-word;
-  word-break: break-all;
-  white-space: pre-wrap;
-}
-
-.main-img {
-  width: 100%;
-  border-radius: 8px;
-  margin-top: 12px;
-  background: #e5e7eb;
-  object-fit: cover;
-}
-
-.footer {
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  color: #6b7280;
-  font-size: 14px;
-}
-
-.footer-inline {
-  margin-top: 4px;
-  font-size: 12px;
-  color: #9ca3af;
-}
-
-.views {
-  display: flex;
-  align-items: center;
-}
-
 .empty {
   text-align: center;
   color: #9ca3af;
   padding: 40%;
 }
 
+/* 媒体墙样式 */
 .media-list {
   padding: 0 0 80px;
   background: #fff;
@@ -610,6 +772,7 @@ defineExpose({ refresh });
 }
 
 .media-item {
+  position: relative;
   aspect-ratio: 1;
   overflow: hidden;
   background: #f0f0f0;
@@ -621,4 +784,15 @@ defineExpose({ refresh });
   object-fit: cover;
 }
 
+.grid-video-mark {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  background: rgba(0,0,0,0.4);
+  border-radius: 50%;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 </style>

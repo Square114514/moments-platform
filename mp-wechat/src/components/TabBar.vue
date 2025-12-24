@@ -54,7 +54,9 @@
 import { onShow } from '@dcloudio/uni-app';
 import { ref, onMounted } from 'vue';
 import { useUserStore } from '@/store/user';
+import { useNavStore } from '../store/nav';
 
+const navStore = useNavStore();
 const userStore = useUserStore();
 
 // 要添加按钮在这增加即可
@@ -94,18 +96,18 @@ const updateCurrentPage = () => {
 
 const handleTabClick = (item, index) => {
   if (item.isSpecial) {
-    // 检查登录状态
     if (!userStore.token) {
-      uni.navigateTo({
-        url: '/pages/profile/login',
+      uni.switchTab({
+        url: '/pages/profile/profile',
       });
       return;
+    } else {
+      uni.switchTab({
+        url: '/pages/post/post',
+      });
+      emit('specialAction', item);
+      return;
     }
-    uni.switchTab({
-      url: '/pages/post/post',
-    });
-    emit('specialAction', item);
-    return;
   }
 
   if (item.pagePath === currentPage.value) {

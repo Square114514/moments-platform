@@ -7,11 +7,7 @@
 -->
 <template>
   <div class="app-brand">
-    <img
-      src="../../assets/images/logo.png"
-      class="logo"
-      alt=""
-    >
+    <div class="logo-placeholder" />
     <h3
       v-show="isExpandSideBar"
       class="brand"
@@ -47,8 +43,41 @@ let isExpandSideBar = inject('isExpandSideBar');
 .brand {
     color: #fff;
     margin-left: 10px;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: bold;
+    font-weight: 600;
+    font-family: Avenir, 'Helvetica Neue', Arial, Helvetica, sans-serif;
     flex-shrink: 0;
+}
+.logo-placeholder {
+  width: 32px;
+  height: 32px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-placeholder::before,
+.logo-placeholder::after {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  transform: rotate(45deg);
+}
+
+.logo-placeholder::before {
+  background-color: rgba(64, 158, 255, 0.5); 
+  left: 2px;
+  top: 6px;
+}
+
+.logo-placeholder::after {
+  background-color: #409eff;
+  border: 2px solid #0b1a2a; 
+  left: 8px;
+  top: 0px;
 }
 </style>

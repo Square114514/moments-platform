@@ -25,6 +25,7 @@ public class UserEntity {
     private Integer gender;
     private LocalDate birthday;
     private String bio;
+    @TableField("user_state")
     private Integer userState;
     
     @TableField(fill = FieldFill.INSERT)

@@ -1,45 +1,41 @@
 import axios from 'axios';
+// 1. 引入你的 Store (注意路径要对)
+import { useUserStore } from '../../store/modules/user'; 
 
+// ... 基础配置保持不变 ...
 const baseURL = import.meta.env.VITE_API_BASE_URL || '/api';
-const defaultTimeout = Number(import.meta.env.VITE_API_TIMEOUT) || 10000;// ms
-
-const axiosInstance = axios.create({
-  baseURL:baseURL,
-  timeout: defaultTimeout,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+const service = axios.create({
+  baseURL,
+  timeout: 10000,
+  headers: { 'Content-Type': 'application/json' },
 });
 
-// 请求拦截器
-axiosInstance.interceptors.request.use(
+// 2. 修改请求拦截器
+service.interceptors.request.use(
   (config) => {
-    // 确保有 url 字段
+    // URL 处理逻辑 (保留你之前的)
     let url = config.url || '';
-
-    // 如果调用方传了完整的 /api 前缀，去掉它
-    if (url.startsWith('/api')) {
-      url = url.replace(/^\/api/, '');
-    }
-
-    // 确保以 / 开头
-    if (!url.startsWith('/')) {
-      url = '/' + url;
-    }
-
+    if (!url.startsWith('/')) url = '/' + url;
+    if (url.startsWith('/api')) url = url.replace(/^\/api/, '');
     config.url = url;
 
-    console.debug('[HTTP Request]', config.method?.toUpperCase(), config.baseURL + config.url, config);
+    // ============================================
+    // 👇 重点在这里：直接从 Pinia 拿 Token
+    // ============================================
+    const userStore = useUserStore(); 
+    
+    if (userStore.token) {
+      config.headers['Authorization'] = `Bearer ${userStore.token}`;
+    }
+    // ============================================
+
     return config;
   },
-  (error) => {
-    console.error('[HTTP Request Error]', error);
-    return Promise.reject(error);
-  },
+  (error) => Promise.reject(error),
 );
 
-// 响应拦截器：统一处理响应 / 错误
-axiosInstance.interceptors.response.use(
+// ... 响应拦截器保持不变 ...
+service.interceptors.response.use(
   (response) => {
     console.debug('[HTTP Response]', response.status, response.config.url, response.data);
     return response;
@@ -49,5 +45,4 @@ axiosInstance.interceptors.response.use(
     return Promise.reject(error);
   },
 );
-
-export default axiosInstance;
+export default service;

@@ -14,6 +14,9 @@ public interface BlogService {
   /*获取当前用户自己的动态列表*/
   MyBlogResponseDTO getMyBlogs(Long userId, int page, int size, String sort);
 
+  /*获取当前用户自己的动态列表V2*/
+  MyBlogResponseV2DTO getMyBlogsV2(Long currUserId, int page, int size, String sort);
+
   /*根据 blogId 获取动态详情*/
   BlogDetailResponseDTO getBlogDetail(Long blogId);
 

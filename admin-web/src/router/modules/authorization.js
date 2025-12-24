@@ -5,8 +5,8 @@
  * @lastModifiedBy 陈思宇
  * @lastModifiedDate 2025-12-20 21:15:00
  */
-import User from '../../views/authorization/User.vue';
-import Blog from '../../views/authorization/Blog.vue';
+import User from '../../views/authorization/User/User.vue';
+import Blog from '../../views/authorization/Blog/Blog.vue';
 
 export default [
   {

@@ -102,7 +102,7 @@ DROP TABLE IF EXISTS `moments_app`.`media` ;
 CREATE TABLE IF NOT EXISTS `moments_app`.`media` (
   `media_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '媒体资源id',
   `uploader_id` BIGINT UNSIGNED NOT NULL COMMENT '上传者id',
-  `file_name` VARCHAR(30) NULL COMMENT '文件名称',
+  `file_name` VARCHAR(255) NULL COMMENT '文件名称',
   `media_type` INT NOT NULL COMMENT '媒体类型\n1-图片\n2-视频\n3-音频（预留）',
   `media_path` VARCHAR(512) NOT NULL COMMENT '媒体资源的路径',
   `preview_path` VARCHAR(512) NULL DEFAULT NULL COMMENT '缩略图路径，\n视频时为封面图片路径\n默认为NULL',

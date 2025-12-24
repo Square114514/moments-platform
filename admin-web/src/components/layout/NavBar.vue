@@ -1,98 +1,119 @@
-<!-- 
- * @FileDescription: 顶部导航栏组件
- * @Author: 陈思宇
- * @Date: 2025-10-27 11:30:00
- * @LastEditors: 陈思宇
- * @LastEditTime: 2025-11-01 10:10:00
--->
 <template>
-  <div class="nav-bar">
+  <div 
+    class="nav-bar" 
+    :class="{ isExpandSideBar }"
+  >
     <div
-      class="expand-side-bar-button"
-      @click="expandSideBar"
+      class="hamburger-container"
+      @click="toggleSideBar"
     >
-      <svg
-        class="expand-side-bar-icon"
-        aria-hidden="true"
+      <el-icon
+        class="hamburger-icon"
+        :size="20"
       >
-        <use xlink:href="#icon-zhankai3" />
-      </svg>
+        <Fold v-if="isExpandSideBar" />
+        <Expand v-else />
+      </el-icon>
     </div>
 
-    <div class="nav-path">
+    <div class="breadcrumb-container">
       <NavPath />
     </div>
 
-    <UserMenu />
+    <div class="right-menu">
+      <UserMenu />
+    </div>
   </div>
 </template>
 
 <script setup>
 import { inject } from 'vue';
+// 引入 Element Plus 图标
+import { Fold, Expand } from '@element-plus/icons-vue';
+// 引入你的子组件
 import NavPath from './NavPath.vue';
 import UserMenu from './UserMenu.vue';
 
 /**
- * @type {import('vue').Ref<boolean>}
- * 从父组件App.vue注入的响应式变量，用于控制侧边栏的展开/收起
+ * 从父组件注入响应式变量
  */
 let isExpandSideBar = inject('isExpandSideBar');
 
-
 /**
  * @description: 切换侧边栏状态
- * @returns {void} 无返回值
  */
-function expandSideBar(){
+function toggleSideBar() {
   isExpandSideBar.value = !isExpandSideBar.value;
-  window.dispatchEvent(new Event('resize'));
+  
+  // 触发 resize 事件，防止 echarts 等图表组件因为宽度变化显示异常
+  setTimeout(() => {
+    window.dispatchEvent(new Event('resize'));
+  }, 300);
 }
 </script>
 
 <style scoped>
-.nav-bar{
-    background-color: #fff;
-    height: 50px;
-    display: flex;
-    align-items: center;
-    position: fixed;
-    top:0;
+.nav-bar {
+  /* 固定定位 */
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 999; /* 比侧边栏(1000)低一层，或者根据需求调整 */
+  
+  /* 关键：宽度和位置的过渡动画，需与 SideBar 的 transition 保持一致 */
+  /* 默认状态（收起时）: 左边距 64px */
+  left: 64px; 
+  width: calc(100% - 64px);
+  height: 50px;
+  
+  background-color: #fff;
+  /* 底部阴影，增加层次感 */
+  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+  
+  display: flex;
+  align-items: center;
+  transition: left 0.3s cubic-bezier(0.2, 0, 0, 1), width 0.3s cubic-bezier(0.2, 0, 0, 1);
 }
 
-.expand-side-bar-button{
-    height: 100%;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-}
-.expand-side-bar-button:hover{
-    background-color: #bcbcbc;
+/* 侧边栏展开时的状态 */
+.nav-bar.isExpandSideBar {
+  /* 展开时: 左边距 220px (对应 SideBar 的宽度) */
+  left: 220px;
+  width: calc(100% - 220px);
 }
 
-.expand-side-bar-icon{
-    width: 20px;
-    height: 20px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    fill:#000;
-    margin: 0 10px;
+/* 折叠按钮容器 */
+.hamburger-container {
+  height: 100%;
+  padding: 0 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  transition: background .3s;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.nav-path{
-    margin-left: 10px;
-    display: flex;
-    align-items: center;
+.hamburger-container:hover {
+  background: rgba(0, 0, 0, .025);
 }
 
-.nav-path, .nav-bar, .expand-side-bar-button{
-    display: flex;
-    align-items: center;
+.hamburger-icon {
+  color: #303133;
+  vertical-align: middle;
 }
 
-.home-icon{
-    width: 20px;
-    height: 20px;
-    margin-right: 5px;
+/* 面包屑区域 */
+.breadcrumb-container {
+  flex: 1; /* 占据剩余空间 */
+  margin-left: 10px;
+  display: flex;
+  align-items: center;
+}
+
+/* 右侧菜单区域 */
+.right-menu {
+  margin-right: 20px;
+  display: flex;
+  align-items: center;
 }
 </style>

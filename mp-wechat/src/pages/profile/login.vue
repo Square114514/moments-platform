@@ -99,20 +99,6 @@ const handleLogin = async () => {
         duration: 1500,
       });
       
-      // 登录成功后自动跳转
-      setTimeout(() => {
-        // 获取页面栈，检查是否有来源页面
-        const pages = getCurrentPages();
-        if (pages.length > 1) {
-          // 如果有上一页，返回上一页
-          uni.navigateBack();
-        } else {
-          // 否则跳转到首页
-          uni.switchTab({
-            url: '/pages/index/index',
-          });
-        }
-      }, 1500);
       
     } else {
       // 处理业务错误
@@ -166,7 +152,7 @@ const navigateToRegister = () => {
 
 <style scoped>
 .login-container {
-  min-height: 100vh;
+  min-height: 80vh;
   background-color: #fff;
   display: flex;
   align-items: center;

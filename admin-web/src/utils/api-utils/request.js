@@ -35,9 +35,15 @@ export function del(path, config) {
   return handleRequest('delete', path, axiosInstance.delete(path, config));
 }
 
+export function patch(path, data, config) {
+  return handleRequest('patch', path, axiosInstance.patch(path, data, config));
+}
+
 export default {
   get,
   post,
   put,
   delete: del,
+  patch,
 };
+
