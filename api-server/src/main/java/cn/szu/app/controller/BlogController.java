@@ -296,7 +296,6 @@ public class BlogController {
 
     // controller 里直接解析 Bearer token -> currUserId
     Long currUserId = resolveCurrUserIdOptional(request);
-
     BlogDetailResponseV2DTO dto = blogService.getBlogDetailV2(blogId, currUserId);
 
     if (dto == null) {
