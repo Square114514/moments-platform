@@ -107,19 +107,6 @@ const size = 10;
 let hasMore = ref(true);
 
 /**
- * 计算卡片高度
- * @param {string} selector CSS选择器
- * @returns {Promise<number>} 卡片高度
- */
-const getRect = (selector) => {
-  return new Promise((resolve) => {
-    uni.createSelectorQuery().select(selector).boundingClientRect((data) => {
-      resolve(data ? data.height : 0);
-    }).exec();
-  });
-};
-
-/**
  * @typedef {Object} BlogItem
  * @property {string} postId 博客ID
  * @property {string} authorName 作者昵称
