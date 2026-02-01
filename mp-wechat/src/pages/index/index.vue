@@ -1,3 +1,10 @@
+<!-- 
+  * @FileDescription: 小程序首页逻辑
+  * @Author: 陈思宇
+  * @Date: 2025-11-27 11:30:00
+  * @LastEditors: 陈思宇
+  * @LastEditTime: 2026-02-01 20:24:00
+-->
 <template>
   <view class="home">
     <NavBar title="朋友圈" />
@@ -35,14 +42,14 @@
       <view class="column">
         <postCard 
           v-for="(item) in leftColumn" 
-          :key="item.uniqueId" 
+          :key="item.blogId" 
           :data="item" 
         />
       </view>
       <view class="column">
         <postCard 
           v-for="(item) in rightColumn" 
-          :key="item.uniqueId" 
+          :key="item.blogId" 
           :data="item" 
         />
       </view>
@@ -51,8 +58,8 @@
     <view style="position:absolute;left:-9999px;top:-9999px;opacity:0;pointer-events:none;">
       <postCard 
         v-for="item in measureList" 
-        :id="'post-' + item.uniqueId" 
-        :key="item.uniqueId" 
+        :id="'post-' + item.blogId" 
+        :key="item.blogId" 
         :data="item" 
       />
     </view>
@@ -78,28 +85,32 @@ import postCard from './postCard.vue';
 import { get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 import { useNavStore } from '../../store/nav.js';
+
 const navStore = useNavStore();
 const userStore = useUserStore();
+
 let isLoggin = computed(() => {
   return !!userStore.token;
 }); 
+
+//瀑布流
 let leftColumn = ref([]);
 let rightColumn = ref([]);
 let leftHeight = 0;
 let rightHeight = 0;
 const measureList = ref([]);
 const isLoading = ref(false);
+
 // 分页控制
 let page = 1;
-const pageSize = 10;
+const size = 10;
 let hasMore = ref(true);
 
-// 工具函数 
-const generateUniqueId = () => {
-  return Date.now() + Math.random().toString(36).substr(2, 9);
-};
-
-// 测量元素高度
+/**
+ * 计算卡片高度
+ * @param {string} selector CSS选择器
+ * @returns {Promise<number>} 卡片高度
+ */
 const getRect = (selector) => {
   return new Promise((resolve) => {
     uni.createSelectorQuery().select(selector).boundingClientRect((data) => {
@@ -108,21 +119,36 @@ const getRect = (selector) => {
   });
 };
 
+/**
+ * @typedef {Object} BlogItem
+ * @property {string} postId 博客ID
+ * @property {string} authorName 作者昵称
+ * @property {string} avatarUrl 作者头像URL
+ * @property {string} text 博客文本内容
+ * @property {Array<string>} images 图片URL数组
+ * @property {Object|null} video 视频对象
+ * @property {number} commentCount 评论数量
+ */
+
+/**
+ * 获取博客列表数据
+ * @returns {Promise<BlogItem[]>} 博客列表数据
+ */
 const fetchData = async () => {
   if (!hasMore.value) return [];
   try {
     const responseBody = await get('/api/v2/blogs', {
       params: {
-        page: page,
-        size: pageSize,
+        page,
+        size,
         sort: 'time',
       },
     });
     if (responseBody && responseBody.code === 0 && responseBody.data) {
-      const { blogList: rawList = [], page: respPage = page, size: respSize = pageSize, total = 0 } = responseBody.data;
+      const { blogList: rawList = [], page: respPage = page, size: respSize = size, total = 0 } = responseBody.data;
 
       if (!Array.isArray(rawList) || rawList.length === 0) {
-        if ((respPage || page) * (respSize || pageSize) >= (total || 0)) {
+        if ((respPage || page) * (respSize || size) >= (total || 0)) {
           hasMore.value = false;
         }
         page = (respPage || page) + 1;
@@ -130,14 +156,15 @@ const fetchData = async () => {
       }
 
       const newItems = rawList.map(item => {
-        // mediaList -> images (only IMAGE types) and video (first VIDEO type)
         const medias = item.mediaList || [];
+        
+        //图片类型(一组)
         let imagesFromMedia = medias
           .filter(m => (m.mediaType || '').toUpperCase() === 'IMAGE')
           .map(m => m.url || m.previewUrl || '');
         let videoObj = null;
 
-        // v2 mediaList 优先解析 VIDEO
+        //视频类型(一个)
         const videoFromMedia = medias.find(m => (m.mediaType || '').toUpperCase() === 'VIDEO');
         if (videoFromMedia) {
           videoObj = {
@@ -149,29 +176,7 @@ const fetchData = async () => {
           };
         }
 
-        // 兼容旧版：如果 mediaList 为空或未包含 VIDEO，尝试从 images 数组中抽取 mp4 等视频链接
-        if (!videoObj) {
-          // 后端旧接口可能返回 item.images 为字符串数组，其中可能包含视频URL
-          const legacyImages = Array.isArray(item.images) ? item.images.slice() : [];
-          const videoExtRe = /\.(mp4|mov|m4v|webm)(\?|#|$)/i;
-          const vidIdx = legacyImages.findIndex(u => typeof u === 'string' && videoExtRe.test(u));
-          if (vidIdx !== -1) {
-            const videoUrl = legacyImages[vidIdx];
-            videoObj = { url: videoUrl, cover: '', duration: 0, width: 0, height: 0 };
-            legacyImages.splice(vidIdx, 1);
-            imagesFromMedia = legacyImages;
-          } else if (item.video || item.videoUrl) {
-            // 有些接口直接返回 video 或 videoUrl 字段
-            const v = item.video || item.videoUrl;
-            const url = typeof v === 'string' ? v : (v.url || v.videoUrl || '');
-            if (url) {
-              videoObj = { url, cover: (v.cover || v.previewUrl) || '', duration: v.duration || 0, width: v.width || 0, height: v.height || 0 };
-            }
-          }
-        }
-
         return {
-          uniqueId: generateUniqueId(),
           postId: item.blogId,
           authorName: item.author?.nickname || '未知用户',
           avatarUrl: item.author?.avatar || '../../static/default-avatar.png',
@@ -182,7 +187,7 @@ const fetchData = async () => {
           publishTime: item.publishTime,
         };
       });
-      if ((respPage || page) * (respSize || pageSize) >= (total || 0)) {
+      if ((respPage || page) * (respSize || size) >= (total || 0)) {
         hasMore.value = false;
       } else {
         hasMore.value = true;
@@ -196,25 +201,41 @@ const fetchData = async () => {
   }
   return [];
 };
-// 将数据分配到左右两列
+
+/**
+ * 平衡瀑布流两列高度，追加新数据
+ * @param {Array} list 
+ */
 const appendToWaterfall = async (list) => {
   if (!list || list.length === 0) return;
   measureList.value = list;
   await nextTick();
 
-  for (let i = 0; i < list.length; i++) {
-    const item = list[i];
-    const height = await getRect('#post-' + item.uniqueId);
-    if (height === 0) continue;
-    if (leftHeight <= rightHeight) {
-      leftColumn.value.push(item);
-      leftHeight += height;
-    } else {
-      rightColumn.value.push(item);
-      rightHeight += height;
+  const query = uni.createSelectorQuery();
+  list.forEach(item => {
+    query.select('#post-' + item.blogId).boundingClientRect();
+  });
+  query.exec((rects) => {
+    const newLeft = [];
+    const newRight = [];
+
+    for (let i = 0; i < rects.length; i++) {
+      const rect = rects[i];
+      const item = list[i];
+      const height = rect ? rect.height : 0;
+      if (height === 0) continue;
+      if (leftHeight <= rightHeight) {
+        newLeft.push(item);
+        leftHeight += height;
+      } else {
+        newRight.push(item);
+        rightHeight += height;
+      }
     }
-  }
-  measureList.value = [];
+    leftColumn.value.push(...newLeft);
+    rightColumn.value.push(...newRight);
+    measureList.value = [];
+  });
 };
 
 const loadData = async () => {
