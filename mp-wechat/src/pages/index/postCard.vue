@@ -1,3 +1,10 @@
+<!-- 
+  * @FileDescription: 小程序首页逻辑
+  * @Author: 陈思宇
+  * @Date: 2025-11-27 11:30:00
+  * @LastEditors: 陈思宇
+  * @LastEditTime: 2026-02-01 20:57:00
+-->
 <template>
   <view class="post-card">
     <view class="post-author">
@@ -82,6 +89,19 @@
 import { defineProps, computed } from 'vue';
 import { useNavStore } from '@/store/nav.js';
 const navStore = useNavStore();
+/**
+ * @typedef {Object} PostData
+  * @property {string} postId 博客ID
+  * @property {string} authorName 作者昵称
+  * @property {string} avatarUrl 作者头像URL
+  * @property {string} text 博客文本内容
+  * @property {Array<string>} images 图片URL数组
+  * @property {Object|null} video 视频对象
+  * @property {number} commentCount 评论数量
+ */
+/**
+ * @type { {data: PostData} }
+ */
 const props=defineProps({
   data:{
     type:Object,
@@ -92,13 +112,16 @@ const props=defineProps({
 const gridClass = computed(() => {
   const len = props.data?.images.length || 0;
 	
-	
-  if (len ===1 || len === 2) return 'grid-2';
-	
-  return 'grid-3';
+  if (len === 1) return 'grid-1';
+  else if (len === 2) return 'grid-2';
+  else return 'grid-3';
 });
 
-function goToDetail(id){
+/**
+ * 前往博客详情页
+ * @param id 博客ID
+ */
+const goToDetail = (id) => {
   navStore.setFromPage('/pages/index/index');
   navStore.setCurrentBlogId(id);
   try {
@@ -109,17 +132,16 @@ function goToDetail(id){
   uni.switchTab({
     url: '/pages/details/details',
   });
-} 
+}; 
 
+//视频封面
 const videoCoverSrc = computed(() => {
   const v = props.data && props.data.video;
   if (!v) return '';
   const cover = v.cover || '';
-  // 如果 cover 看起来是图片 URL，直接使用；否则使用通用占位图
   const imgExtRe = /\.(png|jpe?g|webp|gif)(\?|#|$)/i;
   if (cover && imgExtRe.test(cover)) return cover;
-  if (cover && /^https?:\/\//.test(cover)) return cover; // 尝试也显示
-  // 回退到项目内置占位图
+  if (cover && /^https?:\/\//.test(cover)) return cover; 
   return '/static/default-avatar.png';
 });
 </script>
