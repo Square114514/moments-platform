@@ -1,3 +1,10 @@
+<!-- 
+  * @FileDescription: 小程序详情页逻辑
+  * @Author: 陈思宇
+  * @Date: 2025-11-27 11:30:00
+  * @LastEditors: 陈思宇
+  * @LastEditTime: 2026-02-03 16:35:00
+-->
 <template>
   <view class="detail">
     <NavBar
@@ -136,10 +143,13 @@ const userStore = useUserStore();
 const page = ref(1);
 const size = ref(10);
 const currentBlogId = ref(0);
+
+//传递给子组件数据
 const postData = ref({ images: [], video: null });
+const commentList = ref([]);
+
 const hasMore = ref(true);
 const isLoading = ref(false);
-const commentList = ref([]);
 
 onShow(() => {
   const newId = navStore.currentBlogId;
@@ -162,38 +172,22 @@ onHide(() => {
   commentList.value = [];
 });
 
+/**
+ * 获取帖子详情
+ * @return {Promise<void>}
+ */
 const fetchDetail = async () => {
   try {
     const path = `/api/blogs/${currentBlogId.value}`;
     const responseBody = await get(path);
-    console.log('fetchDetail response:', responseBody);
     if (responseBody && responseBody.code === 0 && responseBody.data) {
       const data = responseBody.data;
-      // 兼容两种后端返回格式：
-      // 1) v2: 使用 mediaList（包含 IMAGE/VIDEO 单元）
-      // 2) 旧版: 直接返回 images 数组
       let images = [];
       let video = null;
-
-      if (Array.isArray(data.mediaList) && data.mediaList.length > 0) {
-        const medias = data.mediaList;
-        images = medias
-          .filter(m => (m.mediaType || '').toUpperCase() === 'IMAGE')
-          .map(m => m.url || m.previewUrl || '');
-        const videoRaw = medias.find(m => (m.mediaType || '').toUpperCase() === 'VIDEO');
-        if (videoRaw) {
-          video = {
-            url: videoRaw.url || '',
-            cover: videoRaw.previewUrl || videoRaw.url || '',
-            duration: videoRaw.duration || 0,
-            width: videoRaw.width || 0,
-            height: videoRaw.height || 0,
-          };
-        }
-      } else if (Array.isArray(data.images) && data.images.length > 0) {
-        // 兼容旧版：有时后台会把视频放在 images 数组里（URL 为 mp4/mov）
+      if (Array.isArray(data.images) && data.images.length > 0) {
         const legacyImages = data.images.slice();
         const videoExtRe = /\.(mp4|mov|m4v|webm)(\?|#|$)/i;
+        //一个视频
         const vidIdx = legacyImages.findIndex(u => typeof u === 'string' && videoExtRe.test(u));
         if (vidIdx !== -1) {
           const videoUrl = legacyImages[vidIdx];
@@ -204,12 +198,10 @@ const fetchDetail = async () => {
             width: 0,
             height: 0,
           };
-          // remove video url from images list
           legacyImages.splice(vidIdx, 1);
         }
         images = legacyImages;
       }
-
       postData.value = Object.assign({}, data, { images, video });
     }
   } catch (error) {
@@ -217,6 +209,10 @@ const fetchDetail = async () => {
   }
 };
 
+/**
+ * 获取评论列表
+ * @return {Promise<Array>} 本次请求获取到的格式化后的评论数组
+ */
 const fetchComment = async () => {
   if (!hasMore.value) return [];
   isLoading.value = true;
@@ -260,12 +256,19 @@ const fetchComment = async () => {
   }
 };
 
+/**
+ * 加载更多评论
+ */
 const loadMoreComments = () => {
   if(hasMore.value && !isLoading.value){
     fetchComment();
   }
 };
 
+/**
+ * 点击放大图片
+ * @param index 图片索引
+ */
 function previewImage(index) {
   uni.previewImage({
     current: index, 
@@ -273,23 +276,27 @@ function previewImage(index) {
   });
 }
 
+/**
+ * 添加评论
+ * @param newComment 评论
+ */
 function addComment(newComment){
   commentList.value.unshift(newComment);
 }
 
+/**
+ * 处理返回导航
+ */
 function handleBack() {
   const target = navStore.fromPage;
   if (target) {
-    // 清理记录，避免下次误用
     navStore.setFromPage(null);
     uni.switchTab({
       url: target,
       fail: () => {
-        // 如果不是 tabBar 页面，再尝试普通跳转
         uni.navigateTo({
           url: target,
           fail: () => {
-            // 最后兜底回首页
             uni.switchTab({ url: '/pages/index/index' });
           },
         });
@@ -303,6 +310,10 @@ function handleBack() {
   });
 }
 
+/**
+ * 删除评论
+ * @param id 评论ID
+ */
 const handleDeleteComment = async (id) => {
   try{
     const response = await del(`/api/comments/${id}`);
