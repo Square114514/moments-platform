@@ -1,3 +1,10 @@
+<!-- 
+  * @FileDescription: 小程序单个评论项组件
+  * @Author: 陈思宇
+  * @Date: 2025-11-27 11:30:00
+  * @LastEditors: 陈思宇
+  * @LastEditTime: 2026-02-03 16:43:00
+-->
 <template>
   <view
     class="comment"
@@ -29,7 +36,15 @@
 import { defineProps, defineEmits } from 'vue';
 import { useUserStore } from '@/store/user'; 
 
-// 定义 Props
+/**
+ * 评论项组件
+ * @props {Object} data - 评论数据对象
+ * @props {number} data.commentId - 评论ID
+ * @props {string} data.authorName - 作者昵称
+ * @props {string} data.authorAvatar - 作者头像URL
+ * @props {string} data.content - 评论内容
+ * @props {string} data.commentTime - 评论时间
+ */
 const props = defineProps({
   data: {
     type: Object,
@@ -41,6 +56,9 @@ const emit = defineEmits(['delete']);
 
 const userStore = useUserStore();
 
+/**
+ * 处理点击事件，显示操作菜单
+ */
 const handleClick = () => {
   const currentUserId = userStore.userInfo?.userId ? String(userStore.userInfo.userId) : null;
   const authorId = props.data.authorId ? String(props.data.authorId) : null;
@@ -61,6 +79,9 @@ const handleClick = () => {
   }
 };
 
+/**
+ * 处理删除确认
+ */
 const handleDeleteConfirm = () => {
   uni.showModal({
     title: '提示',

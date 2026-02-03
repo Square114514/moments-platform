@@ -1,3 +1,10 @@
+<!-- 
+  * @FileDescription: 小程序发送评论组件
+  * @Author: 陈思宇
+  * @Date: 2025-11-27 11:30:00
+  * @LastEditors: 陈思宇
+  * @LastEditTime: 2026-02-03 16:54:00
+-->
 <template>
   <view class="comment-module">
     <input
@@ -22,12 +29,21 @@ import { ref } from 'vue';
 import { post } from '../../utils/api-utils/request.js';
 const myComment = ref('');
 const emit = defineEmits(['comment']);
+
+/**
+ * 组件属性
+ * @prop {number} blogId - 文章ID
+ */
 const props = defineProps({
   blogId: {
     type: Number,
     required: true,
   },
 });
+
+/**
+ * 提交评论
+ */
 async function submitComment() {
   if (myComment.value.trim() === '') {
     uni.showToast({
@@ -62,7 +78,6 @@ async function submitComment() {
     uni.showToast({ title: '评论失败', icon: 'none' });
   }
 }
-
 </script>
 
 <style>
