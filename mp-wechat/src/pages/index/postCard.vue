@@ -7,7 +7,10 @@
 -->
 <template>
   <view class="post-card">
-    <view class="post-author">
+    <view 
+      class="post-author"
+      @click.stop="handleAvatarClick"
+    >
       <view>
         <img 
           class="post-author-avatar" 
@@ -88,6 +91,7 @@
 <script setup>
 import { defineProps, computed } from 'vue';
 import { useNavStore } from '@/store/nav.js';
+import { goToUserProfile } from '@/utils/navigation.js';
 import { formatPublishTime } from '@/utils/formatTime.js';
 const navStore = useNavStore();
 /**
@@ -121,6 +125,15 @@ const gridClass = computed(() => {
 const displayTime = computed(() => {
   return formatPublishTime(props.data.publishTime);
 });
+
+/**
+ * 点击头像 / 作者区域，跳转到个人主页
+ * 目前项目仅有自己的个人主页，因此不区分作者，后续可在此处透传 userId
+ */
+const handleAvatarClick = () => {
+  // 如果后续需要按作者区分，可从 props.data 中取出 authorId 传入
+  goToUserProfile();
+};
 
 /**
  * 前往博客详情页

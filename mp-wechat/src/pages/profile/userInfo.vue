@@ -16,6 +16,7 @@
           class="avatar"
           :src="avatarUrl"
           mode="aspectFill"
+          @click.stop="handleAvatarClick"
         />
         <view class="profile-info">
           <view class="name-row">
@@ -222,6 +223,7 @@ import { useUserStore } from '@/store/user';
 import { useNavStore } from '@/store/nav';
 import { formatPublishTime } from '@/utils/formatTime.js';
 import NavBar from '@/components/NavBar.vue';
+import { goToUserProfile } from '@/utils/navigation.js';
 
 const userStore = useUserStore();
 const navStore = useNavStore();
@@ -245,6 +247,14 @@ const displayName = computed(() => {
 const userBio = computed(() => {
   return userStore.userInfo?.bio || '';
 });
+
+/**
+ * 点击个人页头像时的处理
+ * 这里同样走全局的个人主页跳转，保持交互一致
+ */
+const handleAvatarClick = () => {
+  goToUserProfile();
+};
 
 // --- 退出登录 ---
 const confirmLogout = () => {
