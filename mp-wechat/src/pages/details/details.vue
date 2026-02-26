@@ -27,11 +27,14 @@
           加载中...
         </view>
 
-        <view
-          v-else-if="postData.content"
-          class="post"
-        >
-          <view class="author-info">
+          <view
+            v-else-if="postData.content"
+            class="post"
+          >
+          <view 
+            class="author-info"
+            @click.stop="handleAuthorClick"
+          >
             <image
               class="author-avatar"
               :src="postData.author?.avatar ? postData.author.avatar : '/static/default-avatar.png'"
@@ -137,6 +140,7 @@ import { del, get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 import { useNavStore } from '@/store/nav.js';
 import { formatPublishTime } from '@/utils/formatTime.js';
+import { goToUserProfile } from '@/utils/navigation.js';
 
 const navStore = useNavStore();
 const userStore = useUserStore();
@@ -317,6 +321,14 @@ function handleBack() {
     url: '/pages/index/index',
   });
 }
+
+/**
+ * 点击作者头像/昵称，跳转到个人主页
+ * 目前仅跳转到自己的主页，后续可根据 postData.author.userId 做区分
+ */
+const handleAuthorClick = () => {
+  goToUserProfile();
+};
 
 /**
  * 删除评论
