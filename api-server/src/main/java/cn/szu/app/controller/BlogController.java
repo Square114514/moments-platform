@@ -1,23 +1,21 @@
 package cn.szu.app.controller;
 
 import cn.szu.app.common.ApiResponse;
+import cn.szu.app.common.auth.PublicApi;
 import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.SessionType;
 import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.enums.ErrorCode;
-import cn.szu.app.common.auth.PublicApi;
-import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.TokenUtils;
 import cn.szu.app.model.dto.blog.*;
 import cn.szu.app.model.dto.comment.CommentCreateRequestDTO;
 import cn.szu.app.model.dto.comment.CommentCreateResponseDTO;
 import cn.szu.app.model.dto.comment.CommentPageResponseDTO;
+import cn.szu.app.model.dto.comment.CommentReplyPageResponseDTO;
 import cn.szu.app.service.blog.BlogService;
-import cn.szu.app.service.blog.impl.BlogServiceImpl;
 import cn.szu.app.service.comment.CommentService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -33,6 +31,7 @@ public class BlogController {
     this.commentService = commentService;
     this.tokenManager = tokenManager;
   }
+
   private Long resolveCurrUserIdOptional(HttpServletRequest request) {
     String authHeader = request.getHeader("Authorization");
     String token = TokenUtils.resolveBearerToken(authHeader);
@@ -54,7 +53,6 @@ public class BlogController {
     @RequestParam int size,
     @RequestParam(required = false, defaultValue = "time") String sort) {
 
-    // 1. 参数校验：page>=1, 1<=size<=100
     if (page < 1 || size < 1 || size > 100) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -62,7 +60,6 @@ public class BlogController {
       );
     }
 
-    // 2. sort 目前只支持 time
     if (!"time".equals(sort)) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -70,15 +67,12 @@ public class BlogController {
       );
     }
 
-    // 3. 调用服务层
     BlogBoardResponseDTO data = blogService.getBlogBoard(page, size, sort);
-
-    // 4. 成功返回
     return ApiResponse.ok(data);
   }
 
   /**
-   * 获取动态看板的数据V2
+   * 获取动态看板 V2
    */
   @PublicApi
   @GetMapping("/v2/blogs")
@@ -87,8 +81,6 @@ public class BlogController {
     @RequestParam int size,
     @RequestParam(required = false, defaultValue = "time") String sort
   ) {
-
-    // 1. 参数校验：page>=1, 1<=size<=100
     if (page < 1 || size < 1 || size > 100) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -96,20 +88,13 @@ public class BlogController {
       );
     }
 
-    // 2. sort：本迭代仅实现 time，其它取值暂不处理 -> 按 time 处理
     if (!"time".equals(sort)) {
       sort = "time";
     }
 
-    // 3. 调用服务层
     BlogBoardResponseV2DTO data = blogService.getBlogBoardV2(page, size, sort);
-
-    // 4. 成功返回
     return ApiResponse.ok(data);
   }
-
-
-
 
   /**
    * 获取我的动态列表
@@ -121,7 +106,6 @@ public class BlogController {
     @RequestParam(required = false, defaultValue = "10") int size,
     @RequestParam(required = false, defaultValue = "time") String sort) {
 
-    // 1. 参数校验
     if (page < 1 || size < 1 || size > 100) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -135,15 +119,12 @@ public class BlogController {
       );
     }
 
-    // 2. 直接用拦截器塞进来的 currUserId
     MyBlogResponseDTO data = blogService.getMyBlogs(currUserId, page, size, sort);
-
-    // 3. 返回成功
     return ApiResponse.ok(data);
   }
 
   /**
-   * 获取我的动态列表V2
+   * 获取我的动态列表 V2
    */
   @GetMapping("/v2/my/blogs")
   public ApiResponse<MyBlogResponseV2DTO> getMyBlogsV2(
@@ -153,7 +134,6 @@ public class BlogController {
     @RequestParam(required = false, defaultValue = "time") String sort
   ) {
 
-    // 1. 参数校验：page>=1, 1<=size<=100
     if (page < 1 || size < 1 || size > 100) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -161,30 +141,16 @@ public class BlogController {
       );
     }
 
-    // 2. sort：本迭代只需支持按发布时间倒序，非 time 按 time 处理
     if (!"time".equals(sort)) {
       sort = "time";
     }
 
-    // 3. 直接用拦截器塞进来的 currUserId
     MyBlogResponseV2DTO data = blogService.getMyBlogsV2(currUserId, page, size, sort);
-
-    // 4. 返回成功
     return ApiResponse.ok(data);
   }
 
-
-
-
-
-
-
-
-
-
-
   /**
-   * 在指定动态下发表评论
+   * 在指定动态下发表评论/回复
    */
   @PostMapping("/blogs/{blogId}/comments")
   public ApiResponse<CommentCreateResponseDTO> addComment(
@@ -193,7 +159,6 @@ public class BlogController {
     @RequestBody CommentCreateRequestDTO request
   ) {
 
-    // 1. 校验 blogId
     if (blogId == null || blogId <= 0) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -201,7 +166,6 @@ public class BlogController {
       );
     }
 
-    // 2. 校验内容
     if (request.getContent() == null || request.getContent().trim().isEmpty()) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -218,25 +182,30 @@ public class BlogController {
       );
     }
 
-    // 3. 直接用 currUserId
-    CommentCreateResponseDTO dto = commentService.addComment(blogId, currUserId, request.getContent(), parentId);
+    Long replyToUserId = request.getReplyToUserId();
+    if (replyToUserId != null && replyToUserId < 0) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "replyToUserId 不合法"
+      );
+    }
 
-    // 4. 返回成功
+    CommentCreateResponseDTO dto = commentService.addComment(blogId, currUserId, request.getContent(), parentId, replyToUserId);
     return ApiResponse.ok(dto);
   }
 
-
   /**
-   * 获取某条动态的评论列表
+   * 获取某条动态的评论列表（顶层分页 + 子回复预览）
    */
   @PublicApi
   @GetMapping("/blogs/{blogId}/comments")
   public ApiResponse<CommentPageResponseDTO> getCommentsByBlogId(
     @PathVariable("blogId") Long blogId,
     @RequestParam(value = "page", required = false, defaultValue = "1") int page,
-    @RequestParam(value = "size", required = false, defaultValue = "10") int size) {
+    @RequestParam(value = "size", required = false, defaultValue = "10") int size,
+    @RequestParam(value = "childPreviewSize", required = false, defaultValue = "3") int childPreviewSize
+  ) {
 
-    // 1. blogId 校验
     if (blogId == null || blogId <= 0) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -244,7 +213,6 @@ public class BlogController {
       );
     }
 
-    // 2. 分页参数校验：page>=1, 1<=size<=100
     if (page < 1 || size < 1 || size > 100) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -252,10 +220,41 @@ public class BlogController {
       );
     }
 
-    // 3. 调用服务层（内部按时间倒序）
-    CommentPageResponseDTO data = commentService.getCommentsByBlogId(blogId, page, size);
+    if (childPreviewSize < 0 || childPreviewSize > 10) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "childPreviewSize 需在 0~10 之间"
+      );
+    }
 
-    // 4. 成功返回
+    CommentPageResponseDTO data = commentService.getCommentsByBlogId(blogId, page, size, childPreviewSize);
+    return ApiResponse.ok(data);
+  }
+
+  /**
+   * 分页获取某根评论下的子回复
+   */
+  @PublicApi
+  @GetMapping("/comments/{rootCommentId}/replies")
+  public ApiResponse<CommentReplyPageResponseDTO> getRepliesByRootCommentId(
+    @PathVariable("rootCommentId") Long rootCommentId,
+    @RequestParam(value = "page", required = false, defaultValue = "1") int page,
+    @RequestParam(value = "size", required = false, defaultValue = "10") int size
+  ) {
+    if (rootCommentId == null || rootCommentId <= 0) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "rootCommentId 不合法"
+      );
+    }
+    if (page < 1 || size < 1 || size > 100) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "page 必须 >= 1 且 1 <= size <= 100"
+      );
+    }
+
+    CommentReplyPageResponseDTO data = commentService.getRepliesByRootCommentId(rootCommentId, page, size);
     return ApiResponse.ok(data);
   }
 
@@ -268,7 +267,6 @@ public class BlogController {
     @PathVariable("commentId") Long commentId
   ) {
 
-    // 1. 检查 commentId 合法性
     if (commentId == null || commentId <= 0) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -276,7 +274,6 @@ public class BlogController {
       );
     }
 
-    // 2. 使用 currUserId 执行删除
     boolean ok = commentService.deleteComment(commentId, currUserId);
     if (!ok) {
       return ApiResponse.fail(
@@ -285,10 +282,8 @@ public class BlogController {
       );
     }
 
-    // 3. 删除成功
     return ApiResponse.ok();
   }
-
 
   /**
    * GET /api/blogs/{blogId}
@@ -298,7 +293,6 @@ public class BlogController {
   @GetMapping("/blogs/{blogId}")
   public ApiResponse<BlogDetailResponseDTO> getBlogDetail(@PathVariable("blogId") Long blogId) {
 
-    // 1. 路径参数校验
     if (blogId == null || blogId <= 0) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -306,10 +300,8 @@ public class BlogController {
       );
     }
 
-    // 2. 查询详情
     BlogDetailResponseDTO detail = blogService.getBlogDetail(blogId);
 
-    // 3. 动态不存在 / 已被删除
     if (detail == null) {
       return ApiResponse.fail(
         ErrorCode.PARAM_INVALID.getCode(),
@@ -317,7 +309,6 @@ public class BlogController {
       );
     }
 
-    // 4. 正常返回
     return ApiResponse.ok(detail);
   }
 
@@ -335,7 +326,6 @@ public class BlogController {
       return ApiResponse.fail(ErrorCode.PARAM_INVALID.getCode(), "blogId 不合法");
     }
 
-    // controller 里直接解析 Bearer token -> currUserId
     Long currUserId = resolveCurrUserIdOptional(request);
     BlogDetailResponseV2DTO dto = blogService.getBlogDetailV2(blogId, currUserId);
 
@@ -373,7 +363,7 @@ public class BlogController {
    */
   @PostMapping("/v2/blogs")
   public ApiResponse<BlogPostResponeseV2DTO> createBlogPostV2(HttpServletRequest request, @RequestBody @Valid BlogPostRequestV2DTO dto) {
-    Long userId = (Long)request.getAttribute("currUserId");
+    Long userId = (Long) request.getAttribute("currUserId");
     return ApiResponse.ok(blogService.postBlogV2(userId, dto));
   }
 
@@ -383,11 +373,11 @@ public class BlogController {
    */
   @PatchMapping("/v2/blog/{blogId}")
   public ApiResponse<BlogUpdateResponeseDTO> updateBlog(
-              HttpServletRequest request,
-              @PathVariable("blogId") Long blogId,
-              @RequestBody @Valid BlogUpdateRequestDTO dto
+    HttpServletRequest request,
+    @PathVariable("blogId") Long blogId,
+    @RequestBody @Valid BlogUpdateRequestDTO dto
   ) {
-    Long userId = (Long)request.getAttribute("currUserId");
+    Long userId = (Long) request.getAttribute("currUserId");
     return ApiResponse.ok(blogService.updatePost(userId, blogId, dto));
   }
 

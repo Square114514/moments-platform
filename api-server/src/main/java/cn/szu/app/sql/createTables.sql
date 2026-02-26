@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS `moments_app`.`comment` (
   `root_comment_id` BIGINT NULL DEFAULT NULL COMMENT '根评论id，指向顶级评论即第一层评论，默认为NULL，即本身为根评论时',
   `parent_comment_id` BIGINT NULL DEFAULT NULL COMMENT '父评论id，默认为NULL',
   `content` VARCHAR(1000) NOT NULL COMMENT '评论内容',
+  `reply_to_user_id` BIGINT NULL DEFAULT NULL COMMENT '被回复的用户id',
   `comment_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '评论时间',
   `update_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '是否已删除（软删除标记），默认为0，即未删除',
