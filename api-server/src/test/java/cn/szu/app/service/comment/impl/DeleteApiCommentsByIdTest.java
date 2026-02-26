@@ -34,7 +34,7 @@ class DeleteApiCommentsByIdServiceTest {
     e.setStatus(CommentStatus.ENABLED.getCode());
 
     when(commentMapper.selectById(900L)).thenReturn(e);
-    when(commentMapper.updateById(any(CommentEntity.class))).thenReturn(1);
+    when(commentMapper.updateById(Mockito.<CommentEntity>any())).thenReturn(1);
 
     assertTrue(commentService.deleteComment(900L, 3L));
 
@@ -57,7 +57,7 @@ class DeleteApiCommentsByIdServiceTest {
     when(commentMapper.selectById(901L)).thenReturn(e);
 
     assertFalse(commentService.deleteComment(901L, 4L));
-    verify(commentMapper, never()).updateById(any());
+    verify(commentMapper, never()).updateById(Mockito.<CommentEntity>any());
   }
 
   @Test
@@ -71,7 +71,7 @@ class DeleteApiCommentsByIdServiceTest {
     when(commentMapper.selectById(902L)).thenReturn(e);
 
     assertFalse(commentService.deleteComment(902L, 3L));
-    verify(commentMapper, never()).updateById(any());
+    verify(commentMapper, never()).updateById(Mockito.<CommentEntity>any());
   }
 
   @Test
@@ -79,7 +79,7 @@ class DeleteApiCommentsByIdServiceTest {
     when(commentMapper.selectById(903L)).thenReturn(null);
 
     assertFalse(commentService.deleteComment(903L, 1L));
-    verify(commentMapper, never()).updateById(any());
+    verify(commentMapper, never()).updateById(Mockito.<CommentEntity>any());
   }
 
   @Test
@@ -91,7 +91,7 @@ class DeleteApiCommentsByIdServiceTest {
     e.setStatus(CommentStatus.ENABLED.getCode());
 
     when(commentMapper.selectById(904L)).thenReturn(e);
-    when(commentMapper.updateById(any(CommentEntity.class))).thenReturn(1);
+    when(commentMapper.updateById(Mockito.<CommentEntity>any())).thenReturn(1);
 
     LocalDateTime before = LocalDateTime.now();
     assertTrue(commentService.deleteComment(904L, 5L));
