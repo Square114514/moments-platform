@@ -74,6 +74,16 @@
       class="post-actions"
       @click="goToDetail(props.data.postId)"
     >
+      <view class="post-like">
+        <uni-icons
+          type="heart"
+          size="20"
+          color="#6b7280"
+        />
+        <text class="like-number">
+          {{ props.data.likeCount||0 }}
+        </text>
+      </view>
       <view class="post-comment">
         <uni-icons
           type="chat"
@@ -276,7 +286,14 @@ const videoCoverSrc = computed(() => {
   border-top: 1rpx solid #f1f5f9;
   height: 70rpx;
 }
+.post-like {
+  flex:1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .post-comment{
+  flex:1;
 	display: flex;
 	align-items: center;
 	gap:4px;

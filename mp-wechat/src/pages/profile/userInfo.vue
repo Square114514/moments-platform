@@ -135,6 +135,9 @@
                 <text class="views">
                   {{ item.commentCount || 0 }} 评论
                 </text>
+                <text class="likes">
+                  {{ item.likeCount || 0 }} 赞
+                </text>
               </view>
             </view>
           </view>
@@ -317,6 +320,7 @@ const fetchMyBlogs = async () => {
         mediaList: b.mediaList || [],
         publishTime: b.publishTime,
         commentCount: b.commentCount || 0,
+        likeCount: b.likeCount || 0,
       }));
 
       // 聚合所有媒体数据，用于媒体墙
@@ -714,11 +718,18 @@ defineExpose({ refresh });
   margin-top: 4px;
   font-size: 12px;
   color: #9ca3af;
+  display: flex;
 }
 
 .views {
   display: flex;
   align-items: center;
+}
+
+.likes {
+  margin-left: 12px;
+  font-size: 12px;
+  color: #9ca3af;
 }
 
 /* 更多操作按钮及下拉 */
