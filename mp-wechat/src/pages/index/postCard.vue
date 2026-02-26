@@ -81,7 +81,7 @@
           color="#6b7280"
         />
         <text class="like-number">
-          {{ props.data.likeCount }}
+          {{ props.data.likeCount||0 }}
         </text>
       </view>
       <view class="post-comment">

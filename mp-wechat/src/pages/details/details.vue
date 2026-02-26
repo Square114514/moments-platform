@@ -27,10 +27,10 @@
           加载中...
         </view>
 
-          <view
-            v-else-if="postData.content"
-            class="post"
-          >
+        <view
+          v-else-if="postData.content"
+          class="post"
+        >
           <view 
             class="author-info"
             @click.stop="handleAuthorClick"
@@ -127,6 +127,20 @@
       :blog-id="currentBlogId"
       @comment="addComment"
     />
+    
+    <view class="like-button-container">
+      <view
+        class="like-button"
+        :class="{ liked: isLiked }"
+        @click="handleLike"
+      >
+        <uni-icons
+          type="heart-filled"
+          size="28"
+          :color="isLiked ? '#EF4444' : '#999999'"
+        />
+      </view>
+    </view>
   </view>
 </template>
 
@@ -136,7 +150,7 @@ import { onShow, onHide } from '@dcloudio/uni-app';
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
 import NavBar from '@/components/NavBar.vue';
-import { del, get } from '../../utils/api-utils/request.js';
+import { del, get, post } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 import { useNavStore } from '@/store/nav.js';
 import { formatPublishTime } from '@/utils/formatTime.js';
@@ -155,6 +169,9 @@ const commentList = ref([]);
 
 const hasMore = ref(true);
 const isLoading = ref(false);
+const isLiked = ref(false);
+const likeCount = ref(0);
+const isLiking = ref(false);
 
 /**
  * 格式化后的发布时间
@@ -182,6 +199,8 @@ onShow(() => {
 onHide(() => {
   postData.value = { images: [], video: null };
   commentList.value = [];
+  isLiked.value = false;
+  likeCount.value = 0;
 });
 
 /**
@@ -215,6 +234,9 @@ const fetchDetail = async () => {
         images = legacyImages;
       }
       postData.value = Object.assign({}, data, { images, video });
+      // 获取点赞状态
+      isLiked.value = data.liked || false;
+      likeCount.value = data.likeCount || 0;
     }
   } catch (error) {
     console.error('获取帖子详情请求失败:', error.message);
@@ -345,6 +367,44 @@ const handleDeleteComment = async (id) => {
     uni.showToast({ title: '删除失败', icon: 'none' });
   }
 };
+
+/**
+ * 点赞/取消点赞
+ */
+const handleLike = async () => {
+  if (isLiking.value) return;
+  if (!userStore.token) {
+    uni.switchTab({
+      url: '/pages/profile/profile',
+    });
+    return;
+  }
+  
+  isLiking.value = true;
+  try {
+    const response = await uni.request({
+      url: 'https://m1.apifoxmock.com/m1/7464482-7199001-default/api/blog/like-operate',
+      method: 'POST',
+      data: {
+        blogId: currentBlogId.value,
+      },
+    });
+    console.log('点赞请求响应:', response);
+    if (response ) {
+      isLiked.value = !isLiked.value;
+      likeCount.value = response.data.currentLikeCount;
+      const message = isLiked.value ? '点赞成功' : '取消点赞';
+      uni.showToast({ title: message, icon: 'success', duration: 1000 });
+    } else {
+      uni.showToast({ title: '操作失败', icon: 'none' });
+    }
+  } catch (error) {
+    console.error('点赞请求失败:', error.message);
+    uni.showToast({ title: '操作失败', icon: 'none' });
+  } finally {
+    isLiking.value = false;
+  }
+};
 </script>
 
 <style scoped>
@@ -455,5 +515,48 @@ const handleDeleteComment = async (id) => {
   color: #999; 
   font-size: 12px; 
   padding: 10px 0; 
+}
+
+.like-button-container {
+  position: fixed;
+  bottom: 100px;
+  right: 20px;
+  z-index: 100;
+}
+
+.like-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 60px;
+  height: 60px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.like-button:active {
+  transform: scale(0.95);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.like-button.liked {
+  background-color: #FFE5E5;
+}
+
+.like-count {
+  font-size: 12px;
+  color: #666;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.like-button.liked .like-count {
+  color: #EF4444;
 }
 </style>
