@@ -71,6 +71,15 @@ class CommentServiceImplTest {
     assertEquals(0L, rootResp.getParentId());
     assertNull(rootResp.getReplyToUserId());
 
+    // mock selectById for root (used as parent in next call)
+    CommentEntity rootEntity = new CommentEntity();
+    rootEntity.setCommentId(rootResp.getCommentId());
+    rootEntity.setBlogId(9L);
+    rootEntity.setStatus(CommentStatus.ENABLED.getCode());
+    rootEntity.setIsDeleted(DeleteFlag.NOT_DELETED.getCode());
+    rootEntity.setUserId(1L);
+    when(commentMapper.selectById(rootResp.getCommentId())).thenReturn(rootEntity);
+
     // child reply by user2
     CommentCreateResponseDTO childResp = commentService.addComment(9L, 2L, "child", rootResp.getCommentId(), null);
     assertEquals(rootResp.getCommentId(), childResp.getRootId());

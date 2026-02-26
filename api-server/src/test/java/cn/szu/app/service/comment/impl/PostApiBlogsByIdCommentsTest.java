@@ -1,8 +1,11 @@
 package cn.szu.app.service.comment.impl;
 
+import cn.szu.app.common.enums.DeleteFlag;
+import cn.szu.app.mapper.BlogMapper;
 import cn.szu.app.mapper.CommentMapper;
 import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.dto.comment.CommentCreateResponseDTO;
+import cn.szu.app.model.entity.BlogEntity;
 import cn.szu.app.model.entity.CommentEntity;
 import cn.szu.app.model.entity.UserEntity;
 import org.junit.jupiter.api.Test;
@@ -19,6 +22,7 @@ class PostApiBlogsByIdCommentsTest {
 
   @Mock CommentMapper commentMapper;
   @Mock UserMapper userMapper;
+  @Mock BlogMapper blogMapper;
 
   @InjectMocks
   CommentServiceImpl commentService;
@@ -38,7 +42,12 @@ class PostApiBlogsByIdCommentsTest {
     u.setAvatar("av7");
     when(userMapper.selectById(7L)).thenReturn(u);
 
-    CommentCreateResponseDTO dto = commentService.addComment(55L, 7L, "hi", 0L);
+    BlogEntity blog = new BlogEntity();
+    blog.setBlogId(55L);
+    blog.setIsDeleted(DeleteFlag.NOT_DELETED.getCode());
+    when(blogMapper.selectById(55L)).thenReturn(blog);
+
+    CommentCreateResponseDTO dto = commentService.addComment(55L, 7L, "hi", 0L, null);
 
     assertNotNull(dto);
     assertEquals(1001L, dto.getCommentId());
