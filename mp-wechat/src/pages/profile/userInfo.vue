@@ -94,7 +94,7 @@
                   {{ displayName }}
                 </text>
                 <text class="time">
-                  {{ formatDate(item.publishTime) }}
+                  {{ formatPublishTime(item.publishTime) }}
                 </text>
               </view>
               
@@ -220,6 +220,7 @@ import { onShow } from '@dcloudio/uni-app';
 import { get, del, post } from '@/utils/api-utils/request';
 import { useUserStore } from '@/store/user';
 import { useNavStore } from '@/store/nav';
+import { formatPublishTime } from '@/utils/formatTime.js';
 import NavBar from '@/components/NavBar.vue';
 
 const userStore = useUserStore();
@@ -335,15 +336,6 @@ const hasVideo = (mediaList) => {
 const getVideoCover = (mediaList) => {
   const video = mediaList.find(m => m.mediaType === 'video');
   return video ? (video.previewUrl || video.url) : '';
-};
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return '--';
-  const date = new Date(dateStr);
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
-  return `${year}年${month}月${day}日`;
 };
 
 // --- 交互逻辑 ---

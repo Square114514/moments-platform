@@ -21,7 +21,7 @@
           {{ props.data.authorName }}
         </text>
         <text class="post-date">
-          {{ props.data.publishTime.slice(0,10) }}
+          {{ displayTime }}
         </text>
       </view>
     </view>
@@ -98,6 +98,7 @@
 <script setup>
 import { defineProps, computed } from 'vue';
 import { useNavStore } from '@/store/nav.js';
+import { formatPublishTime } from '@/utils/formatTime.js';
 const navStore = useNavStore();
 /**
  * @typedef {Object} PostData
@@ -125,6 +126,10 @@ const gridClass = computed(() => {
   if (len === 1) return 'grid-1';
   else if (len === 2) return 'grid-2';
   else return 'grid-3';
+});
+
+const displayTime = computed(() => {
+  return formatPublishTime(props.data.publishTime);
 });
 
 /**

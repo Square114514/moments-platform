@@ -88,7 +88,7 @@
             
             <view class="date">
               <text class="post-date">
-                {{ postData.publishTime }}
+                {{ displayPublishTime }}
               </text>
             </view>
           </view>
@@ -128,7 +128,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { onShow, onHide } from '@dcloudio/uni-app'; 
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
@@ -136,6 +136,7 @@ import NavBar from '@/components/NavBar.vue';
 import { del, get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 import { useNavStore } from '@/store/nav.js';
+import { formatPublishTime } from '@/utils/formatTime.js';
 
 const navStore = useNavStore();
 const userStore = useUserStore();
@@ -150,6 +151,13 @@ const commentList = ref([]);
 
 const hasMore = ref(true);
 const isLoading = ref(false);
+
+/**
+ * 格式化后的发布时间
+ */
+const displayPublishTime = computed(() => {
+  return formatPublishTime(postData.value.publishTime);
+});
 
 onShow(() => {
   const newId = navStore.currentBlogId;
