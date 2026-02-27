@@ -1,8 +1,6 @@
 package cn.szu.app.service.user;
 
-import cn.szu.app.model.dto.user.UserInfoDTO;
-import cn.szu.app.model.dto.user.UserUpdateRequestDTO;
-import cn.szu.app.model.dto.user.UserUpdateResponseDTO;
+import cn.szu.app.model.dto.user.*;
 
 public interface UserService {
     /**
@@ -19,4 +17,7 @@ public interface UserService {
      * @return 更新后的用户信息DTO
      */
     UserUpdateResponseDTO updateUserInfoById(Long userId, UserUpdateRequestDTO userUpdateRequestDTO);
+
+    /*模糊搜索用户*/
+    UserSearchResponseDTO searchUsers(UserSearchRequestDTO dto);
 }
