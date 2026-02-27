@@ -1,6 +1,10 @@
 package cn.szu.app.model.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -12,7 +16,7 @@ import java.time.LocalDateTime;
 @TableName("comment")
 public class CommentEntity {
 
-  /** 评论ID，主键，自增 */
+  /** 评论ID，自增主键 */
   @TableId(value = "comment_id", type = IdType.AUTO)
   private Long commentId;
 
@@ -24,11 +28,11 @@ public class CommentEntity {
   @TableField("user_id")
   private Long userId;
 
-  /** 状态：1-启用，0-禁用，默认 1 */
+  /** 状态：1-启用，0-禁用，默认1 */
   @TableField("status")
   private Integer status;
 
-  /** 根评论ID，可空（一级评论为自己或 null） */
+  /** 根评论ID，可空（一级评论为自身或null） */
   @TableField("root_comment_id")
   private Long rootCommentId;
 
@@ -40,7 +44,11 @@ public class CommentEntity {
   @TableField("content")
   private String content;
 
-  /** 评论时间，默认 CURRENT_TIMESTAMP */
+  /** 被回复的用户ID，可空 */
+  @TableField("reply_to_user_id")
+  private Long replyToUserId;
+
+  /** 评论时间，默认CURRENT_TIMESTAMP */
   @TableField("comment_time")
   private LocalDateTime commentTime;
 
