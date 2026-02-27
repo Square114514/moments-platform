@@ -6,14 +6,12 @@ import cn.szu.app.common.auth.SessionType;
 import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.auth.PublicApi;
-import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.TokenUtils;
 import cn.szu.app.model.dto.blog.*;
 import cn.szu.app.model.dto.comment.CommentCreateRequestDTO;
 import cn.szu.app.model.dto.comment.CommentCreateResponseDTO;
 import cn.szu.app.model.dto.comment.CommentPageResponseDTO;
 import cn.szu.app.service.blog.BlogService;
-import cn.szu.app.service.blog.impl.BlogServiceImpl;
 import cn.szu.app.service.comment.CommentService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -389,6 +387,15 @@ public class BlogController {
   ) {
     Long userId = (Long)request.getAttribute("currUserId");
     return ApiResponse.ok(blogService.updatePost(userId, blogId, dto));
+  }
+
+  /**
+   * 模糊搜索动态
+   */
+  @PublicApi
+  @GetMapping("/blogs-search")
+  public ApiResponse<BlogSearchResponseDTO> searchBlog(@RequestBody @Valid BlogSearchRequestDTO dto) {
+    return ApiResponse.ok(blogService.searchBlog(dto));
   }
 
 }
