@@ -77,11 +77,11 @@ public class FollowUserTest {
     verify(followMapper, times(1)).insert(any(FollowEntity.class));
     // 4.2 验证初始化关注者的统计数（插入）
     verify(userStatsMapper, times(1)).insert(argThat((UserStatsEntity stats) ->
-      stats.getUserId().equals(USER_ID) && stats.getFollowCount() == 1 && stats.getFansCount() == 0
+      stats.getUserId().equals(USER_ID) && stats.getFollowingCount() == 1 && stats.getFansCount() == 0
     ));
     // 4.3 验证初始化被关注者的统计数（插入）
     verify(userStatsMapper, times(1)).insert(argThat((UserStatsEntity stats) ->
-      stats.getUserId().equals(TARGET_USER_ID) && stats.getFansCount() == 1 && stats.getFollowCount() == 0
+      stats.getUserId().equals(TARGET_USER_ID) && stats.getFansCount() == 1 && stats.getFollowingCount() == 0
     ));
   }
 
@@ -96,14 +96,14 @@ public class FollowUserTest {
     // 2. 模拟用户已有统计数
     UserStatsEntity followerStats = new UserStatsEntity();
     followerStats.setUserId(USER_ID);
-    followerStats.setFollowCount(5); // 原有关注数5
+    followerStats.setFollowingCount(5); // 原有关注数5
     followerStats.setFansCount(10);
     when(userStatsMapper.selectById(USER_ID)).thenReturn(followerStats);
 
     UserStatsEntity followingStats = new UserStatsEntity();
     followingStats.setUserId(TARGET_USER_ID);
     followingStats.setFansCount(20); // 原有粉丝数20
-    followingStats.setFollowCount(3);
+    followingStats.setFollowingCount(3);
     when(userStatsMapper.selectById(TARGET_USER_ID)).thenReturn(followingStats);
 
     // 3. 执行关注方法
@@ -113,7 +113,7 @@ public class FollowUserTest {
     verify(followMapper, times(1)).insert(any(FollowEntity.class));
     // 关注数从5→6
     verify(userStatsMapper, times(1)).updateById(argThat((UserStatsEntity stats) ->
-      stats.getUserId().equals(USER_ID) && stats.getFollowCount() == 6
+      stats.getUserId().equals(USER_ID) && stats.getFollowingCount() == 6
     ));
     // 粉丝数从20→21
     verify(userStatsMapper, times(1)).updateById(argThat((UserStatsEntity stats) ->
@@ -136,7 +136,7 @@ public class FollowUserTest {
     // 2. 模拟用户已有统计数
     UserStatsEntity followerStats = new UserStatsEntity();
     followerStats.setUserId(USER_ID);
-    followerStats.setFollowCount(6); // 原有关注数6
+    followerStats.setFollowingCount(6); // 原有关注数6
     when(userStatsMapper.selectById(USER_ID)).thenReturn(followerStats);
 
     UserStatsEntity followingStats = new UserStatsEntity();
@@ -152,7 +152,7 @@ public class FollowUserTest {
     verify(followMapper, times(1)).deleteByFollowerAndFollowing(USER_ID, TARGET_USER_ID);
     // 4.2 关注数从6→5
     verify(userStatsMapper, times(1)).updateById(argThat((UserStatsEntity stats) ->
-      stats.getUserId().equals(USER_ID) && stats.getFollowCount() == 5
+      stats.getUserId().equals(USER_ID) && stats.getFollowingCount() == 5
     ));
     // 4.3 粉丝数从21→20
     verify(userStatsMapper, times(1)).updateById(argThat((UserStatsEntity stats) ->
