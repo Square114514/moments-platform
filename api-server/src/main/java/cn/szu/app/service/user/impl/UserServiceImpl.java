@@ -1,14 +1,16 @@
 package cn.szu.app.service.user.impl;
 
+import cn.szu.app.common.enums.BlogStatus;
+import cn.szu.app.common.enums.CommentStatus;
+import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.mapper.FollowMapper;
 import cn.szu.app.mapper.UserStatsMapper;
+import cn.szu.app.model.dto.admin.AdminBlogPageResponseDTO;
 import cn.szu.app.model.dto.user.*;
-import cn.szu.app.model.entity.FollowEntity;
-import cn.szu.app.model.entity.UserStatsEntity;
+import cn.szu.app.model.entity.*;
 import cn.szu.app.common.enums.DeleteFlag;
 import cn.szu.app.mapper.UserStatsMapper;
 import cn.szu.app.model.dto.user.*;
-import cn.szu.app.model.entity.BlogEntity;
 import cn.szu.app.model.entity.UserStatsEntity;
 import cn.szu.app.service.user.UserService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -22,18 +24,18 @@ import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.mapper.UserMapper;
 import cn.szu.app.model.converter.user.UserConverter;
-import cn.szu.app.model.entity.UserEntity;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 import java.util.stream.Collectors;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+
+import static cn.szu.app.common.enums.ErrorCode.PARAM_INVALID;
 
 @Service
 @Slf4j
@@ -328,15 +330,138 @@ public class UserServiceImpl implements UserService {
         throw new BusinessException(ErrorCode.PARAM_INVALID, "用户id不能为空");
       }
 
+      // 构建分页对象
+      Page<FollowEntity> mpPage = new Page<>(page, size);
+      log.info("分页对象构建完成，当前页：{}，每页条数：{}", mpPage.getCurrent(), mpPage.getSize());
 
+      // 构建查询条件
+      LambdaQueryWrapper<FollowEntity> wrapper = new LambdaQueryWrapper<>();
 
-      return null;
+      wrapper.eq(FollowEntity::getFollowingId, userId);
+
+      // 执行分页查询
+      Page<FollowEntity> resultPage = followMapper.selectPage(mpPage, wrapper);
+      List<FollowEntity> follows = resultPage.getRecords();
+
+      if (follows.isEmpty()) {
+        log.info("当前查询条件下无数据");
+        UserGetFansOrFollowingResponseDTO dto = new UserGetFansOrFollowingResponseDTO();
+        dto.setUserList(List.of());
+        dto.setPage(page);
+        dto.setSize(size);
+        dto.setTotal(0L);
+        return dto;
+      }
+
+      // 获取用户信息
+      Set<Long> userIds = follows.stream().map(FollowEntity::getFollowerId).collect(Collectors.toSet());
+      log.info("开始查询粉丝用户信息，userId列表：{}", userIds);
+      List<UserEntity> users = userMapper.selectBatchIds(userIds);
+      Map<Long, UserEntity> userMap = users.stream()
+        .collect(Collectors.toMap(UserEntity::getUserId, u -> u));
+      log.info("粉丝信息查询完成，共查询到{}个用户", users.size());
+
+      // 转换为响应DTO
+      List<AuthorInfoDTO> authorItems = follows.stream().map(follow -> {
+        AuthorInfoDTO item = new AuthorInfoDTO();
+        item.setUserId(follow.getFollowerId());
+
+        // 设置粉丝信息
+        UserEntity user = userMap.get(follow.getFollowerId());
+        if (user != null) {
+          item.setNickname(user.getNickname());
+          item.setAvatar(user.getAvatar());
+        }
+
+        return item;
+      }).collect(Collectors.toList());
+
+      // 构建并返回分页结果
+      UserGetFansOrFollowingResponseDTO responseDTO = new UserGetFansOrFollowingResponseDTO();
+      responseDTO.setUserList(authorItems);
+      responseDTO.setPage(page);
+      responseDTO.setSize(size);
+      responseDTO.setTotal(resultPage.getTotal());
+
+      log.info("分页数据查询完成，最终返回：总条数={}，当前页数据条数={}",
+        responseDTO.getTotal(), responseDTO.getUserList().size());
+
+      return responseDTO;
     }
 
     @Override
     public UserGetFansOrFollowingResponseDTO getFollowing(int page, int size, Long userId) {
+      // 分页参数校验
+      if (page < 1) {
+        log.warn("分页参数page={}不合法，已修正为1", page);
+        page = 1;
+      }
+      if (size < 1 || size > 100) {
+        log.warn("分页参数size={}不合法（范围1-100），已修正为10", size);
+        size = 10;
+      }
 
-      return null;
+      if (userId == null) {
+        throw new BusinessException(ErrorCode.PARAM_INVALID, "用户id不能为空");
+      }
+
+      // 构建分页对象
+      Page<FollowEntity> mpPage = new Page<>(page, size);
+      log.info("分页对象构建完成，当前页：{}，每页条数：{}", mpPage.getCurrent(), mpPage.getSize());
+
+      // 构建查询条件
+      LambdaQueryWrapper<FollowEntity> wrapper = new LambdaQueryWrapper<>();
+
+      wrapper.eq(FollowEntity::getFollowerId, userId);
+
+      // 执行分页查询
+      Page<FollowEntity> resultPage = followMapper.selectPage(mpPage, wrapper);
+      List<FollowEntity> follows = resultPage.getRecords();
+
+      if (follows.isEmpty()) {
+        log.info("当前查询条件下无数据");
+        UserGetFansOrFollowingResponseDTO dto = new UserGetFansOrFollowingResponseDTO();
+        dto.setUserList(List.of());
+        dto.setPage(page);
+        dto.setSize(size);
+        dto.setTotal(0L);
+        return dto;
+      }
+
+      // 获取用户信息
+      Set<Long> userIds = follows.stream().map(FollowEntity::getFollowingId).collect(Collectors.toSet());
+      log.info("开始查询粉丝用户信息，userId列表：{}", userIds);
+      List<UserEntity> users = userMapper.selectBatchIds(userIds);
+      Map<Long, UserEntity> userMap = users.stream()
+        .collect(Collectors.toMap(UserEntity::getUserId, u -> u));
+      log.info("粉丝信息查询完成，共查询到{}个用户", users.size());
+
+      // 转换为响应DTO
+      List<AuthorInfoDTO> authorItems = follows.stream().map(follow -> {
+        AuthorInfoDTO item = new AuthorInfoDTO();
+        item.setUserId(follow.getFollowingId());
+
+        // 设置被关注者信息
+        UserEntity user = userMap.get(follow.getFollowingId());
+        if (user != null) {
+          item.setNickname(user.getNickname());
+          item.setAvatar(user.getAvatar());
+        }
+
+        return item;
+      }).collect(Collectors.toList());
+
+      // 构建并返回分页结果
+      UserGetFansOrFollowingResponseDTO responseDTO = new UserGetFansOrFollowingResponseDTO();
+      responseDTO.setUserList(authorItems);
+      responseDTO.setPage(page);
+      responseDTO.setSize(size);
+      responseDTO.setTotal(resultPage.getTotal());
+
+      log.info("分页数据查询完成，最终返回：总条数={}，当前页数据条数={}",
+        responseDTO.getTotal(), responseDTO.getUserList().size());
+
+      return responseDTO;
     }
 
 }
