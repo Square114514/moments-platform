@@ -205,8 +205,7 @@ public class UserServiceImpl implements UserService {
     }
 
 
-
-    @Override
+  @Override
     public UserStatisticsResponseDTO getUserStatistics(Long userId) {
 
       if(userId == null) {
@@ -310,6 +309,34 @@ public class UserServiceImpl implements UserService {
           userStatsMapper.updateById(followingStats);
         }
       }
+    }
+
+    @Override
+    public UserGetFansOrFollowingResponseDTO getFans(int page, int size, Long userId) {
+
+      // 分页参数校验
+      if (page < 1) {
+        log.warn("分页参数page={}不合法，已修正为1", page);
+        page = 1;
+      }
+      if (size < 1 || size > 100) {
+        log.warn("分页参数size={}不合法（范围1-100），已修正为10", size);
+        size = 10;
+      }
+
+      if (userId == null) {
+        throw new BusinessException(ErrorCode.PARAM_INVALID, "用户id不能为空");
+      }
+
+
+
+      return null;
+    }
+
+    @Override
+    public UserGetFansOrFollowingResponseDTO getFollowing(int page, int size, Long userId) {
+
+      return null;
     }
 
 }
