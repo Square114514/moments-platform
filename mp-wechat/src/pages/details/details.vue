@@ -103,6 +103,8 @@
             :key="item.commentId"
             :data="item"
             @delete="handleDeleteComment"
+            @reply="handleReplyComment"
+            @load-more-replies="handleLoadMoreReplies"
           />
         </view>
         
@@ -125,6 +127,8 @@
       v-if="!!userStore.token"
       class=""
       :blog-id="currentBlogId"
+      :parent-id="replyConfig.parentId"
+      :placeholder="replyConfig.placeholder"
       @comment="addComment"
     />
     
@@ -150,7 +154,7 @@ import { onShow, onHide } from '@dcloudio/uni-app';
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
 import NavBar from '@/components/NavBar.vue';
-import { del, get, post } from '../../utils/api-utils/request.js';
+import { del, get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 import { useNavStore } from '@/store/nav.js';
 import { formatPublishTime } from '@/utils/formatTime.js';
@@ -166,6 +170,12 @@ const currentBlogId = ref(0);
 //传递给子组件数据
 const postData = ref({ images: [], video: null });
 const commentList = ref([]);
+
+// 回复配置（楼中楼）
+const replyConfig = ref({
+  parentId: 0,
+  placeholder: '说点好听的吧...',
+});
 
 const hasMore = ref(true);
 const isLoading = ref(false);
@@ -244,9 +254,9 @@ const fetchDetail = async () => {
 };
 
 /**
- * 获取评论列表
- * @return {Promise<Array>} 本次请求获取到的格式化后的评论数组
- */
+* 获取评论列表（顶层 + 子回复预览）
+* @return {Promise<Array>} 本次请求获取到的格式化后的评论数组
+*/
 const fetchComment = async () => {
   if (!hasMore.value) return [];
   isLoading.value = true;
@@ -260,8 +270,8 @@ const fetchComment = async () => {
       },
     });
 
-    if (responseBody && responseBody.code === 0) {
-      let newItems = responseBody.data.commentList;
+    if (responseBody && responseBody.code === 0 && responseBody.data) {
+      const newItems = responseBody.data.commentList || [];
       if (newItems.length === 0) {
         hasMore.value = false;
         return [];
@@ -269,15 +279,41 @@ const fetchComment = async () => {
       if (newItems.length < size.value) {
         hasMore.value = false;
       }
-            
-      const formattedItems = newItems.map(item => ({
-        commentId: item.commentId,
-        authorId: item.author.userId,
-        authorName: item.author.nickname, 
-        commentTime: item.commentTime,
-        authorAvatar: item.author.avatar ? item.author.avatar : '../../static/default-avatar.png',
-        content: item.content,
-      }));
+
+      const formattedItems = newItems.map(item => {
+        const author = item.author || {};
+        const replies = Array.isArray(item.replies) ? item.replies : [];
+
+        return {
+          commentId: item.commentId,
+          rootId: item.rootId,
+          parentId: item.parentId,
+          authorId: author.userId,
+          authorName: author.nickname,
+          commentTime: item.commentTime,
+          authorAvatar: author.avatar ? author.avatar : '../../static/default-avatar.png',
+          content: item.content,
+          replyCount: item.replyCount || 0,
+          // 子回复预览
+          replies: replies.map(reply => {
+            const replyAuthor = reply.author || {};
+            const replyToAuthor = reply.replyToAuthor || null;
+            return {
+              commentId: reply.commentId,
+              rootId: reply.rootId,
+              parentId: reply.parentId,
+              authorId: replyAuthor.userId,
+              authorName: replyAuthor.nickname,
+              authorAvatar: replyAuthor.avatar ? replyAuthor.avatar : '../../static/default-avatar.png',
+              content: reply.content,
+              commentTime: reply.commentTime,
+              replyToUserId: reply.replyToUserId,
+              replyToAuthorId: replyToAuthor ? replyToAuthor.userId : null,
+              replyToAuthorName: replyToAuthor ? replyToAuthor.nickname : '',
+            };
+          }),
+        };
+      });
             
       commentList.value.push(...formattedItems);
       page.value++;
@@ -311,11 +347,81 @@ function previewImage(index) {
 }
 
 /**
- * 添加评论
- * @param newComment 评论
- */
-function addComment(newComment){
-  commentList.value.unshift(newComment);
+* 添加评论 / 回复（楼中楼）
+* @param created 后端返回的 CommentCreateResponseDTO
+*/
+function addComment(created){
+  if (!created) {
+    return;
+  }
+
+  // 顶层评论：直接插入列表头部
+  if (!created.parentId || created.parentId === 0) {
+    const author = created.author || {};
+    const topComment = {
+      commentId: created.commentId,
+      rootId: created.rootId,
+      parentId: created.parentId,
+      authorId: author.userId,
+      authorName: author.nickname,
+      authorAvatar: author.avatar ? author.avatar : '../../static/default-avatar.png',
+      content: created.content,
+      commentTime: created.commentTime,
+      replyCount: 0,
+      replies: [],
+    };
+    commentList.value.unshift(topComment);
+  } else {
+    // 子回复：挂载到对应根评论下
+    const rootId = created.rootId || created.parentId;
+    const rootIndex = commentList.value.findIndex(c => c.commentId === rootId);
+    if (rootIndex !== -1) {
+      const author = created.author || {};
+      const rootComment = commentList.value[rootIndex];
+
+      // 尝试推断被回复用户昵称（新创建的回复返回的只有 replyToUserId）
+      let replyToAuthorName = '';
+      if (created.replyToUserId) {
+        if (rootComment.authorId === created.replyToUserId) {
+          replyToAuthorName = rootComment.authorName;
+        } else {
+          const target = (rootComment.replies || []).find(r => r.authorId === created.replyToUserId);
+          if (target) {
+            replyToAuthorName = target.authorName;
+          }
+        }
+      }
+
+      const replyItem = {
+        commentId: created.commentId,
+        rootId: created.rootId,
+        parentId: created.parentId,
+        authorId: author.userId,
+        authorName: author.nickname,
+        authorAvatar: author.avatar ? author.avatar : '../../static/default-avatar.png',
+        content: created.content,
+        commentTime: created.commentTime,
+        replyToUserId: created.replyToUserId,
+        replyToAuthorId: created.replyToUserId || null,
+        replyToAuthorName: replyToAuthorName,
+      };
+
+      if (!Array.isArray(rootComment.replies)) {
+        rootComment.replies = [];
+      }
+      rootComment.replies.push(replyItem);
+      rootComment.replyCount = (rootComment.replyCount || 0) + 1;
+
+      // 触发响应式更新
+      commentList.value.splice(rootIndex, 1, { ...rootComment });
+    }
+  }
+
+  // 发送成功后重置为普通评论模式
+  replyConfig.value = {
+    parentId: 0,
+    placeholder: '说点好听的吧...',
+  };
 }
 
 /**
@@ -353,6 +459,67 @@ const handleAuthorClick = () => {
 };
 
 /**
+ * 处理点击回复评论（楼中楼）
+ * @param comment 被回复的评论
+ */
+const handleReplyComment = (comment) => {
+  replyConfig.value = {
+    parentId: comment.commentId,
+    placeholder: `回复 ${comment.authorName}...`,
+  };
+};
+
+/**
+ * 加载某条根评论下的全部子回复
+ * @param rootComment 根评论对象
+ */
+const handleLoadMoreReplies = async (rootComment) => {
+  if (!rootComment || !rootComment.commentId) return;
+
+  try {
+    const responseBody = await get(`/api/comments/${rootComment.commentId}/replies`, {
+      params: {
+        page: 1,
+        size: Math.min(rootComment.replyCount || 20, 100),
+      },
+    });
+
+    if (responseBody && responseBody.code === 0 && responseBody.data) {
+      const replies = responseBody.data.replies || [];
+      const mappedReplies = replies.map(reply => {
+        const replyAuthor = reply.author || {};
+        const replyToAuthor = reply.replyToAuthor || null;
+        return {
+          commentId: reply.commentId,
+          rootId: reply.rootId,
+          parentId: reply.parentId,
+          authorId: replyAuthor.userId,
+          authorName: replyAuthor.nickname,
+          authorAvatar: replyAuthor.avatar ? replyAuthor.avatar : '../../static/default-avatar.png',
+          content: reply.content,
+          commentTime: reply.commentTime,
+          replyToUserId: reply.replyToUserId,
+          replyToAuthorId: replyToAuthor ? replyToAuthor.userId : null,
+          replyToAuthorName: replyToAuthor ? replyToAuthor.nickname : '',
+        };
+      });
+
+      const idx = commentList.value.findIndex(c => c.commentId === rootComment.commentId);
+      if (idx !== -1) {
+        const updated = {
+          ...commentList.value[idx],
+          replies: mappedReplies,
+          replyCount: responseBody.data.total ?? mappedReplies.length,
+        };
+        commentList.value.splice(idx, 1, updated);
+      }
+    }
+  } catch (error) {
+    console.error('获取子回复列表失败:', error.message);
+  }
+};
+
+/**
  * 删除评论
  * @param id 评论ID
  */
@@ -363,7 +530,7 @@ const handleDeleteComment = async (id) => {
       uni.showToast({ title: '删除成功', icon: 'success' });
       commentList.value = commentList.value.filter(c => c.commentId !== id);
     }
-  } catch (e){
+  } catch {
     uni.showToast({ title: '删除失败', icon: 'none' });
   }
 };
@@ -389,7 +556,6 @@ const handleLike = async () => {
         blogId: currentBlogId.value,
       },
     });
-    console.log('点赞请求响应:', response);
     if (response ) {
       isLiked.value = !isLiked.value;
       likeCount.value = response.data.currentLikeCount;

@@ -10,7 +10,7 @@
     <input
       v-model="myComment"
       class="comment-input"
-      placeholder="说点好听的吧..."
+      :placeholder="props.placeholder || '说点好听的吧...'"
       placeholder-class="comment-placeholder"
       :cursor-spacing="20"
     >
@@ -33,11 +33,21 @@ const emit = defineEmits(['comment']);
 /**
  * 组件属性
  * @prop {number} blogId - 文章ID
+ * @prop {number} parentId - 被回复的评论ID（0 表示直接评论帖子）
+ * @prop {string} placeholder - 输入框占位文案（支持回复模式）
  */
 const props = defineProps({
   blogId: {
     type: Number,
     required: true,
+  },
+  parentId: {
+    type: Number,
+    default: 0,
+  },
+  placeholder: {
+    type: String,
+    default: '说点好听的吧...',
   },
 });
 
@@ -56,23 +66,19 @@ async function submitComment() {
   try {
     const responseBody = await post(`/api/blogs/${props.blogId}/comments`, {
       content: myComment.value,
-      parentId: 0,
+      parentId: props.parentId || 0,
     });
-    let newComment = {};
-    if(responseBody.code === 0){
-      newComment = {
-        commentId: responseBody.data.commentId,
-        authorName: responseBody.data.author.nickname,
-        authorAvatar: responseBody.data.author.avatar?responseBody.data.author.avatar:'../../static/default-avatar.png',
-        content: responseBody.data.content,
-        commentTime: responseBody.data.commentTime,
-      };
-    }      
-    emit('comment', newComment);
 
-    myComment.value = '';
+    if (responseBody && responseBody.code === 0 && responseBody.data) {
+      // 将后端返回的评论数据原样抛给父组件，方便父组件根据 rootId / parentId 做楼中楼维护
+      emit('comment', responseBody.data);
 
-    uni.showToast({ title: '评论成功', icon: 'success' });
+      myComment.value = '';
+
+      uni.showToast({ title: '评论成功', icon: 'success' });
+    } else {
+      uni.showToast({ title: '评论失败', icon: 'none' });
+    }
   } catch (error) {
     console.error('发布评论失败:', error);
     uni.showToast({ title: '评论失败', icon: 'none' });
