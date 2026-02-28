@@ -220,8 +220,8 @@ public class UserServiceImpl implements UserService {
 
       UserStatisticsResponseDTO dto = new UserStatisticsResponseDTO();
       dto.setBlogCount(userStatsEntity.getBlogCount());
-      dto.setLikeCount(userStatsEntity.getLikeCount());
-      dto.setFollowCount(userStatsEntity.getFollowCount());
+      dto.setLikeCount(userStatsEntity.getLikeReceivedCount());
+      dto.setFollowCount(userStatsEntity.getFollowingCount());
       dto.setFansCount(userStatsEntity.getFansCount());
 
       return dto;
@@ -264,11 +264,11 @@ public class UserServiceImpl implements UserService {
         if (followerStats == null) {
           followerStats = new UserStatsEntity();
           followerStats.setUserId(userId);
-          followerStats.setFollowCount(1); // 初始化关注数为1
+          followerStats.setFollowingCount(1); // 初始化关注数为1
           followerStats.setFansCount(0);
           userStatsMapper.insert(followerStats);
         } else {
-          followerStats.setFollowCount(followerStats.getFollowCount() + 1);
+          followerStats.setFollowingCount(followerStats.getFollowingCount() + 1);
           userStatsMapper.updateById(followerStats);
         }
 
@@ -278,7 +278,7 @@ public class UserServiceImpl implements UserService {
           followingStats = new UserStatsEntity();
           followingStats.setUserId(targetUserId);
           followingStats.setFansCount(1); // 初始化粉丝数为1
-          followingStats.setFollowCount(0);
+          followingStats.setFollowingCount(0);
           userStatsMapper.insert(followingStats);
         } else {
           followingStats.setFansCount(followingStats.getFansCount() + 1);
@@ -297,8 +297,8 @@ public class UserServiceImpl implements UserService {
 
         // 更新关注者的关注数
         UserStatsEntity followerStats = userStatsMapper.selectById(userId);
-        if (followerStats != null && followerStats.getFollowCount() > 0) {
-          followerStats.setFollowCount(followerStats.getFollowCount() - 1);
+        if (followerStats != null && followerStats.getFollowingCount() > 0) {
+          followerStats.setFollowingCount(followerStats.getFollowingCount() - 1);
           userStatsMapper.updateById(followerStats);
         }
 

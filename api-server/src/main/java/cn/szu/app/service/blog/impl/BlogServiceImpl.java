@@ -51,7 +51,9 @@ public class BlogServiceImpl implements BlogService {
   private final MediaMapper mediaMapper;
   private final BlogMediaMapper blogMediaMapper;
   private final UploadProperties uploadProperties;
+  private final LikeRecordMapper likeRecordMapper;
   private final BlogStatsMapper blogStatsMapper;
+  private final UserStatsMapper userStatsMapper;
 
   /**
    * 构造注入：数据访问层 Mapper + 上传配置
@@ -62,7 +64,10 @@ public class BlogServiceImpl implements BlogService {
     UserMapper userMapper,
     MediaMapper mediaMapper,
     BlogMediaMapper blogMediaMapper,
-    UploadProperties uploadProperties, BlogStatsMapper blogStatsMapper
+    UploadProperties uploadProperties,
+    LikeRecordMapper likeRecordMapper,
+    BlogStatsMapper blogStatsMapper,
+    UserStatsMapper userStatsMapper
   ) {
     this.blogMapper = blogMapper;
     this.commentMapper = commentMapper;
@@ -70,7 +75,9 @@ public class BlogServiceImpl implements BlogService {
     this.mediaMapper = mediaMapper;
     this.blogMediaMapper = blogMediaMapper;
     this.uploadProperties = uploadProperties;
+    this.likeRecordMapper = likeRecordMapper;
     this.blogStatsMapper = blogStatsMapper;
+    this.userStatsMapper = userStatsMapper;
   }
 
   /**
@@ -992,6 +999,104 @@ public class BlogServiceImpl implements BlogService {
   }
 
   @Override
+  @Transactional(rollbackFor = Exception.class)
+  public BlogLikeOperateResponseDTO likeOperate(Long userId, Long blogId) {
+    log.info("[likeOperate] start, userId={}, blogId={}", userId, blogId);
+
+    // 1) 校验用户和博客是否存在
+    BlogEntity blog = blogMapper.selectById(blogId);
+    if (blog == null || Objects.equals(blog.getIsDeleted(), DeleteFlag.DELETED.getCode())) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "动态不存在或已被删除");
+    }
+
+    UserEntity user = userMapper.selectById(userId);
+    if (user == null) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "用户不存在");
+    }
+
+    // 2) 查询是否已点赞
+    LambdaQueryWrapper<LikeRecordEntity> likeWrapper = new LambdaQueryWrapper<>();
+    likeWrapper.eq(LikeRecordEntity::getBlogId, blogId)
+      .eq(LikeRecordEntity::getUserId, userId);
+    LikeRecordEntity existingLike = likeRecordMapper.selectOne(likeWrapper);
+
+    // 3) 获取或创建 blog_stats
+    BlogStatsEntity blogStats = blogStatsMapper.selectById(blogId);
+    if (blogStats == null) {
+      blogStats = new BlogStatsEntity();
+      blogStats.setBlogId(blogId);
+      blogStats.setCommentCount(0);
+      blogStats.setLikeCount(0);
+      blogStatsMapper.insert(blogStats);
+    }
+
+    // 4) 获取或创建 user_stats（作者的）
+    Long authorId = blog.getUserId();
+    UserStatsEntity authorStats = userStatsMapper.selectById(authorId);
+    if (authorStats == null) {
+      authorStats = new UserStatsEntity();
+      authorStats.setUserId(authorId);
+      authorStats.setBlogCount(0);
+      authorStats.setLikeReceivedCount(0);
+      authorStats.setFollowingCount(0);
+      authorStats.setFansCount(0);
+      userStatsMapper.insert(authorStats);
+    }
+
+    if (existingLike == null) {
+      // 点赞操作
+      LikeRecordEntity newLike = new LikeRecordEntity();
+      newLike.setBlogId(blogId);
+      newLike.setUserId(userId);
+      newLike.setCreateTime(LocalDateTime.now());
+      likeRecordMapper.insert(newLike);
+
+      // 更新 blog_stats.likeCount
+      LambdaUpdateWrapper<BlogStatsEntity> blogStatsUpdate = new LambdaUpdateWrapper<>();
+      blogStatsUpdate.eq(BlogStatsEntity::getBlogId, blogId)
+        .setSql("like_count = like_count + 1");
+      blogStatsMapper.update(null, blogStatsUpdate);
+      blogStats.setLikeCount(blogStats.getLikeCount() + 1);
+
+      // 更新 user_stats.likeReceivedCount（只有不是自己点赞自己才增加）
+      if (!Objects.equals(userId, authorId)) {
+        LambdaUpdateWrapper<UserStatsEntity> userStatsUpdate = new LambdaUpdateWrapper<>();
+        userStatsUpdate.eq(UserStatsEntity::getUserId, authorId)
+          .setSql("like_received_count = like_received_count + 1");
+        userStatsMapper.update(null, userStatsUpdate);
+      }
+
+      log.info("[likeOperate] liked, userId={}, blogId={}", userId, blogId);
+    } else {
+      // 取消点赞操作
+      likeRecordMapper.delete(likeWrapper);
+
+      // 更新 blog_stats.likeCount
+      LambdaUpdateWrapper<BlogStatsEntity> blogStatsUpdate = new LambdaUpdateWrapper<>();
+      blogStatsUpdate.eq(BlogStatsEntity::getBlogId, blogId)
+        .gt(BlogStatsEntity::getLikeCount, 0)
+        .setSql("like_count = like_count - 1");
+      blogStatsMapper.update(null, blogStatsUpdate);
+      blogStats.setLikeCount(Math.max(0, blogStats.getLikeCount() - 1));
+
+      // 更新 user_stats.likeReceivedCount（只有不是自己点赞自己才减少）
+      if (!Objects.equals(userId, authorId)) {
+        LambdaUpdateWrapper<UserStatsEntity> userStatsUpdate = new LambdaUpdateWrapper<>();
+        userStatsUpdate.eq(UserStatsEntity::getUserId, authorId)
+          .gt(UserStatsEntity::getLikeReceivedCount, 0)
+          .setSql("like_received_count = like_received_count - 1");
+        userStatsMapper.update(null, userStatsUpdate);
+      }
+
+      log.info("[likeOperate] unliked, userId={}, blogId={}", userId, blogId);
+    }
+
+    // 5) 返回当前点赞数
+    BlogLikeOperateResponseDTO response = new BlogLikeOperateResponseDTO();
+    response.setCurrentLikeCount(blogStats.getLikeCount());
+    return response;
+  }
+
   public BlogSearchResponseDTO searchBlog(BlogSearchRequestDTO dto) {
 
     int page = dto.getPage();
