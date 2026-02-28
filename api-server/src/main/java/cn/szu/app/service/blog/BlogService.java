@@ -37,6 +37,8 @@ public interface BlogService {
 
   /*点赞/取消点赞*/
   BlogLikeOperateResponseDTO likeOperate(Long userId, Long blogId);
+  /*获取动态的点赞用户列表*/
+  BlogLikeListResponseDTO getLikeList(Long blogId, int page, int size);
   /*模糊搜索动态*/
   BlogSearchResponseDTO searchBlog(BlogSearchRequestDTO dto);
 

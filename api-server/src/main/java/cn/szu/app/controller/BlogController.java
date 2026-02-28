@@ -409,6 +409,26 @@ public class BlogController {
   }
 
   /**
+   * 获取动态的点赞用户列表
+   */
+  @GetMapping("/blog/like-list")
+  public ApiResponse<BlogLikeListResponseDTO> getLikeList(
+    @RequestParam(required = false) Long blogId,
+    @RequestParam(required = false, defaultValue = "1") int page,
+    @RequestParam(required = false, defaultValue = "10") int size
+  ) {
+    if (blogId == null || blogId <= 0) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "blogId 不合法"
+      );
+    }
+
+    BlogLikeListResponseDTO response = blogService.getLikeList(blogId, page, size);
+    return ApiResponse.ok(response);
+  }
+
+  /**
    * 模糊搜索动态
    */
   @PublicApi
