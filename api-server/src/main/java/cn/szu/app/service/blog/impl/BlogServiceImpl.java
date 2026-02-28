@@ -1,9 +1,6 @@
 package cn.szu.app.service.blog.impl;
 
-import cn.szu.app.common.enums.BlogStatus;
-import cn.szu.app.common.enums.DeleteFlag;
-import cn.szu.app.common.enums.ErrorCode;
-import cn.szu.app.common.enums.MediaTypeEnum;
+import cn.szu.app.common.enums.*;
 import cn.szu.app.common.exception.BusinessException;
 import cn.szu.app.common.utils.DateFormatUtils;
 import cn.szu.app.common.utils.UrlGenerator;
@@ -1098,5 +1095,161 @@ public class BlogServiceImpl implements BlogService {
     BlogLikeOperateResponseDTO response = new BlogLikeOperateResponseDTO();
     response.setCurrentLikeCount(blogStats.getLikeCount());
     return response;
+  }
+
+  public BlogSearchResponseDTO searchBlog(BlogSearchRequestDTO dto) {
+
+    int page = dto.getPage();
+    int size = dto.getSize();
+    String keyword = dto.getKeyword();
+
+    // 分页参数校验
+    if (page < 1) {
+      log.warn("分页参数page={}不合法，已修正为1", page);
+      page = 1;
+    }
+    if (size < 1 || size > 100) {
+      log.warn("分页参数size={}不合法（范围1-100），已修正为10", size);
+      size = 10;
+    }
+
+    // 构建分页对象
+    Page<BlogEntity> mpPage = new Page<>(page, size);
+    log.info("分页对象构建完成，当前页：{}，每页条数：{}", mpPage.getCurrent(), mpPage.getSize());
+
+    // 构建查询条件
+    LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
+
+    wrapper.like(BlogEntity::getContent, keyword)
+      .eq(BlogEntity::getIsDeleted, DeleteFlag.NOT_DELETED.getCode())
+      .eq(BlogEntity::getStatus, BlogStatus.PUBLISHED.getCode());
+
+    // 排序
+    if ("time".equals(dto.getSort())) {
+      wrapper.orderByDesc(BlogEntity::getPublishTime);
+    }
+
+    // 执行分页查询
+    Page<BlogEntity> resultPage = blogMapper.selectPage(mpPage, wrapper);
+    List<BlogEntity> blogs = resultPage.getRecords();
+
+    if (blogs.isEmpty()) {
+      log.info("当前查询条件下无数据");
+      return buildEmptyResponse(page, size);
+    }
+
+    // 获取关联数据
+    // 获取用户信息
+    Set<Long> userIds = blogs.stream().map(BlogEntity::getUserId).collect(Collectors.toSet());
+    log.info("开始查询关联用户信息，userId列表：{}", userIds);
+    List<UserEntity> users = userMapper.selectBatchIds(userIds);
+    Map<Long, UserEntity> userMap = users.stream()
+      .collect(Collectors.toMap(UserEntity::getUserId, u -> u));
+    log.info("关联用户信息查询完成，共查询到{}个用户", users.size());
+
+    // 转换为响应DTO
+    List<BlogSearchResponseDTO.BlogItem> blogItems = blogs.stream().map(blog -> {
+      BlogSearchResponseDTO.BlogItem item = new BlogSearchResponseDTO.BlogItem();
+      item.setBlogId(blog.getBlogId());
+
+      // 设置发布者信息
+      UserEntity user = userMap.get(blog.getUserId());
+      if (user != null) {
+        BlogSearchResponseDTO.PublisherInfoDTO author = new BlogSearchResponseDTO.PublisherInfoDTO();
+        author.setUserId(user.getUserId());
+        author.setNickname(user.getNickname());
+        author.setAccount(user.getAccount());
+        item.setAuthor(author);
+      } else {
+        log.warn("动态ID={}的发布者ID={}未查询到用户信息", blog.getBlogId(), blog.getUserId());
+      }
+
+      // 获取博客ID集合，用于批量查询博客统计信息
+      Set<Long> blogIds = blogs.stream().map(BlogEntity::getBlogId).collect(Collectors.toSet());
+      log.info("开始查询关联博客统计信息，blogId列表：{}", blogIds);
+
+      List<BlogStatsEntity> statsList = blogStatsMapper.selectBatchIds(blogIds);
+      Map<Long, BlogStatsEntity> statsMap = statsList.stream()
+        .collect(Collectors.toMap(BlogStatsEntity::getBlogId, s -> s));
+      log.info("关联博客统计信息查询完成，共查询到{}条统计数据", statsList.size());
+
+      BlogStatsEntity stats = statsMap.get(blog.getBlogId());
+      if (stats != null) {
+        item.setLikeCount(stats.getLikeCount());    // 点赞数
+        item.setCommentCount(stats.getCommentCount());// 评论数
+      }
+
+
+      // 设置内容摘要（截取50字）
+      String content = blog.getContent();
+      if (content != null) {
+        item.setContent(content.length() > 50 ? content.substring(0, 50) : content);
+      }
+
+      // 查询媒体资源关联关系
+      QueryWrapper<BlogMediaEntity> blogMediaQuery = new QueryWrapper<>();
+      blogMediaQuery.eq("blog_id", blog.getBlogId())
+        .orderByAsc("sort_order");
+      List<BlogMediaEntity> blogMediaEntities = blogMediaMapper.selectList(blogMediaQuery);
+
+      List<BlogSearchResponseDTO.MediaInfoDTO> mediaList = new ArrayList<>();
+      if (!blogMediaEntities.isEmpty()) {
+        // 提取媒体ID集合
+        Set<Long> mediaIds = blogMediaEntities.stream()
+          .map(BlogMediaEntity::getMediaId)
+          .collect(Collectors.toSet());
+        List<MediaEntity> mediaEntities = mediaMapper.selectBatchIds(mediaIds);
+        Map<Long, MediaEntity> mediaMap = mediaEntities.stream()
+          .collect(Collectors.toMap(MediaEntity::getMediaId, media -> media));
+
+        // 组装媒体列表
+        for (BlogMediaEntity blogMedia : blogMediaEntities) {
+          MediaEntity media = mediaMap.get(blogMedia.getMediaId());
+          if (media == null) {
+            log.warn("媒体资源不存在，mediaId={}", blogMedia.getMediaId());
+            continue;
+          }
+
+          BlogSearchResponseDTO.MediaInfoDTO mediaInfo = new BlogSearchResponseDTO.MediaInfoDTO();
+          mediaInfo.setMediaType(BlogConverter.toBoardV2MediaType(media.getMediaType()));
+          mediaInfo.setUrl(UrlGenerator.makeResourseUrl(media.getMediaPath(), uploadProperties));
+          mediaInfo.setPreviewUrl(UrlGenerator.makeResourseUrl(media.getPreviewPath(), uploadProperties));
+          mediaInfo.setWidth(media.getWidth() != null ? media.getWidth() : 0);
+          mediaInfo.setHeight(media.getHeight() != null ? media.getHeight() : 0);
+          mediaInfo.setDuration(media.getDuration() != null ? media.getDuration() : 0);
+
+          mediaList.add(mediaInfo);
+        }
+      }
+
+      item.setMediaList(mediaList);
+
+      // 设置其他字段
+      item.setPublishTime(DateFormatUtils.formatLocalDate(blog.getPublishTime()));
+
+      return item;
+    }).collect(Collectors.toList());
+
+    // 6. 构建并返回分页结果
+    BlogSearchResponseDTO responseDTO = new BlogSearchResponseDTO();
+    responseDTO.setBlogList(blogItems);
+    responseDTO.setPage(page);
+    responseDTO.setSize(size);
+    responseDTO.setTotal(resultPage.getTotal());
+
+    log.info("分页数据查询完成，最终返回：总条数={}，当前页数据条数={}",
+      responseDTO.getTotal(), responseDTO.getBlogList().size());
+
+    return responseDTO;
+  }
+
+  // 构建空响应
+  private BlogSearchResponseDTO buildEmptyResponse(int page, int size) {
+    BlogSearchResponseDTO responseDTO = new BlogSearchResponseDTO();
+    responseDTO.setBlogList(List.of());
+    responseDTO.setPage(page);
+    responseDTO.setSize(size);
+    responseDTO.setTotal(0L);
+    return responseDTO;
   }
 }

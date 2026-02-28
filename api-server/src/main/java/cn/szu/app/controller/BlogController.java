@@ -408,4 +408,13 @@ public class BlogController {
     return ApiResponse.ok(response);
   }
 
+  /**
+   * 模糊搜索动态
+   */
+  @PublicApi
+  @GetMapping("/blogs-search")
+  public ApiResponse<BlogSearchResponseDTO> searchBlog(@RequestBody @Valid BlogSearchRequestDTO dto) {
+    return ApiResponse.ok(blogService.searchBlog(dto));
+  }
+
 }
