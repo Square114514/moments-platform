@@ -1,5 +1,10 @@
 package cn.szu.app.service.user.impl;
 
+import cn.szu.app.mapper.FollowMapper;
+import cn.szu.app.mapper.UserStatsMapper;
+import cn.szu.app.model.dto.user.*;
+import cn.szu.app.model.entity.FollowEntity;
+import cn.szu.app.model.entity.UserStatsEntity;
 import cn.szu.app.common.enums.DeleteFlag;
 import cn.szu.app.mapper.UserStatsMapper;
 import cn.szu.app.model.dto.user.*;
@@ -26,6 +31,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 @Service
 @Slf4j
@@ -33,10 +41,12 @@ public class UserServiceImpl implements UserService {
 
     private final UserMapper userMapper;
     private final UserStatsMapper userStatsMapper;
+    private final FollowMapper followMapper;
 
-    public UserServiceImpl(UserMapper userMapper, UserStatsMapper userStatsMapper) {
+    public UserServiceImpl(UserMapper userMapper, UserStatsMapper userStatsMapper, FollowMapper followMapper) {
         this.userMapper = userMapper;
       this.userStatsMapper = userStatsMapper;
+        this.followMapper = followMapper;
     }
 
     /**
@@ -194,5 +204,112 @@ public class UserServiceImpl implements UserService {
       return finalResponse;
     }
 
+
+
+    @Override
+    public UserStatisticsResponseDTO getUserStatistics(Long userId) {
+
+      if(userId == null) {
+        throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND);
+      }
+
+      UserStatsEntity userStatsEntity = userStatsMapper.selectById(userId);
+
+      if(userStatsEntity == null) {
+        throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND);
+      }
+
+      UserStatisticsResponseDTO dto = new UserStatisticsResponseDTO();
+      dto.setBlogCount(userStatsEntity.getBlogCount());
+      dto.setLikeCount(userStatsEntity.getLikeCount());
+      dto.setFollowCount(userStatsEntity.getFollowCount());
+      dto.setFansCount(userStatsEntity.getFansCount());
+
+      return dto;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void followUser(Long userId, UserFollowRequestDTO dto) {
+
+      Long targetUserId = dto.getTargetUserId();
+      String action = dto.getAction();
+
+      if(targetUserId == null) {
+        throw new BusinessException(ErrorCode.PARAM_INVALID, "目标id不能为空");
+      }
+
+      if (action == null || (!action.equals("follow") && !action.equals("unfollow"))) {
+        throw new BusinessException(ErrorCode.PARAM_INVALID, "操作类型非法");
+      }
+
+      if (userId.equals(targetUserId)) {
+        throw new BusinessException(ErrorCode.PARAM_INVALID, "禁止关注/取消关注自己");
+      }
+      if ("follow".equals(action)) {
+        // 检查是否已关注（防止重复关注）
+        FollowEntity existFollow = followMapper.selectByFollowerAndFollowing(userId, targetUserId);
+        if (existFollow != null) {
+          throw new BusinessException(ErrorCode.PARAM_INVALID, "已关注该用户，无需重复操作");
+        }
+
+        // 插入关注关系
+        FollowEntity followEntity = new FollowEntity();
+        followEntity.setFollowerId(userId);
+        followEntity.setFollowingId(targetUserId);
+        followEntity.setCreateTime(LocalDateTime.now());
+        followMapper.insert(followEntity);
+
+        // 更新关注者的关注数
+        UserStatsEntity followerStats = userStatsMapper.selectById(userId);
+        if (followerStats == null) {
+          followerStats = new UserStatsEntity();
+          followerStats.setUserId(userId);
+          followerStats.setFollowCount(1); // 初始化关注数为1
+          followerStats.setFansCount(0);
+          userStatsMapper.insert(followerStats);
+        } else {
+          followerStats.setFollowCount(followerStats.getFollowCount() + 1);
+          userStatsMapper.updateById(followerStats);
+        }
+
+        // 更新被关注者的粉丝数
+        UserStatsEntity followingStats = userStatsMapper.selectById(targetUserId);
+        if (followingStats == null) {
+          followingStats = new UserStatsEntity();
+          followingStats.setUserId(targetUserId);
+          followingStats.setFansCount(1); // 初始化粉丝数为1
+          followingStats.setFollowCount(0);
+          userStatsMapper.insert(followingStats);
+        } else {
+          followingStats.setFansCount(followingStats.getFansCount() + 1);
+          userStatsMapper.updateById(followingStats);
+        }
+
+      } else if ("unfollow".equals(action)) {
+        // 检查是否已关注
+        FollowEntity existFollow = followMapper.selectByFollowerAndFollowing(userId, targetUserId);
+        if (existFollow == null) {
+          throw new BusinessException(ErrorCode.PARAM_INVALID, "未关注该用户，无需取消");
+        }
+
+        // 删除关注关系
+        followMapper.deleteByFollowerAndFollowing(userId, targetUserId);
+
+        // 更新关注者的关注数
+        UserStatsEntity followerStats = userStatsMapper.selectById(userId);
+        if (followerStats != null && followerStats.getFollowCount() > 0) {
+          followerStats.setFollowCount(followerStats.getFollowCount() - 1);
+          userStatsMapper.updateById(followerStats);
+        }
+
+        // 更新被关注者的粉丝数
+        UserStatsEntity followingStats = userStatsMapper.selectById(targetUserId);
+        if (followingStats != null && followingStats.getFansCount() > 0) {
+          followingStats.setFansCount(followingStats.getFansCount() - 1);
+          userStatsMapper.updateById(followingStats);
+        }
+      }
+    }
 
 }

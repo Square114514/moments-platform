@@ -9,7 +9,7 @@ import lombok.Data;
 @Data
 @TableName("user_stats")
 public class UserStatsEntity {
-
+  /** 用户ID，主键 */
   @TableId(value = "user_id", type = IdType.NONE)
   private Long userId;
 
