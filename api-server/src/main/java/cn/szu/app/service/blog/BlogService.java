@@ -35,5 +35,8 @@ public interface BlogService {
   /*删除动态*/
   BlogDeleteRespDTO deleteBlog(Long userId, Long blogId);
 
+  /*模糊搜索动态*/
+  BlogSearchResponseDTO searchBlog(BlogSearchRequestDTO dto);
+
 
 }
