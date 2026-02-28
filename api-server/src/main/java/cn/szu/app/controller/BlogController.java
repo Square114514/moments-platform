@@ -381,4 +381,31 @@ public class BlogController {
     return ApiResponse.ok(blogService.updatePost(userId, blogId, dto));
   }
 
+  /**
+   * 点赞/取消点赞
+   */
+  @PostMapping("/blog/like-operate")
+  public ApiResponse<BlogLikeOperateResponseDTO> likeOperate(
+    HttpServletRequest request,
+    @RequestBody @Valid BlogLikeOperateRequestDTO dto
+  ) {
+    Long currUserId = (Long) request.getAttribute("currUserId");
+    if (currUserId == null || currUserId <= 0) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "用户未登录"
+      );
+    }
+
+    if (dto.getBlogId() == null || dto.getBlogId() <= 0) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "blogId 不合法"
+      );
+    }
+
+    BlogLikeOperateResponseDTO response = blogService.likeOperate(currUserId, dto.getBlogId());
+    return ApiResponse.ok(response);
+  }
+
 }
