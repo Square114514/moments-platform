@@ -6,7 +6,6 @@ import cn.szu.app.common.auth.SessionInfo;
 import cn.szu.app.common.auth.SessionType;
 import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.enums.ErrorCode;
-import cn.szu.app.common.auth.PublicApi;
 import cn.szu.app.common.utils.TokenUtils;
 import cn.szu.app.model.dto.blog.*;
 import cn.szu.app.model.dto.comment.CommentCreateRequestDTO;
@@ -380,6 +379,33 @@ public class BlogController {
   ) {
     Long userId = (Long) request.getAttribute("currUserId");
     return ApiResponse.ok(blogService.updatePost(userId, blogId, dto));
+  }
+
+  /**
+   * 点赞/取消点赞
+   */
+  @PostMapping("/blog/like-operate")
+  public ApiResponse<BlogLikeOperateResponseDTO> likeOperate(
+    HttpServletRequest request,
+    @RequestBody @Valid BlogLikeOperateRequestDTO dto
+  ) {
+    Long currUserId = (Long) request.getAttribute("currUserId");
+    if (currUserId == null || currUserId <= 0) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "用户未登录"
+      );
+    }
+
+    if (dto.getBlogId() == null || dto.getBlogId() <= 0) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "blogId 不合法"
+      );
+    }
+
+    BlogLikeOperateResponseDTO response = blogService.likeOperate(currUserId, dto.getBlogId());
+    return ApiResponse.ok(response);
   }
 
   /**

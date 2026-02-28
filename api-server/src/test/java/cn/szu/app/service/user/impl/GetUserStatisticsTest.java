@@ -74,8 +74,8 @@ public class GetUserStatisticsTest {
     Long validUserId = 1001L;
     UserStatsEntity mockStatsEntity = new UserStatsEntity();
     mockStatsEntity.setBlogCount(10);    // 博客数量
-    mockStatsEntity.setLikeCount(200);  // 获赞数量
-    mockStatsEntity.setFollowCount(50); // 关注数量
+    mockStatsEntity.setLikeReceivedCount(200);  // 获赞数量
+    mockStatsEntity.setFollowingCount(50); // 关注数量
     mockStatsEntity.setFansCount(150);  // 粉丝数量
 
     // 2. Mock Mapper 行为：查询存在的用户返回模拟实体
@@ -87,8 +87,8 @@ public class GetUserStatisticsTest {
     // 4. 断言结果正确性
     Assertions.assertNotNull(result);
     Assertions.assertEquals(mockStatsEntity.getBlogCount(), result.getBlogCount());
-    Assertions.assertEquals(mockStatsEntity.getLikeCount(), result.getLikeCount());
-    Assertions.assertEquals(mockStatsEntity.getFollowCount(), result.getFollowCount());
+    Assertions.assertEquals(mockStatsEntity.getLikeReceivedCount(), result.getLikeCount());
+    Assertions.assertEquals(mockStatsEntity.getFollowingCount(), result.getFollowCount());
     Assertions.assertEquals(mockStatsEntity.getFansCount(), result.getFansCount());
   }
 }

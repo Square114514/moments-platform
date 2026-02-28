@@ -9,20 +9,19 @@ import lombok.Data;
 @Data
 @TableName("user_stats")
 public class UserStatsEntity {
-  /** 动态ID，主键 */
-  @TableId(value = "user_id")
+  /** 用户ID，主键 */
+  @TableId(value = "user_id", type = IdType.NONE)
   private Long userId;
 
   @TableField("blog_count")
-  private int blogCount;
+  private Integer blogCount;
 
-  @TableField("like_count")
-  private int likeCount;
+  @TableField("like_received_count")
+  private Integer likeReceivedCount;
 
-  @TableField("follow_count")
-  private int followCount;
+  @TableField("following_count")
+  private Integer followingCount;
 
   @TableField("fans_count")
-  private int fansCount;
-
+  private Integer fansCount;
 }
