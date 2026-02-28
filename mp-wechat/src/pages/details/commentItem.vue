@@ -13,14 +13,14 @@
     <view class="user-avatar">
       <img
         class="avatar"
-        :src="props.data.authorAvatar"
+        :src="props.data.author?.avatar ? props.data.author.avatar : '../../static/default-avatar.png'"
       >
     </view>
     <view class="info">
       <view class="basic-info">
         <view class="basic-main">
           <text class="user-nickname">
-            {{ props.data.authorName }}
+            {{ props.data.author?.nickname }}
           </text>
           <text class="comment-date">
             {{ props.data.commentTime }}
@@ -49,13 +49,13 @@
         >
           <text class="reply-main">
             <text class="reply-author">
-              {{ reply.authorName }}
+              {{ reply.author?.nickname }}
             </text>
             <text
-              v-if="reply.replyToAuthorName"
+              v-if="reply.replyToAuthor && reply.replyToAuthor.nickname"
               class="reply-to-author"
             >
-              回复 {{ reply.replyToAuthorName }}
+              回复 {{ reply.replyToAuthor.nickname }}
             </text>
             <text class="reply-content">
               ：{{ reply.content }}
@@ -109,7 +109,9 @@ const userStore = useUserStore();
  */
 const handleClick = () => {
   const currentUserId = userStore.userInfo?.userId ? String(userStore.userInfo.userId) : null;
-  const authorId = props.data.authorId ? String(props.data.authorId) : null;
+  const authorId = props.data.author && props.data.author.userId
+    ? String(props.data.author.userId)
+    : null;
 
   if (currentUserId && authorId && currentUserId === authorId) {
     uni.showActionSheet({

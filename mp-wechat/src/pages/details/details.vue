@@ -255,7 +255,7 @@ const fetchDetail = async () => {
 
 /**
 * 获取评论列表（顶层 + 子回复预览）
-* @return {Promise<Array>} 本次请求获取到的格式化后的评论数组
+* 直接使用后端 CommentPageResponseDTO 结构
 */
 const fetchComment = async () => {
   if (!hasMore.value) return [];
@@ -280,44 +280,9 @@ const fetchComment = async () => {
         hasMore.value = false;
       }
 
-      const formattedItems = newItems.map(item => {
-        const author = item.author || {};
-        const replies = Array.isArray(item.replies) ? item.replies : [];
-
-        return {
-          commentId: item.commentId,
-          rootId: item.rootId,
-          parentId: item.parentId,
-          authorId: author.userId,
-          authorName: author.nickname,
-          commentTime: item.commentTime,
-          authorAvatar: author.avatar ? author.avatar : '../../static/default-avatar.png',
-          content: item.content,
-          replyCount: item.replyCount || 0,
-          // 子回复预览
-          replies: replies.map(reply => {
-            const replyAuthor = reply.author || {};
-            const replyToAuthor = reply.replyToAuthor || null;
-            return {
-              commentId: reply.commentId,
-              rootId: reply.rootId,
-              parentId: reply.parentId,
-              authorId: replyAuthor.userId,
-              authorName: replyAuthor.nickname,
-              authorAvatar: replyAuthor.avatar ? replyAuthor.avatar : '../../static/default-avatar.png',
-              content: reply.content,
-              commentTime: reply.commentTime,
-              replyToUserId: reply.replyToUserId,
-              replyToAuthorId: replyToAuthor ? replyToAuthor.userId : null,
-              replyToAuthorName: replyToAuthor ? replyToAuthor.nickname : '',
-            };
-          }),
-        };
-      });
-            
-      commentList.value.push(...formattedItems);
+      commentList.value.push(...newItems);
       page.value++;
-      return formattedItems; 
+      return newItems; 
     }
   } catch (error) {
     console.error('获取评论列表请求失败:', error.message);
@@ -348,7 +313,7 @@ function previewImage(index) {
 
 /**
 * 添加评论 / 回复（楼中楼）
-* @param created 后端返回的 CommentCreateResponseDTO
+* 直接使用后端 CommentCreateResponseDTO 结构
 */
 function addComment(created){
   if (!created) {
@@ -357,63 +322,27 @@ function addComment(created){
 
   // 顶层评论：直接插入列表头部
   if (!created.parentId || created.parentId === 0) {
-    const author = created.author || {};
-    const topComment = {
-      commentId: created.commentId,
-      rootId: created.rootId,
-      parentId: created.parentId,
-      authorId: author.userId,
-      authorName: author.nickname,
-      authorAvatar: author.avatar ? author.avatar : '../../static/default-avatar.png',
-      content: created.content,
-      commentTime: created.commentTime,
+    commentList.value.unshift({
+      ...created,
       replyCount: 0,
       replies: [],
-    };
-    commentList.value.unshift(topComment);
+    });
   } else {
-    // 子回复：挂载到对应根评论下
+    // 子回复：挂载到对应根评论下（根评论ID = rootId）
     const rootId = created.rootId || created.parentId;
     const rootIndex = commentList.value.findIndex(c => c.commentId === rootId);
     if (rootIndex !== -1) {
-      const author = created.author || {};
       const rootComment = commentList.value[rootIndex];
+      const replies = Array.isArray(rootComment.replies) ? rootComment.replies.slice() : [];
+      replies.push(created);
+      const replyCount = (rootComment.replyCount ?? 0) + 1;
 
-      // 尝试推断被回复用户昵称（新创建的回复返回的只有 replyToUserId）
-      let replyToAuthorName = '';
-      if (created.replyToUserId) {
-        if (rootComment.authorId === created.replyToUserId) {
-          replyToAuthorName = rootComment.authorName;
-        } else {
-          const target = (rootComment.replies || []).find(r => r.authorId === created.replyToUserId);
-          if (target) {
-            replyToAuthorName = target.authorName;
-          }
-        }
-      }
-
-      const replyItem = {
-        commentId: created.commentId,
-        rootId: created.rootId,
-        parentId: created.parentId,
-        authorId: author.userId,
-        authorName: author.nickname,
-        authorAvatar: author.avatar ? author.avatar : '../../static/default-avatar.png',
-        content: created.content,
-        commentTime: created.commentTime,
-        replyToUserId: created.replyToUserId,
-        replyToAuthorId: created.replyToUserId || null,
-        replyToAuthorName: replyToAuthorName,
+      const updated = {
+        ...rootComment,
+        replies,
+        replyCount,
       };
-
-      if (!Array.isArray(rootComment.replies)) {
-        rootComment.replies = [];
-      }
-      rootComment.replies.push(replyItem);
-      rootComment.replyCount = (rootComment.replyCount || 0) + 1;
-
-      // 触发响应式更新
-      commentList.value.splice(rootIndex, 1, { ...rootComment });
+      commentList.value.splice(rootIndex, 1, updated);
     }
   }
 
@@ -465,7 +394,9 @@ const handleAuthorClick = () => {
 const handleReplyComment = (comment) => {
   replyConfig.value = {
     parentId: comment.commentId,
-    placeholder: `回复 ${comment.authorName}...`,
+    placeholder: comment.author && comment.author.nickname
+      ? `回复 ${comment.author.nickname}...`
+      : '说点好听的吧...',
   };
 };
 
@@ -486,30 +417,13 @@ const handleLoadMoreReplies = async (rootComment) => {
 
     if (responseBody && responseBody.code === 0 && responseBody.data) {
       const replies = responseBody.data.replies || [];
-      const mappedReplies = replies.map(reply => {
-        const replyAuthor = reply.author || {};
-        const replyToAuthor = reply.replyToAuthor || null;
-        return {
-          commentId: reply.commentId,
-          rootId: reply.rootId,
-          parentId: reply.parentId,
-          authorId: replyAuthor.userId,
-          authorName: replyAuthor.nickname,
-          authorAvatar: replyAuthor.avatar ? replyAuthor.avatar : '../../static/default-avatar.png',
-          content: reply.content,
-          commentTime: reply.commentTime,
-          replyToUserId: reply.replyToUserId,
-          replyToAuthorId: replyToAuthor ? replyToAuthor.userId : null,
-          replyToAuthorName: replyToAuthor ? replyToAuthor.nickname : '',
-        };
-      });
 
       const idx = commentList.value.findIndex(c => c.commentId === rootComment.commentId);
       if (idx !== -1) {
         const updated = {
           ...commentList.value[idx],
-          replies: mappedReplies,
-          replyCount: responseBody.data.total ?? mappedReplies.length,
+          replies,
+          replyCount: responseBody.data.total ?? replies.length,
         };
         commentList.value.splice(idx, 1, updated);
       }
