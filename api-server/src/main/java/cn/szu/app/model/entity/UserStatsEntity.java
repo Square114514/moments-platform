@@ -9,8 +9,8 @@ import lombok.Data;
 @Data
 @TableName("user_stats")
 public class UserStatsEntity {
-  /** 动态ID，主键，自增 */
-  @TableId(value = "user_id", type = IdType.AUTO)
+  /** 动态ID，主键 */
+  @TableId(value = "user_id")
   private Long userId;
 
   @TableField("blog_count")

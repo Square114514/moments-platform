@@ -1,5 +1,7 @@
 package cn.szu.app.controller;
 
+import cn.szu.app.model.dto.user.*;
+import org.springframework.web.bind.annotation.*;
 import cn.szu.app.common.auth.PublicApi;
 import cn.szu.app.model.dto.user.*;
 import jakarta.validation.Valid;
@@ -8,6 +10,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import cn.szu.app.common.ApiResponse;
+import cn.szu.app.model.dto.user.UserInfoDTO;
+import cn.szu.app.model.dto.user.UserUpdateRequestDTO;
+import cn.szu.app.model.dto.user.UserUpdateResponseDTO;
 import cn.szu.app.service.user.UserService;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
@@ -42,9 +47,24 @@ public class UserController {
         return ApiResponse.ok(response);
     }
 
+    @GetMapping("statistics")
+    public ApiResponse<UserStatisticsResponseDTO> getUserStatistics(@RequestParam Long userId) {
+
+      return ApiResponse.ok(userService.getUserStatistics(userId));
+    }
+
+    @PostMapping("follow/operate")
+    public ApiResponse followUser(@RequestAttribute("currUserId") Long currUserId, @RequestBody UserFollowRequestDTO dto) {
+
+      userService.followUser(currUserId, dto);
+
+      return ApiResponse.ok();
+    }
+
+
     @PublicApi
     @GetMapping("/user-search")
-    public ApiResponse<UserSearchResponseDTO> searchUsers(@RequestBody @Valid UserSearchRequestDTO dto) {
+    public ApiResponse<UserSearchResponseDTO> searchUsers(UserSearchRequestDTO dto) {
       return ApiResponse.ok(userService.searchUsers(dto));
     }
 }

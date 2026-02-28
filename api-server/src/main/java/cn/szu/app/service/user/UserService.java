@@ -18,6 +18,12 @@ public interface UserService {
      */
     UserUpdateResponseDTO updateUserInfoById(Long userId, UserUpdateRequestDTO userUpdateRequestDTO);
 
+    /*获取用户发帖数等关键数据*/
+    UserStatisticsResponseDTO getUserStatistics(Long userId);
+
+    /*关注/取关用户*/
+    void followUser(Long userId, UserFollowRequestDTO dto);
+
     /*模糊搜索用户*/
     UserSearchResponseDTO searchUsers(UserSearchRequestDTO dto);
 }
