@@ -125,7 +125,7 @@
     
     <comment
       v-if="!!userStore.token"
-      class=""
+      ref="commentRef"
       :blog-id="currentBlogId"
       :parent-id="replyConfig.parentId"
       :placeholder="replyConfig.placeholder"
@@ -182,6 +182,7 @@ const isLoading = ref(false);
 const isLiked = ref(false);
 const likeCount = ref(0);
 const isLiking = ref(false);
+const commentRef = ref(null);
 
 /**
  * 格式化后的发布时间
@@ -211,6 +212,8 @@ onHide(() => {
   commentList.value = [];
   isLiked.value = false;
   likeCount.value = 0;
+  replyConfig.value = { parentId: 0, placeholder: '说点好听的吧...' };
+  commentRef.value?.clear?.();
 });
 
 /**
@@ -255,7 +258,6 @@ const fetchDetail = async () => {
 
 /**
 * 获取评论列表（顶层 + 子回复预览）
-* 直接使用后端 CommentPageResponseDTO 结构
 */
 const fetchComment = async () => {
   if (!hasMore.value) return [];
@@ -312,15 +314,13 @@ function previewImage(index) {
 }
 
 /**
-* 添加评论 / 回复（楼中楼）
-* 直接使用后端 CommentCreateResponseDTO 结构
+* 回复（楼中楼）
 */
 function addComment(created){
   if (!created) {
     return;
   }
 
-  // 顶层评论：直接插入列表头部
   if (!created.parentId || created.parentId === 0) {
     commentList.value.unshift({
       ...created,
@@ -328,7 +328,6 @@ function addComment(created){
       replies: [],
     });
   } else {
-    // 子回复：挂载到对应根评论下（根评论ID = rootId）
     const rootId = created.rootId || created.parentId;
     const rootIndex = commentList.value.findIndex(c => c.commentId === rootId);
     if (rootIndex !== -1) {

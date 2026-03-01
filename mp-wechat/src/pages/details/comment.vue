@@ -51,6 +51,12 @@ const props = defineProps({
   },
 });
 
+defineExpose({
+  clear() {
+    myComment.value = '';
+  },
+});
+
 /**
  * 提交评论
  */
@@ -70,7 +76,6 @@ async function submitComment() {
     });
 
     if (responseBody && responseBody.code === 0 && responseBody.data) {
-      // 将后端返回的评论数据原样抛给父组件，方便父组件根据 rootId / parentId 做楼中楼维护
       emit('comment', responseBody.data);
 
       myComment.value = '';
