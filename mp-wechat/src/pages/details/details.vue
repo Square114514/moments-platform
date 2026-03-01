@@ -103,6 +103,8 @@
             :key="item.commentId"
             :data="item"
             @delete="handleDeleteComment"
+            @reply="handleReplyComment"
+            @load-more-replies="handleLoadMoreReplies"
           />
         </view>
         
@@ -123,8 +125,10 @@
     
     <comment
       v-if="!!userStore.token"
-      class=""
+      ref="commentRef"
       :blog-id="currentBlogId"
+      :parent-id="replyConfig.parentId"
+      :placeholder="replyConfig.placeholder"
       @comment="addComment"
     />
     
@@ -150,7 +154,7 @@ import { onShow, onHide } from '@dcloudio/uni-app';
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
 import NavBar from '@/components/NavBar.vue';
-import { del, get, post } from '../../utils/api-utils/request.js';
+import { del, get } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 import { useNavStore } from '@/store/nav.js';
 import { formatPublishTime } from '@/utils/formatTime.js';
@@ -167,11 +171,18 @@ const currentBlogId = ref(0);
 const postData = ref({ images: [], video: null });
 const commentList = ref([]);
 
+// 回复配置（楼中楼）
+const replyConfig = ref({
+  parentId: 0,
+  placeholder: '说点好听的吧...',
+});
+
 const hasMore = ref(true);
 const isLoading = ref(false);
 const isLiked = ref(false);
 const likeCount = ref(0);
 const isLiking = ref(false);
+const commentRef = ref(null);
 
 /**
  * 格式化后的发布时间
@@ -201,6 +212,8 @@ onHide(() => {
   commentList.value = [];
   isLiked.value = false;
   likeCount.value = 0;
+  replyConfig.value = { parentId: 0, placeholder: '说点好听的吧...' };
+  commentRef.value?.clear?.();
 });
 
 /**
@@ -244,9 +257,8 @@ const fetchDetail = async () => {
 };
 
 /**
- * 获取评论列表
- * @return {Promise<Array>} 本次请求获取到的格式化后的评论数组
- */
+* 获取评论列表（顶层 + 子回复预览）
+*/
 const fetchComment = async () => {
   if (!hasMore.value) return [];
   isLoading.value = true;
@@ -260,8 +272,8 @@ const fetchComment = async () => {
       },
     });
 
-    if (responseBody && responseBody.code === 0) {
-      let newItems = responseBody.data.commentList;
+    if (responseBody && responseBody.code === 0 && responseBody.data) {
+      const newItems = responseBody.data.commentList || [];
       if (newItems.length === 0) {
         hasMore.value = false;
         return [];
@@ -269,19 +281,10 @@ const fetchComment = async () => {
       if (newItems.length < size.value) {
         hasMore.value = false;
       }
-            
-      const formattedItems = newItems.map(item => ({
-        commentId: item.commentId,
-        authorId: item.author.userId,
-        authorName: item.author.nickname, 
-        commentTime: item.commentTime,
-        authorAvatar: item.author.avatar ? item.author.avatar : '../../static/default-avatar.png',
-        content: item.content,
-      }));
-            
-      commentList.value.push(...formattedItems);
+
+      commentList.value.push(...newItems);
       page.value++;
-      return formattedItems; 
+      return newItems; 
     }
   } catch (error) {
     console.error('获取评论列表请求失败:', error.message);
@@ -311,11 +314,42 @@ function previewImage(index) {
 }
 
 /**
- * 添加评论
- * @param newComment 评论
- */
-function addComment(newComment){
-  commentList.value.unshift(newComment);
+* 回复（楼中楼）
+*/
+function addComment(created){
+  if (!created) {
+    return;
+  }
+
+  if (!created.parentId || created.parentId === 0) {
+    commentList.value.unshift({
+      ...created,
+      replyCount: 0,
+      replies: [],
+    });
+  } else {
+    const rootId = created.rootId || created.parentId;
+    const rootIndex = commentList.value.findIndex(c => c.commentId === rootId);
+    if (rootIndex !== -1) {
+      const rootComment = commentList.value[rootIndex];
+      const replies = Array.isArray(rootComment.replies) ? rootComment.replies.slice() : [];
+      replies.push(created);
+      const replyCount = (rootComment.replyCount ?? 0) + 1;
+
+      const updated = {
+        ...rootComment,
+        replies,
+        replyCount,
+      };
+      commentList.value.splice(rootIndex, 1, updated);
+    }
+  }
+
+  // 发送成功后重置为普通评论模式
+  replyConfig.value = {
+    parentId: 0,
+    placeholder: '说点好听的吧...',
+  };
 }
 
 /**
@@ -353,6 +387,52 @@ const handleAuthorClick = () => {
 };
 
 /**
+ * 处理点击回复评论（楼中楼）
+ * @param comment 被回复的评论
+ */
+const handleReplyComment = (comment) => {
+  replyConfig.value = {
+    parentId: comment.commentId,
+    placeholder: comment.author && comment.author.nickname
+      ? `回复 ${comment.author.nickname}...`
+      : '说点好听的吧...',
+  };
+};
+
+/**
+ * 加载某条根评论下的全部子回复
+ * @param rootComment 根评论对象
+ */
+const handleLoadMoreReplies = async (rootComment) => {
+  if (!rootComment || !rootComment.commentId) return;
+
+  try {
+    const responseBody = await get(`/api/comments/${rootComment.commentId}/replies`, {
+      params: {
+        page: 1,
+        size: Math.min(rootComment.replyCount || 20, 100),
+      },
+    });
+
+    if (responseBody && responseBody.code === 0 && responseBody.data) {
+      const replies = responseBody.data.replies || [];
+
+      const idx = commentList.value.findIndex(c => c.commentId === rootComment.commentId);
+      if (idx !== -1) {
+        const updated = {
+          ...commentList.value[idx],
+          replies,
+          replyCount: responseBody.data.total ?? replies.length,
+        };
+        commentList.value.splice(idx, 1, updated);
+      }
+    }
+  } catch (error) {
+    console.error('获取子回复列表失败:', error.message);
+  }
+};
+
+/**
  * 删除评论
  * @param id 评论ID
  */
@@ -363,7 +443,7 @@ const handleDeleteComment = async (id) => {
       uni.showToast({ title: '删除成功', icon: 'success' });
       commentList.value = commentList.value.filter(c => c.commentId !== id);
     }
-  } catch (e){
+  } catch {
     uni.showToast({ title: '删除失败', icon: 'none' });
   }
 };
@@ -389,7 +469,6 @@ const handleLike = async () => {
         blogId: currentBlogId.value,
       },
     });
-    console.log('点赞请求响应:', response);
     if (response ) {
       isLiked.value = !isLiked.value;
       likeCount.value = response.data.currentLikeCount;

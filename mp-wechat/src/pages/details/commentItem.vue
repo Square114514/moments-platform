@@ -13,21 +13,69 @@
     <view class="user-avatar">
       <img
         class="avatar"
-        :src="props.data.authorAvatar"
+        :src="props.data.author?.avatar ? props.data.author.avatar : '../../static/default-avatar.png'"
       >
     </view>
     <view class="info">
       <view class="basic-info">
-        <text class="user-nickname">
-          {{ props.data.authorName }}
-        </text>
-        <text class="comment-date">
-          {{ props.data.commentTime }}
+        <view class="basic-main">
+          <text class="user-nickname">
+            {{ props.data.author?.nickname }}
+          </text>
+          <text class="comment-date">
+            {{ props.data.commentTime }}
+          </text>
+        </view>
+        <text
+          class="reply-btn"
+          @click.stop="handleReplyClick"
+        >
+          回复
         </text>
       </view>
       <text class="comment-content">
         {{ props.data.content }}
       </text>
+
+      <!-- 子回复预览（楼中楼） -->
+      <view
+        v-if="Array.isArray(props.data.replies) && props.data.replies.length > 0"
+        class="reply-list"
+      >
+        <view
+          v-for="reply in props.data.replies"
+          :key="reply.commentId"
+          class="reply-item"
+        >
+          <text class="reply-main">
+            <text class="reply-author">
+              {{ reply.author?.nickname }}
+            </text>
+            <text
+              v-if="reply.replyToAuthor && reply.replyToAuthor.nickname"
+              class="reply-to-author"
+            >
+              回复 {{ reply.replyToAuthor.nickname }}
+            </text>
+            <text class="reply-content">
+              ：{{ reply.content }}
+            </text>
+          </text>
+          <text class="reply-meta">
+            <text class="reply-time">
+              {{ reply.commentTime }}
+            </text>
+          </text>
+        </view>
+
+        <view
+          v-if="Number(props.data.replyCount || 0) > props.data.replies.length"
+          class="reply-more"
+          @click.stop="handleLoadMoreReplies"
+        >
+          共 {{ props.data.replyCount }} 条回复，点击查看全部
+        </view>
+      </view>
     </view>
   </view>
 </template>
@@ -52,7 +100,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['delete']);
+const emit = defineEmits(['delete', 'reply', 'loadMoreReplies']);
 
 const userStore = useUserStore();
 
@@ -61,7 +109,9 @@ const userStore = useUserStore();
  */
 const handleClick = () => {
   const currentUserId = userStore.userInfo?.userId ? String(userStore.userInfo.userId) : null;
-  const authorId = props.data.authorId ? String(props.data.authorId) : null;
+  const authorId = props.data.author && props.data.author.userId
+    ? String(props.data.author.userId)
+    : null;
 
   if (currentUserId && authorId && currentUserId === authorId) {
     uni.showActionSheet({
@@ -73,10 +123,24 @@ const handleClick = () => {
         }
       },
       fail: (res) => {
-        console.log(res.errMsg);
+        console.error(res.errMsg);
       },
     });
   }
+};
+
+/**
+ * 点击回复按钮
+ */
+const handleReplyClick = () => {
+  emit('reply', props.data);
+};
+
+/**
+ * 加载更多子回复（楼中楼）
+ */
+const handleLoadMoreReplies = () => {
+  emit('loadMoreReplies', props.data);
 };
 
 /**
@@ -125,6 +189,24 @@ const handleDeleteConfirm = () => {
 
 .basic-info {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.basic-main {
+  display: flex;
+  align-items: baseline;
+}
+
+.reply-btn {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.reply-btn:active {
+  opacity: 0.7;
 }
 
 .info {
@@ -147,5 +229,59 @@ const handleDeleteConfirm = () => {
   color: #1a1a1a;
   font-size: 15px;
   line-height: 1.5;
+}
+
+.reply-list {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background-color: #f9fafb;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reply-item {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #1f2933;
+}
+
+.reply-main {
+  flex-wrap: wrap;
+}
+
+.reply-author {
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.reply-to-author {
+  margin-right: 4px;
+  color: #4b5563;
+}
+
+.reply-content {
+  color: #111827;
+}
+
+.reply-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.reply-time {
+  margin-right: 8px;
+}
+
+.reply-more {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #3b82f6;
+}
+
+.reply-more:active {
+  opacity: 0.7;
 }
 </style>
