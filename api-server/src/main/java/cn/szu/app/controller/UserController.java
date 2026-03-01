@@ -67,4 +67,22 @@ public class UserController {
     public ApiResponse<UserSearchResponseDTO> searchUsers(UserSearchRequestDTO dto) {
       return ApiResponse.ok(userService.searchUsers(dto));
     }
+
+    /**
+    * 获取粉丝列表
+    */
+    @GetMapping("follow/fans")
+    public ApiResponse<UserGetFansOrFollowingResponseDTO> getFans(@RequestParam int page,
+                                                                  @RequestParam int size,
+                                                                  @RequestParam Long userId) {
+      return ApiResponse.ok(userService.getFans(page, size, userId));
+    }
+
+    @GetMapping("follow/following")
+    public ApiResponse<UserGetFansOrFollowingResponseDTO> getFollowing(@RequestParam int page,
+                                                                       @RequestParam int size,
+                                                                       @RequestParam Long userId) {
+      return ApiResponse.ok(userService.getFollowing(page, size, userId));
+    }
+
 }

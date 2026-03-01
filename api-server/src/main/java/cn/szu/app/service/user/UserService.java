@@ -26,4 +26,10 @@ public interface UserService {
 
     /*模糊搜索用户*/
     UserSearchResponseDTO searchUsers(UserSearchRequestDTO dto);
+
+    /*获取粉丝列表*/
+    UserGetFansOrFollowingResponseDTO getFans(int page, int size, Long userId);
+
+    /*获取关注列表*/
+    UserGetFansOrFollowingResponseDTO getFollowing(int page, int size, Long userId);
 }
