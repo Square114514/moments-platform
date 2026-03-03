@@ -28,6 +28,8 @@ public class BlogConverter {
     BlogEntity blog,
     AuthorInfoDTO author,
     int commentCount,
+    int likeCount,
+    boolean isLiked,
     List<String> images
   ) {
     if (blog == null) {
@@ -39,6 +41,8 @@ public class BlogConverter {
     dto.setAuthor(author);
     dto.setContent(blog.getContent());
     dto.setCommentCount(commentCount);
+    dto.setLikeCount(likeCount);
+    dto.setIsLiked(isLiked);
     dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
     dto.setImages(images != null ? images : Collections.emptyList());
     return dto;
@@ -51,6 +55,8 @@ public class BlogConverter {
     BlogEntity blog,
     AuthorInfoDTO author,
     int commentCount,
+    int likeCount,
+    boolean isLiked,
     List<BlogBoardResponseV2DTO.MediaItem> mediaList
   ) {
     if (blog == null) {
@@ -62,6 +68,8 @@ public class BlogConverter {
     dto.setAuthor(author);
     dto.setContent(blog.getContent());
     dto.setCommentCount(commentCount);
+    dto.setLikeCount(likeCount);
+    dto.setIsLiked(isLiked);
     dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
     dto.setMediaList(mediaList != null ? mediaList : Collections.emptyList());
     return dto;
@@ -156,6 +164,8 @@ public class BlogConverter {
     BlogEntity blog,
     AuthorInfoDTO author,
     int commentCount,
+    int likeCount,
+    boolean isLiked,
     List<String> images
   ) {
     if (blog == null) {
@@ -168,6 +178,8 @@ public class BlogConverter {
     dto.setImages(images != null ? images : Collections.emptyList());
     dto.setAuthor(author);
     dto.setCommentCount(commentCount);
+    dto.setLikeCount(likeCount);
+    dto.setIsLiked(isLiked);
     dto.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
     return dto;
   }
@@ -303,12 +315,14 @@ public class BlogConverter {
   public static MyBlogResponseV2DTO.BlogItem toMyBlogItemV2DTO(
     BlogEntity blog,
     int commentCount,
+    int likeCount,
     List<MyBlogResponseV2DTO.MediaItem> mediaList
   ) {
     MyBlogResponseV2DTO.BlogItem item = new MyBlogResponseV2DTO.BlogItem();
     item.setBlogId(blog.getBlogId());
     item.setContent(blog.getContent());
     item.setCommentCount(commentCount);
+    item.setLikeCount(likeCount);
     item.setPublishTime(DateFormatUtils.formatLocalDateTime(blog.getPublishTime()));
     item.setMediaList(mediaList == null ? Collections.emptyList() : mediaList);
     return item;

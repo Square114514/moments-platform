@@ -348,6 +348,51 @@ public class BlogServiceImpl implements BlogService {
     return map;
   }
 
+  /**
+   * 一次性统计点赞数：blogId -> count
+   */
+  private Map<Long, Integer> queryLikeCountByBlogIds(Collection<Long> blogIds) {
+    if (blogIds == null || blogIds.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    List<BlogStatsEntity> statsList = blogStatsMapper.selectBatchIds(blogIds);
+    if (statsList == null || statsList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Map<Long, Integer> map = new HashMap<>();
+    for (BlogStatsEntity stats : statsList) {
+      map.put(stats.getBlogId(), stats.getLikeCount());
+    }
+    return map;
+  }
+
+  /**
+   * 批量查询当前用户是否已点赞：blogId -> isLiked
+   */
+  private Map<Long, Boolean> queryLikedStatusByBlogIds(Collection<Long> blogIds, Long currUserId) {
+    if (blogIds == null || blogIds.isEmpty() || currUserId == null) {
+      return Collections.emptyMap();
+    }
+
+    LambdaQueryWrapper<LikeRecordEntity> wrapper = new LambdaQueryWrapper<>();
+    wrapper.in(LikeRecordEntity::getBlogId, blogIds)
+      .eq(LikeRecordEntity::getUserId, currUserId)
+      .eq(LikeRecordEntity::getStatus, 1);
+
+    List<LikeRecordEntity> likedList = likeRecordMapper.selectList(wrapper);
+    if (likedList == null || likedList.isEmpty()) {
+      return Collections.emptyMap();
+    }
+
+    Map<Long, Boolean> map = new HashMap<>();
+    for (LikeRecordEntity record : likedList) {
+      map.put(record.getBlogId(), true);
+    }
+    return map;
+  }
+
   // ===== 1. 公共动态看板 /api/blogs =====
 
   /**
@@ -356,7 +401,7 @@ public class BlogServiceImpl implements BlogService {
    * - 支持按时间倒序
    */
   @Override
-  public BlogBoardResponseDTO getBlogBoard(int page, int size, String sort) {
+  public BlogBoardResponseDTO getBlogBoard(int page, int size, String sort, Long currUserId) {
 
     // MP 分页对象
     Page<BlogEntity> mpPage = new Page<>(page, size);
@@ -400,12 +445,20 @@ public class BlogServiceImpl implements BlogService {
     // 4) 批量统计评论数
     Map<Long, Integer> commentCountMap = queryCommentCountByBlogIds(blogIds);
 
-    // 5) 拼装 items（每条动态 + 作者 + 评论数 + images）
+    // 5) 批量查点赞数
+    Map<Long, Integer> likeCountMap = queryLikeCountByBlogIds(blogIds);
+
+    // 6) 批量查当前用户是否已点赞
+    Map<Long, Boolean> likedMap = queryLikedStatusByBlogIds(blogIds, currUserId);
+
+    // 5) 拼装 items（每条动态 + 作者 + 评论数 + 点赞数 + 是否点赞 + images）
     List<BlogBoardResponseDTO.BlogItem> items = blogs.stream()
       .map(blog -> BlogConverter.toBoardItemDTO(
         blog,
         authorMap.get(blog.getUserId()),
         commentCountMap.getOrDefault(blog.getBlogId(), 0),
+        likeCountMap.getOrDefault(blog.getBlogId(), 0),
+        likedMap.getOrDefault(blog.getBlogId(), false),
         imagesMap.getOrDefault(blog.getBlogId(), Collections.emptyList())
       ))
       .collect(Collectors.toList());
@@ -427,7 +480,7 @@ public class BlogServiceImpl implements BlogService {
    * - 当前只实现 time 排序
    */
   @Override
-  public BlogBoardResponseV2DTO getBlogBoardV2(int page, int size, String sort) {
+  public BlogBoardResponseV2DTO getBlogBoardV2(int page, int size, String sort, Long currUserId) {
 
     Page<BlogEntity> mpPage = new Page<>(page, size);
     LambdaQueryWrapper<BlogEntity> wrapper = new LambdaQueryWrapper<>();
@@ -465,12 +518,20 @@ public class BlogServiceImpl implements BlogService {
     // commentCountMap
     Map<Long, Integer> commentCountMap = queryCommentCountByBlogIds(blogIds);
 
+    // likeCountMap
+    Map<Long, Integer> likeCountMap = queryLikeCountByBlogIds(blogIds);
+
+    // likedMap
+    Map<Long, Boolean> likedMap = queryLikedStatusByBlogIds(blogIds, currUserId);
+
     // items：交给 converter 拼装
     List<BlogBoardResponseV2DTO.BlogItem> items = blogs.stream()
       .map(blog -> BlogConverter.toBoardItemV2DTO(
         blog,
         authorMap.get(blog.getUserId()),
         commentCountMap.getOrDefault(blog.getBlogId(), 0),
+        likeCountMap.getOrDefault(blog.getBlogId(), 0),
+        likedMap.getOrDefault(blog.getBlogId(), false),
         mediaListMap.getOrDefault(blog.getBlogId(), Collections.emptyList())
       ))
       .collect(Collectors.toList());
@@ -585,11 +646,16 @@ public class BlogServiceImpl implements BlogService {
     log.debug("getMyBlogsV2 batch query commentCount, blogIds.size={}", blogIds.size());
     Map<Long, Integer> commentCountMap = queryCommentCountByBlogIds(blogIds);
 
+    // 批量 likeCount
+    log.debug("getMyBlogsV2 batch query likeCount, blogIds.size={}", blogIds.size());
+    Map<Long, Integer> likeCountMap = queryLikeCountByBlogIds(blogIds);
+
     // items：放进 converter 做转换
     List<MyBlogResponseV2DTO.BlogItem> items = blogs.stream()
       .map(blog -> BlogConverter.toMyBlogItemV2DTO(
         blog,
         commentCountMap.getOrDefault(blog.getBlogId(), 0),
+        likeCountMap.getOrDefault(blog.getBlogId(), 0),
         mediaListMap.getOrDefault(blog.getBlogId(), Collections.emptyList())
       ))
       .collect(Collectors.toList());
@@ -622,11 +688,11 @@ public class BlogServiceImpl implements BlogService {
 
   /**
    * v1 动态详情：
-   * - 查询 blog + 作者 + 评论数 + images
+   * - 查询 blog + 作者 + 评论数 + 点赞数 + 是否点赞 + images
    * - 若动态不存在或已删除，返回 null（由 controller 返回错误信息）
    */
   @Override
-  public BlogDetailResponseDTO getBlogDetail(Long blogId) {
+  public BlogDetailResponseDTO getBlogDetail(Long blogId, Long currUserId) {
     BlogEntity blog = blogMapper.selectById(blogId);
     if (blog == null || Objects.equals(blog.getIsDeleted(), DeleteFlag.DELETED.getCode())) {
       return null;
@@ -643,11 +709,28 @@ public class BlogServiceImpl implements BlogService {
       .eq(CommentEntity::getIsDeleted, DeleteFlag.NOT_DELETED.getCode());
     long commentCount = commentMapper.selectCount(cqw);
 
+    // 点赞数
+    int likeCount = 0;
+    BlogStatsEntity stats = blogStatsMapper.selectById(blogId);
+    if (stats != null) {
+      likeCount = stats.getLikeCount();
+    }
+
+    // 是否点赞
+    boolean isLiked = false;
+    if (currUserId != null) {
+      LambdaQueryWrapper<LikeRecordEntity> lqw = new LambdaQueryWrapper<>();
+      lqw.eq(LikeRecordEntity::getBlogId, blogId)
+        .eq(LikeRecordEntity::getUserId, currUserId)
+        .eq(LikeRecordEntity::getStatus, 1);
+      isLiked = likeRecordMapper.selectCount(lqw) > 0;
+    }
+
     // 图片列表（v1）
     Map<Long, List<String>> imagesMap = queryImagesByBlogIds(List.of(blogId));
     List<String> images = imagesMap.getOrDefault(blogId, Collections.emptyList());
 
-    return BlogConverter.toDetailDTO(blog, author, (int) commentCount, images);
+    return BlogConverter.toDetailDTO(blog, author, (int) commentCount, likeCount, isLiked, images);
   }
 
   // ===== 3. 动态详情V2 /api/v2/blogs/{blogId} =====

@@ -16,6 +16,12 @@ public class FollowEntity {
   @TableField("following_id")
   private Long followingId;
 
+  @TableField("status")
+  private Integer status;
+
   @TableField(fill = FieldFill.INSERT)
   private LocalDateTime createTime;
+
+  @TableField(fill = FieldFill.INSERT_UPDATE)
+  private LocalDateTime updateTime;
 }

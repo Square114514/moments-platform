@@ -28,6 +28,8 @@ class GetApiBlogsTest {
   @Mock MediaMapper mediaMapper;
   @Mock BlogMediaMapper blogMediaMapper;
   @Mock UploadProperties uploadProperties;
+  @Mock BlogStatsMapper blogStatsMapper;
+  @Mock LikeRecordMapper likeRecordMapper;
 
   @InjectMocks
   BlogServiceImpl blogService;
@@ -77,7 +79,14 @@ class GetApiBlogsTest {
     // comment count group by
     when(commentMapper.selectMaps(any())).thenReturn(List.of(Map.of("blogId", 101L, "cnt", 3)));
 
-    BlogBoardResponseDTO dto = blogService.getBlogBoard(1, 10, "time");
+    BlogStatsEntity stats = new BlogStatsEntity();
+    stats.setBlogId(101L);
+    stats.setLikeCount(5);
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(List.of(stats));
+
+    when(likeRecordMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseDTO dto = blogService.getBlogBoard(1, 10, "time", null);
 
     assertEquals(1L, dto.getTotal());
     assertEquals(1, dto.getBlogList().size());

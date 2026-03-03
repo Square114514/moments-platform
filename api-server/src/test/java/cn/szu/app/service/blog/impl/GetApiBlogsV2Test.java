@@ -31,6 +31,8 @@ class GetApiBlogsV2Test {
   @Mock MediaMapper mediaMapper;
   @Mock BlogMediaMapper blogMediaMapper;
   @Mock UploadProperties uploadProperties;
+  @Mock BlogStatsMapper blogStatsMapper;
+  @Mock LikeRecordMapper likeRecordMapper;
 
   @InjectMocks
   BlogServiceImpl blogService;
@@ -86,7 +88,14 @@ class GetApiBlogsV2Test {
 
     when(commentMapper.selectMaps(any())).thenReturn(List.of(Map.of("blogId", 101L, "cnt", 3)));
 
-    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+    BlogStatsEntity stats = new BlogStatsEntity();
+    stats.setBlogId(101L);
+    stats.setLikeCount(5);
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(List.of(stats));
+
+    when(likeRecordMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time", null);
 
     assertEquals(1L, dto.getTotal());
     assertEquals(1, dto.getBlogList().size());
@@ -171,7 +180,11 @@ class GetApiBlogsV2Test {
 
     when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
 
-    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(Collections.emptyList());
+
+    when(likeRecordMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time", null);
 
     assertEquals(1, dto.getBlogList().size());
     BlogBoardResponseV2DTO.BlogItem item = dto.getBlogList().get(0);
@@ -198,7 +211,7 @@ class GetApiBlogsV2Test {
 
     when(blogMapper.selectPage(any(Page.class), any())).thenReturn(page);
 
-    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time", null);
 
     assertNotNull(dto);
     assertEquals(0L, dto.getTotal());
@@ -206,7 +219,7 @@ class GetApiBlogsV2Test {
     assertEquals(0, dto.getBlogList().size());
 
     verify(blogMapper).selectPage(any(Page.class), any(LambdaQueryWrapper.class));
-    verifyNoInteractions(userMapper, commentMapper, blogMediaMapper, mediaMapper, uploadProperties);
+    verifyNoInteractions(userMapper, commentMapper, blogMediaMapper, mediaMapper, uploadProperties, blogStatsMapper, likeRecordMapper);
   }
 
   @Test
@@ -238,15 +251,19 @@ class GetApiBlogsV2Test {
 
     when(blogMediaMapper.selectList(any())).thenReturn(Collections.emptyList());
 
-    when(userMapper.selectBatchIds(anyCollection())).thenReturn(List.of(new UserEntity() {{
-      setUserId(3L);
-      setNickname("nick3");
-      setAvatar("av3");
-    }}));
+    UserEntity user3 = new UserEntity();
+    user3.setUserId(3L);
+    user3.setNickname("nick3");
+    user3.setAvatar("av3");
+    when(userMapper.selectBatchIds(anyCollection())).thenReturn(List.of(user3));
 
     when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
 
-    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(Collections.emptyList());
+
+    when(likeRecordMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time", null);
 
     assertNotNull(dto);
     assertEquals(1, dto.getBlogList().size());
@@ -294,20 +311,21 @@ class GetApiBlogsV2Test {
 
     when(blogMediaMapper.selectList(any())).thenReturn(Collections.emptyList());
 
-    when(userMapper.selectBatchIds(anyCollection())).thenReturn(List.of(
-      new UserEntity() {{
-        setUserId(4L);
-        setNickname("n4");
-      }},
-      new UserEntity() {{
-        setUserId(5L);
-        setNickname("n5");
-      }}
-    ));
+    UserEntity user4 = new UserEntity();
+    user4.setUserId(4L);
+    user4.setNickname("n4");
+    UserEntity user5 = new UserEntity();
+    user5.setUserId(5L);
+    user5.setNickname("n5");
+    when(userMapper.selectBatchIds(anyCollection())).thenReturn(List.of(user4, user5));
 
     when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
 
-    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(Collections.emptyList());
+
+    when(likeRecordMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time", null);
 
     assertNotNull(dto);
     assertEquals(2, dto.getBlogList().size());
@@ -351,15 +369,19 @@ class GetApiBlogsV2Test {
 
     when(blogMediaMapper.selectList(any())).thenReturn(Collections.emptyList());
 
-    when(userMapper.selectBatchIds(anyCollection())).thenReturn(List.of(new UserEntity() {{
-      setUserId(6L);
-      setNickname("nick6");
-      setAvatar("av6");
-    }}));
+    UserEntity user6 = new UserEntity();
+    user6.setUserId(6L);
+    user6.setNickname("nick6");
+    user6.setAvatar("av6");
+    when(userMapper.selectBatchIds(anyCollection())).thenReturn(List.of(user6));
 
     when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
 
-    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(Collections.emptyList());
+
+    when(likeRecordMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time", null);
 
     assertNotNull(dto);
     assertEquals(1, dto.getBlogList().size());
@@ -400,7 +422,11 @@ class GetApiBlogsV2Test {
 
     when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
 
-    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time");
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(Collections.emptyList());
+
+    when(likeRecordMapper.selectList(any())).thenReturn(Collections.emptyList());
+
+    BlogBoardResponseV2DTO dto = blogService.getBlogBoardV2(1, 10, "time", null);
 
     assertNotNull(dto);
     assertEquals(1, dto.getBlogList().size());

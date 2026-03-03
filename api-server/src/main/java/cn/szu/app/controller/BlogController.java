@@ -49,6 +49,7 @@ public class BlogController {
   @PublicApi
   @GetMapping("/blogs")
   public ApiResponse<BlogBoardResponseDTO> getBlogBoard(
+    HttpServletRequest request,
     @RequestParam int page,
     @RequestParam int size,
     @RequestParam(required = false, defaultValue = "time") String sort) {
@@ -67,7 +68,8 @@ public class BlogController {
       );
     }
 
-    BlogBoardResponseDTO data = blogService.getBlogBoard(page, size, sort);
+    Long currUserId = resolveCurrUserIdOptional(request);
+    BlogBoardResponseDTO data = blogService.getBlogBoard(page, size, sort, currUserId);
     return ApiResponse.ok(data);
   }
 
@@ -77,6 +79,7 @@ public class BlogController {
   @PublicApi
   @GetMapping("/v2/blogs")
   public ApiResponse<BlogBoardResponseV2DTO> getBlogBoardV2(
+    HttpServletRequest request,
     @RequestParam int page,
     @RequestParam int size,
     @RequestParam(required = false, defaultValue = "time") String sort
@@ -92,7 +95,8 @@ public class BlogController {
       sort = "time";
     }
 
-    BlogBoardResponseV2DTO data = blogService.getBlogBoardV2(page, size, sort);
+    Long currUserId = resolveCurrUserIdOptional(request);
+    BlogBoardResponseV2DTO data = blogService.getBlogBoardV2(page, size, sort, currUserId);
     return ApiResponse.ok(data);
   }
 
@@ -291,7 +295,10 @@ public class BlogController {
    */
   @PublicApi
   @GetMapping("/blogs/{blogId}")
-  public ApiResponse<BlogDetailResponseDTO> getBlogDetail(@PathVariable("blogId") Long blogId) {
+  public ApiResponse<BlogDetailResponseDTO> getBlogDetail(
+    HttpServletRequest request,
+    @PathVariable("blogId") Long blogId
+  ) {
 
     if (blogId == null || blogId <= 0) {
       return ApiResponse.fail(
@@ -300,7 +307,8 @@ public class BlogController {
       );
     }
 
-    BlogDetailResponseDTO detail = blogService.getBlogDetail(blogId);
+    Long currUserId = resolveCurrUserIdOptional(request);
+    BlogDetailResponseDTO detail = blogService.getBlogDetail(blogId, currUserId);
 
     if (detail == null) {
       return ApiResponse.fail(
