@@ -1252,4 +1252,75 @@ public class BlogServiceImpl implements BlogService {
     responseDTO.setTotal(0L);
     return responseDTO;
   }
+
+  @Override
+  public BlogLikeListResponseDTO getLikeList(Long blogId, int page, int size) {
+    log.info("[getLikeList] start, blogId={}, page={}, size={}", blogId, page, size);
+
+    // 1) 校验动态是否存在
+    BlogEntity blog = blogMapper.selectById(blogId);
+    if (blog == null || Objects.equals(blog.getIsDeleted(), DeleteFlag.DELETED.getCode())) {
+      throw new BusinessException(ErrorCode.PARAM_INVALID.getCode(), "动态不存在或已被删除");
+    }
+
+    // 2) 分页参数校验
+    if (page < 1) {
+      log.warn("分页参数page={}不合法，已修正为1", page);
+      page = 1;
+    }
+    if (size < 1 || size > 100) {
+      log.warn("分页参数size={}不合法（范围1-100），已修正为10", size);
+      size = 10;
+    }
+
+    // 3) 查询点赞记录总数
+    LambdaQueryWrapper<LikeRecordEntity> countWrapper = new LambdaQueryWrapper<>();
+    countWrapper.eq(LikeRecordEntity::getBlogId, blogId);
+    long total = likeRecordMapper.selectCount(countWrapper);
+
+    if (total == 0) {
+      log.info("[getLikeList] no likes found, blogId={}", blogId);
+      BlogLikeListResponseDTO response = new BlogLikeListResponseDTO();
+      response.setUserList(List.of());
+      response.setTotal(0L);
+      return response;
+    }
+
+    // 4) 分页查询点赞记录
+    Page<LikeRecordEntity> mpPage = new Page<>(page, size);
+    LambdaQueryWrapper<LikeRecordEntity> likeWrapper = new LambdaQueryWrapper<>();
+    likeWrapper.eq(LikeRecordEntity::getBlogId, blogId)
+      .orderByDesc(LikeRecordEntity::getCreateTime);
+    Page<LikeRecordEntity> resultPage = likeRecordMapper.selectPage(mpPage, likeWrapper);
+    List<LikeRecordEntity> likeRecords = resultPage.getRecords();
+
+    // 5) 获取点赞用户信息
+    Set<Long> userIds = likeRecords.stream()
+      .map(LikeRecordEntity::getUserId)
+      .collect(Collectors.toSet());
+    List<UserEntity> users = userMapper.selectBatchIds(userIds);
+    Map<Long, UserEntity> userMap = users.stream()
+      .collect(Collectors.toMap(UserEntity::getUserId, u -> u));
+
+    // 6) 转换为响应DTO
+    List<BlogLikeListResponseDTO.UserInfoDTO> userList = likeRecords.stream()
+      .map(likeRecord -> {
+        BlogLikeListResponseDTO.UserInfoDTO userInfo = new BlogLikeListResponseDTO.UserInfoDTO();
+        UserEntity user = userMap.get(likeRecord.getUserId());
+        if (user != null) {
+          userInfo.setUserId(user.getUserId());
+          userInfo.setNickname(user.getNickname());
+          userInfo.setAvatar(user.getAvatar());
+        }
+        return userInfo;
+      })
+      .collect(Collectors.toList());
+
+    log.info("[getLikeList] completed, blogId={}, total={}", blogId, total);
+
+    BlogLikeListResponseDTO response = new BlogLikeListResponseDTO();
+    response.setUserList(userList);
+    response.setTotal(total);
+    return response;
+  }
 }

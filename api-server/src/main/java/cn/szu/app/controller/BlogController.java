@@ -1,5 +1,16 @@
 package cn.szu.app.controller;
 
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import cn.szu.app.common.ApiResponse;
 import cn.szu.app.common.auth.PublicApi;
 import cn.szu.app.common.auth.SessionInfo;
@@ -7,7 +18,24 @@ import cn.szu.app.common.auth.SessionType;
 import cn.szu.app.common.auth.TokenManager;
 import cn.szu.app.common.enums.ErrorCode;
 import cn.szu.app.common.utils.TokenUtils;
-import cn.szu.app.model.dto.blog.*;
+import cn.szu.app.model.dto.blog.BlogBoardResponseDTO;
+import cn.szu.app.model.dto.blog.BlogBoardResponseV2DTO;
+import cn.szu.app.model.dto.blog.BlogDeleteRespDTO;
+import cn.szu.app.model.dto.blog.BlogDetailResponseDTO;
+import cn.szu.app.model.dto.blog.BlogDetailResponseV2DTO;
+import cn.szu.app.model.dto.blog.BlogLikeListResponseDTO;
+import cn.szu.app.model.dto.blog.BlogLikeOperateRequestDTO;
+import cn.szu.app.model.dto.blog.BlogLikeOperateResponseDTO;
+import cn.szu.app.model.dto.blog.BlogPostRequestDTO;
+import cn.szu.app.model.dto.blog.BlogPostRequestV2DTO;
+import cn.szu.app.model.dto.blog.BlogPostRespDTO;
+import cn.szu.app.model.dto.blog.BlogPostResponeseV2DTO;
+import cn.szu.app.model.dto.blog.BlogSearchRequestDTO;
+import cn.szu.app.model.dto.blog.BlogSearchResponseDTO;
+import cn.szu.app.model.dto.blog.BlogUpdateRequestDTO;
+import cn.szu.app.model.dto.blog.BlogUpdateResponeseDTO;
+import cn.szu.app.model.dto.blog.MyBlogResponseDTO;
+import cn.szu.app.model.dto.blog.MyBlogResponseV2DTO;
 import cn.szu.app.model.dto.comment.CommentCreateRequestDTO;
 import cn.szu.app.model.dto.comment.CommentCreateResponseDTO;
 import cn.szu.app.model.dto.comment.CommentPageResponseDTO;
@@ -16,7 +44,6 @@ import cn.szu.app.service.blog.BlogService;
 import cn.szu.app.service.comment.CommentService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api")
@@ -405,6 +432,26 @@ public class BlogController {
     }
 
     BlogLikeOperateResponseDTO response = blogService.likeOperate(currUserId, dto.getBlogId());
+    return ApiResponse.ok(response);
+  }
+
+  /**
+   * 获取动态的点赞用户列表
+   */
+  @GetMapping("/blog/like-list")
+  public ApiResponse<BlogLikeListResponseDTO> getLikeList(
+    @RequestParam(required = false) Long blogId,
+    @RequestParam(required = false, defaultValue = "1") int page,
+    @RequestParam(required = false, defaultValue = "10") int size
+  ) {
+    if (blogId == null || blogId <= 0) {
+      return ApiResponse.fail(
+        ErrorCode.PARAM_INVALID.getCode(),
+        "blogId 不合法"
+      );
+    }
+
+    BlogLikeListResponseDTO response = blogService.getLikeList(blogId, page, size);
     return ApiResponse.ok(response);
   }
 
