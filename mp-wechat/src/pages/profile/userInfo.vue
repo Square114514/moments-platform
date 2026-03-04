@@ -657,7 +657,6 @@ defineExpose({ refresh });
 }
 
 .stats-row {
-  margin-top: 8px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -677,7 +676,6 @@ defineExpose({ refresh });
 }
 
 .stat-label {
-  margin-top: 2px;
   font-size: 12px;
   color: #6b7280;
 }
@@ -692,7 +690,6 @@ defineExpose({ refresh });
   color: #6b7280;
   font-size: 16px;
   position: relative;
-  margin-top: 16px;
   padding: 4px 21%;
 }
 
@@ -710,12 +707,6 @@ defineExpose({ refresh });
   height: 2px;
   background: #66CCFF;
   border-radius: 1px;
-}
-
-.list {
-  margin-top: 0;
-  padding: 0 0 80px;
-  background: #fff;
 }
 
 .card {
@@ -892,7 +883,6 @@ defineExpose({ refresh });
   padding: 40%;
 }
 
-/* 媒体墙样式 */
 .media-list {
   padding: 0 0 80px;
   background: #fff;
