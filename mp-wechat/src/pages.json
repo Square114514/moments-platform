@@ -37,6 +37,12 @@
       "style": {
         "navigationBarTitleText": "API 测试页"
       }
+    },
+    {
+      "path": "pages/search/search",
+      "style": {
+        "navigationBarTitleText": "搜索"
+      }
     }
   ],
   "tabBar": {

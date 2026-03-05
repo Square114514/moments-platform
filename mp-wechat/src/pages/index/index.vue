@@ -7,7 +7,11 @@
 -->
 <template>
   <view class="home">
-    <NavBar title="朋友圈" />
+    <NavBar
+      title="朋友圈"
+      :right-actions="navRightActions"
+      @action-click="handleNavActionClick"
+    />
     <view
       class="user-card"
       @click="toProfile"
@@ -92,6 +96,23 @@ const userStore = useUserStore();
 let isLoggin = computed(() => {
   return !!userStore.token;
 }); 
+
+const navRightActions = [
+  {
+    key: 'search',
+    icon: 'search',
+    color: '#111827',
+    size: 22,
+  },
+];
+
+const handleNavActionClick = (action) => {
+  if (action && action.key === 'search') {
+    uni.navigateTo({
+      url: '/pages/search/search',
+    });
+  }
+};
 
 //瀑布流
 let leftColumn = ref([]);
