@@ -40,18 +40,11 @@
     },
     {
       "path": "pages/search/search",
-      "style": {
-        "navigationBarTitleText": "搜索"
-      }
-<<<<<<< HEAD
+      "style": { "navigationBarTitleText": "搜索" }
     },
     {
       "path": "pages/follow/list",
-      "style": {
-        "navigationBarTitleText": "关注/粉丝"
-      }
-=======
->>>>>>> origin
+      "style": { "navigationBarTitleText": "关注/粉丝" }
     }
   ],
   "tabBar": {

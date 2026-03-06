@@ -21,11 +21,7 @@
           placeholder="搜索用户昵称或账号"
           confirm-type="search"
           @confirm="handleSearch"
-<<<<<<< HEAD
-        >
-=======
         />
->>>>>>> origin
       </view>
       <view
         class="search-button"
@@ -45,14 +41,10 @@
         用户
       </view>
 
-<<<<<<< HEAD
       <view
         v-if="isSearching"
         class="hint-text"
       >
-=======
-      <view v-if="isSearching" class="hint-text">
->>>>>>> origin
         正在搜索中...
       </view>
 
@@ -86,7 +78,6 @@
               {{ (user.blogCount || 0) + ' 动态 · ' + (user.fansCount || 0) + ' 粉丝' }}
             </text>
           </view>
-<<<<<<< HEAD
           <view
             class="follow-btn"
             :class="{
@@ -100,13 +91,6 @@
               {{ getFollowBtnText(user) }}
             </text>
           </view>
-=======
-          <uni-icons
-            type="arrow-right"
-            size="20"
-            color="#d1d5db"
-          />
->>>>>>> origin
         </view>
       </view>
 
@@ -125,21 +109,14 @@
 <script setup>
 import { ref } from 'vue';
 import NavBar from '@/components/NavBar.vue';
-<<<<<<< HEAD
 import { get, post } from '@/utils/api-utils/request.js';
 import { useUserStore } from '@/store/user.js';
-=======
-import { get } from '@/utils/api-utils/request.js';
->>>>>>> origin
 
 const keyword = ref('');
 const isSearching = ref(false);
 const hasSearched = ref(false);
 const userList = ref([]);
-<<<<<<< HEAD
 const userStore = useUserStore();
-=======
->>>>>>> origin
 
 const page = ref(1);
 const size = 20;
@@ -179,16 +156,12 @@ const handleSearch = async () => {
 
     if (res && res.code === 0 && res.data) {
       const { userList: list = [] } = res.data;
-<<<<<<< HEAD
       // 搜索接口未返回“是否已关注”关系，这里只维护本地状态：默认未关注
       userList.value = (Array.isArray(list) ? list : []).map((u) => ({
         ...u,
         _followed: false,
         _pending: false,
       }));
-=======
-      userList.value = Array.isArray(list) ? list : [];
->>>>>>> origin
     } else {
       userList.value = [];
       uni.showToast({
@@ -208,7 +181,6 @@ const handleSearch = async () => {
   }
 };
 
-<<<<<<< HEAD
 const isSelf = (user) => {
   const currId = userStore.userInfo?.userId;
   return !!currId && Number(user?.userId) === Number(currId);
@@ -276,8 +248,6 @@ const toggleFollow = async (user) => {
   }
 };
 
-=======
->>>>>>> origin
 const handleUserClick = (user) => {
   // 目前项目内仅有「我的」主页，先统一跳转到个人主页；
   // 后续可根据 user.userId 扩展为访问他人主页。
@@ -327,11 +297,7 @@ const handleUserClick = (user) => {
 .search-button {
   margin-left: 8px;
   padding: 6px 12px;
-<<<<<<< HEAD
   border-radius: 20px;
-=======
-  border-radius: 999px;
->>>>>>> origin
   background-color: #66ccff;
 }
 
@@ -397,7 +363,6 @@ const handleUserClick = (user) => {
   color: #9ca3af;
 }
 
-<<<<<<< HEAD
 .follow-btn {
   height: 28px;
   margin-right: 10px;
@@ -428,8 +393,6 @@ const handleUserClick = (user) => {
   color: #6b7280;
 }
 
-=======
->>>>>>> origin
 .hint-text {
   margin: 16px 0;
   text-align: center;
