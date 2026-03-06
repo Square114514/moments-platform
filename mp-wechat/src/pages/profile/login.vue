@@ -93,6 +93,13 @@ const handleLogin = async () => {
       }
       userStore.setUserInfo(response.data.user);
       userStore.setToken(response.data.token);
+
+      // 登录成功后，清理访客模式缓存，保证进入的是当前账号主页
+      try {
+        uni.removeStorageSync('visitedUserProfile');
+      } catch (e) {
+        console.warn('removeStorageSync visitedUserProfile on login failed', e);
+      }
       uni.showToast({
         title: '登录成功',
         icon: 'success',

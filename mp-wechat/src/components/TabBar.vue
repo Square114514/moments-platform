@@ -55,6 +55,7 @@ import { onShow } from '@dcloudio/uni-app';
 import { ref, onMounted } from 'vue';
 import { useUserStore } from '@/store/user';
 import { useNavStore } from '../store/nav';
+import { goToUserProfile } from '@/utils/navigation.js';
 
 const navStore = useNavStore();
 const userStore = useUserStore();
@@ -97,9 +98,8 @@ const updateCurrentPage = () => {
 const handleTabClick = (item, index) => {
   if (item.isSpecial) {
     if (!userStore.token) {
-      uni.switchTab({
-        url: '/pages/profile/profile',
-      });
+      // 未登录时点击中央按钮，跳到当前登录用户主页（并清理访客缓存）
+      goToUserProfile();
       return;
     } else {
       uni.switchTab({
@@ -108,6 +108,12 @@ const handleTabClick = (item, index) => {
       emit('specialAction', item);
       return;
     }
+  }
+
+  // 点击「我的」tab：始终回到自己的主页，并清理访客模式
+  if (item.pagePath === '/pages/profile/profile') {
+    goToUserProfile();
+    return;
   }
 
   if (item.pagePath === currentPage.value) {

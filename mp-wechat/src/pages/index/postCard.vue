@@ -106,13 +106,14 @@ import { formatPublishTime } from '@/utils/formatTime.js';
 const navStore = useNavStore();
 /**
  * @typedef {Object} PostData
-  * @property {string} postId 博客ID
-  * @property {string} authorName 作者昵称
-  * @property {string} avatarUrl 作者头像URL
-  * @property {string} text 博客文本内容
-  * @property {Array<string>} images 图片URL数组
-  * @property {Object|null} video 视频对象
-  * @property {number} commentCount 评论数量
+ * @property {string} postId 博客ID
+ * @property {string|number} authorId 作者用户ID
+ * @property {string} authorName 作者昵称
+ * @property {string} avatarUrl 作者头像URL
+ * @property {string} text 博客文本内容
+ * @property {Array<string>} images 图片URL数组
+ * @property {Object|null} video 视频对象
+ * @property {number} commentCount 评论数量
  */
 /**
  * @type { {data: PostData} }
@@ -136,13 +137,16 @@ const displayTime = computed(() => {
   return formatPublishTime(props.data.publishTime);
 });
 
-/**
- * 点击头像 / 作者区域，跳转到个人主页
- * 目前项目仅有自己的个人主页，因此不区分作者，后续可在此处透传 userId
- */
 const handleAvatarClick = () => {
-  // 如果后续需要按作者区分，可从 props.data 中取出 authorId 传入
-  goToUserProfile();
+  // 透传作者的用户信息，用于跳转到对应个人主页
+  goToUserProfile({
+    userId: props.data.authorId,
+    authorId: props.data.authorId,
+    nickname: props.data.authorName,
+    authorName: props.data.authorName,
+    avatar: props.data.avatarUrl,
+    avatarUrl: props.data.avatarUrl,
+  });
 };
 
 /**

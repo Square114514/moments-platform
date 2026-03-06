@@ -111,6 +111,7 @@ import { ref } from 'vue';
 import NavBar from '@/components/NavBar.vue';
 import { get, post } from '@/utils/api-utils/request.js';
 import { useUserStore } from '@/store/user.js';
+import { goToUserProfile } from '@/utils/navigation.js';
 
 const keyword = ref('');
 const isSearching = ref(false);
@@ -249,11 +250,8 @@ const toggleFollow = async (user) => {
 };
 
 const handleUserClick = (user) => {
-  // 目前项目内仅有「我的」主页，先统一跳转到个人主页；
-  // 后续可根据 user.userId 扩展为访问他人主页。
-  uni.switchTab({
-    url: '/pages/profile/profile',
-  });
+  if (!user) return;
+  goToUserProfile(user);
 };
 </script>
 
