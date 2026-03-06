@@ -43,12 +43,15 @@
       "style": {
         "navigationBarTitleText": "搜索"
       }
+<<<<<<< HEAD
     },
     {
       "path": "pages/follow/list",
       "style": {
         "navigationBarTitleText": "关注/粉丝"
       }
+=======
+>>>>>>> origin
     }
   ],
   "tabBar": {

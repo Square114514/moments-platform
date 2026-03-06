@@ -225,6 +225,45 @@
       v-model:visible="detailVisible" 
       :blog-id="currentBlogId" 
     />
+
+    <!-- 编辑弹窗 -->
+    <el-dialog
+      v-model="editVisible"
+      title="编辑动态"
+      width="500px"
+      @close="handleCloseEditDialog"
+    >
+      <el-form label-width="80px">
+        <el-form-item label="内容">
+          <el-input
+            v-model="editForm.content"
+            type="textarea"
+            rows="6"
+            placeholder="请输入动态内容"
+          />
+        </el-form-item>
+        
+        <el-form-item label="状态">
+          <el-select v-model="editForm.status" placeholder="请选择状态">
+            <el-option label="已发布" :value="1" />
+            <el-option label="禁用" :value="0" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="handleCloseEditDialog">取消</el-button>
+          <el-button 
+            type="primary" 
+            :loading="editLoading"
+            @click="handleSaveEdit"
+          >
+            保存
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -232,7 +271,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import { Search, Refresh } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { get, del, post } from '../../../utils/api-utils/request'; // 假设你的 get 工具路径
+import { get, del, post, patch } from '../../../utils/api-utils/request'; // 假设你的 get 工具路径
 import 'element-plus/es/components/message-box/style/css';
 import BlogDetail from './BlogDetail.vue'; 
 import { useUserStore } from '../../../store/modules/user';
@@ -242,6 +281,15 @@ const userStore = useUserStore();
 const router = useRouter();
 const detailVisible = ref(false); // 控制弹窗显示
 const currentBlogId = ref(null);    // 存放当前选中的行数据
+
+// 编辑弹窗相关状态
+const editVisible = ref(false); // 控制编辑弹窗显示
+const editLoading = ref(false); // 编辑时的加载状态
+const editForm = reactive({
+  blogId: null,
+  content: '',
+  status: 1, // 1: PUBLISHED, 0: DISABLED
+});
 
 
 
@@ -298,15 +346,27 @@ const fetchTableData = async () => {
     loading.value = false;
   }
 };
+// --- 状态映射 ---
+const STATUS_MAP = {
+  1: 'PUBLISHED',
+  0: 'DISABLED',
+};
+
+const STATUS_LABEL_MAP = {
+  PUBLISHED: '已发布',
+  DISABLED: '禁用',
+  DELETED: '已删除',
+};
+
+const STRING_TO_INT_STATUS = {
+  PUBLISHED: 1,
+  DISABLED: 0,
+};
+
 // --- 工具函数 ---
 
 const getStatusLabel = (status) => {
-  const map = {
-    PUBLISHED: '已发布',
-    DISABLED: '禁用',
-    DELETED: '已删除',
-  };
-  return map[status] || status;
+  return STATUS_LABEL_MAP[status] || status;
 };
 
 const getStatusType = (status) => {
@@ -438,7 +498,13 @@ const handleBatchDelete = () => {
 // };
 
 const handleEdit = (row) => {
-  ElMessage.info(`编辑动态 ID: ${row.blogId}`);
+  // 加载编辑数据
+  editForm.blogId = row.blogId;
+  editForm.content = row.content || '';
+  // 将字符串状态转换为整数
+  editForm.status = STRING_TO_INT_STATUS[row.status] ?? 0;
+  // 打开编辑弹窗
+  editVisible.value = true;
 };
 
 const handleDetail = (row) => {
@@ -481,6 +547,45 @@ const handleDelete = (row) => {
     }
   }).catch(() => {
   });
+};
+
+// 保存编辑
+const handleSaveEdit = async () => {
+  if (!editForm.content.trim()) {
+    ElMessage.warning('内容不能为空');
+    return;
+  }
+
+  try {
+    editLoading.value = true;
+    const res = await patch(`/api/admin/blogs/${editForm.blogId}`, {
+      content: editForm.content,
+      status: editForm.status,
+    });
+
+    if (res && res.data && res.data.code === 0) {
+      ElMessage.success('编辑成功');
+      editVisible.value = false;
+      // 刷新表格数据
+      fetchTableData();
+    } else {
+      ElMessage.error(res?.data?.msg || '编辑失败');
+    }
+  } catch (error) {
+    console.error('Edit Error:', error);
+    ElMessage.error('编辑失败，请稍后重试');
+  } finally {
+    editLoading.value = false;
+  }
+};
+
+// 关闭编辑弹窗
+const handleCloseEditDialog = () => {
+  editVisible.value = false;
+  // 重置表单
+  editForm.blogId = null;
+  editForm.content = '';
+  editForm.status = 1;
 };
 
 // --- 生命周期 ---
@@ -563,5 +668,12 @@ onMounted(() => {
 
 .refresh{
   margin: 0;
+}
+
+/* dialog footer */
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
 }
 </style>
