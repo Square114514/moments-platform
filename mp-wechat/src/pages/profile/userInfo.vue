@@ -51,6 +51,42 @@
               </view>
             </view>
           </view>
+
+          <view class="stats-row">
+            <view
+              class="stat-item"
+              @click="handleStatClick('blogs')"
+            >
+              <text class="stat-number">
+                {{ stats.blogCount || 0 }}
+              </text>
+              <text class="stat-label">
+                动态
+              </text>
+            </view>
+            <view
+              class="stat-item"
+              @click="handleStatClick('following')"
+            >
+              <text class="stat-number">
+                {{ stats.followCount || 0 }}
+              </text>
+              <text class="stat-label">
+                关注
+              </text>
+            </view>
+            <view
+              class="stat-item"
+              @click="handleStatClick('fans')"
+            >
+              <text class="stat-number">
+                {{ stats.fansCount || 0 }}
+              </text>
+              <text class="stat-label">
+                粉丝
+              </text>
+            </view>
+          </view>
         </view>
       </view>
       
@@ -238,6 +274,13 @@ const actionId = ref(null);
 const activeTab = ref('moments');
 const allMediaItems = ref([]);
 
+const stats = ref({
+  blogCount: 0,
+  likeCount: 0,
+  followCount: 0,
+  fansCount: 0,
+});
+
 // 用户信息计算属性
 const avatarUrl = computed(() => {
   return userStore.userInfo?.avatar || '/static/default-avatar.png';
@@ -257,6 +300,28 @@ const userBio = computed(() => {
  */
 const handleAvatarClick = () => {
   goToUserProfile();
+};
+
+const fetchUserStats = async () => {
+  const userId = userStore.userInfo?.userId;
+  if (!userId) return;
+  try {
+    const res = await get('/api/user/statistics', {
+      params: {
+        userId,
+      },
+    });
+    if (res && res.code === 0 && res.data) {
+      stats.value = {
+        blogCount: res.data.blogCount || 0,
+        likeCount: res.data.likeCount || 0,
+        followCount: res.data.followCount || 0,
+        fansCount: res.data.fansCount || 0,
+      };
+    }
+  } catch (err) {
+    console.error('获取用户统计数据失败', err && err.message ? err.message : err);
+  }
 };
 
 // --- 退出登录 ---
@@ -307,6 +372,9 @@ const fetchMyBlogs = async () => {
         ...userRes.data,
       });
     }
+
+    // 统计数据依赖 userId，优先在更新用户信息后拉取
+    fetchUserStats();
 
     // 处理动态列表
     if (blogsRes.code === 0) {
@@ -390,6 +458,31 @@ const goToEditProfile = () => {
   uni.navigateTo({ url: '/pages/profile/editProfile' });
 };
 
+const handleStatClick = (type) => {
+  if (type === 'blogs') {
+    activeTab.value = 'moments';
+    uni.pageScrollTo({
+      scrollTop: 0,
+      duration: 300,
+    });
+    return;
+  }
+
+  const userId = userStore.userInfo?.userId;
+  if (!userId) {
+    uni.showToast({
+      title: '用户信息异常，请重新登录',
+      icon: 'none',
+    });
+    return;
+  }
+
+  const pageType = type === 'fans' ? 'fans' : 'following';
+  uni.navigateTo({
+    url: `/pages/follow/list?type=${pageType}&userId=${userId}`,
+  });
+};
+
 const previewBlogImage = (mediaList, index) => {
   const images = mediaList.filter(m => m.mediaType === 'image').map(m => m.url);
   uni.previewImage({
@@ -437,11 +530,13 @@ const refresh = () => {
 
 onShow(() => {
   fetchMyBlogs();
+  fetchUserStats();
   navStore.setCurrentPage('/pages/profile/profile');
 });
 
 onMounted(() => {
   fetchMyBlogs();
+  fetchUserStats();
   navStore.setCurrentPage('/pages/profile/profile');
 });
 
@@ -561,6 +656,30 @@ defineExpose({ refresh });
   font-weight: 500;
 }
 
+.stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 24px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-number {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: #6b7280;
+}
+
 .tabs {
   border-bottom: 1px solid #f0f0f0;
   display: flex;
@@ -571,7 +690,6 @@ defineExpose({ refresh });
   color: #6b7280;
   font-size: 16px;
   position: relative;
-  margin-top: 16px;
   padding: 4px 21%;
 }
 
@@ -589,12 +707,6 @@ defineExpose({ refresh });
   height: 2px;
   background: #66CCFF;
   border-radius: 1px;
-}
-
-.list {
-  margin-top: 0;
-  padding: 0 0 80px;
-  background: #fff;
 }
 
 .card {
@@ -771,7 +883,6 @@ defineExpose({ refresh });
   padding: 40%;
 }
 
-/* 媒体墙样式 */
 .media-list {
   padding: 0 0 80px;
   background: #fff;
