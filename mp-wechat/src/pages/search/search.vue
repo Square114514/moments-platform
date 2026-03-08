@@ -45,6 +45,10 @@
         v-if="isSearching"
         class="hint-text"
       >
+      <view
+        v-if="isSearching"
+        class="hint-text"
+      >
         正在搜索中...
       </view>
 
@@ -91,6 +95,19 @@
               {{ getFollowBtnText(user) }}
             </text>
           </view>
+          <view
+            class="follow-btn"
+            :class="{
+              followed: !!user._followed,
+              pending: !!user._pending,
+              disabled: isSelf(user) || !!user._pending,
+            }"
+            @click.stop="toggleFollow(user)"
+          >
+            <text class="follow-btn-text">
+              {{ getFollowBtnText(user) }}
+            </text>
+          </view>
         </view>
       </view>
 
@@ -117,6 +134,7 @@ const keyword = ref('');
 const isSearching = ref(false);
 const hasSearched = ref(false);
 const userList = ref([]);
+const userStore = useUserStore();
 const userStore = useUserStore();
 
 const page = ref(1);
@@ -163,6 +181,12 @@ const handleSearch = async () => {
         _followed: false,
         _pending: false,
       }));
+      // 搜索接口未返回“是否已关注”关系，这里只维护本地状态：默认未关注
+      userList.value = (Array.isArray(list) ? list : []).map((u) => ({
+        ...u,
+        _followed: false,
+        _pending: false,
+      }));
     } else {
       userList.value = [];
       uni.showToast({
@@ -179,6 +203,73 @@ const handleSearch = async () => {
     });
   } finally {
     isSearching.value = false;
+  }
+};
+
+const isSelf = (user) => {
+  const currId = userStore.userInfo?.userId;
+  return !!currId && Number(user?.userId) === Number(currId);
+};
+
+const getFollowBtnText = (user) => {
+  if (isSelf(user)) return '自己';
+  if (user?._pending) return '处理中';
+  return user?._followed ? '已关注' : '关注';
+};
+
+const toggleFollow = async (user) => {
+  if (!user || !user.userId) return;
+  if (!userStore.token) {
+    uni.showToast({
+      title: '请先登录',
+      icon: 'none',
+    });
+    uni.switchTab({ url: '/pages/profile/profile' });
+    return;
+  }
+  if (isSelf(user)) return;
+  if (user._pending) return;
+
+  const willUnfollow = !!user._followed;
+  if (willUnfollow) {
+    const confirmed = await new Promise((resolve) => {
+      uni.showModal({
+        title: '取消关注',
+        content: '确定要取消关注该用户吗？',
+        success: (r) => resolve(!!r.confirm),
+        fail: () => resolve(false),
+      });
+    });
+    if (!confirmed) return;
+  }
+
+  user._pending = true;
+  try {
+    const action = willUnfollow ? 'unfollow' : 'follow';
+    const res = await post('/api/user/follow/operate', {
+      targetUserId: user.userId,
+      action,
+    });
+    if (res && res.code === 0) {
+      user._followed = !willUnfollow;
+      uni.showToast({
+        title: willUnfollow ? '已取消关注' : '已关注',
+        icon: 'none',
+      });
+    } else {
+      uni.showToast({
+        title: res?.msg || '操作失败',
+        icon: 'none',
+      });
+    }
+  } catch (err) {
+    console.error('关注操作失败:', err && err.message ? err.message : err);
+    uni.showToast({
+      title: '操作失败，请稍后重试',
+      icon: 'none',
+    });
+  } finally {
+    user._pending = false;
   }
 };
 
@@ -296,6 +387,7 @@ const handleUserClick = (user) => {
   margin-left: 8px;
   padding: 6px 12px;
   border-radius: 20px;
+  border-radius: 20px;
   background-color: #66ccff;
 }
 
@@ -359,6 +451,36 @@ const handleUserClick = (user) => {
 .user-stats {
   font-size: 12px;
   color: #9ca3af;
+}
+
+.follow-btn {
+  height: 28px;
+  margin-right: 10px;
+  min-width: 64px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #66ccff;
+  flex-shrink: 0;
+}
+
+.follow-btn.followed {
+  background-color: #f3f4f6;
+}
+
+.follow-btn.disabled {
+  opacity: 0.6;
+}
+
+.follow-btn-text {
+  font-size: 12px;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.follow-btn.followed .follow-btn-text {
+  color: #6b7280;
 }
 
 .follow-btn {
