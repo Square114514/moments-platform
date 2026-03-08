@@ -22,6 +22,7 @@ public class MyBlogResponseV2DTO {
     private String content;
     private List<MediaItem> mediaList;
     private Integer commentCount;
+    private Integer likeCount;
     private String publishTime;
   }
 

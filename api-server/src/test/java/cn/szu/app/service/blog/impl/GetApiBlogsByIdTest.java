@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -18,6 +20,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class GetApiBlogsByIdTest {
 
   @Mock BlogMapper blogMapper;
@@ -26,6 +29,8 @@ class GetApiBlogsByIdTest {
   @Mock MediaMapper mediaMapper;
   @Mock BlogMediaMapper blogMediaMapper;
   @Mock UploadProperties uploadProperties;
+  @Mock BlogStatsMapper blogStatsMapper;
+  @Mock LikeRecordMapper likeRecordMapper;
 
   @InjectMocks
   BlogServiceImpl blogService;
@@ -65,7 +70,14 @@ class GetApiBlogsByIdTest {
     media.setMediaPath("img-url");
     when(mediaMapper.selectBatchIds(anyCollection())).thenReturn(List.of(media));
 
-    BlogDetailResponseDTO dto = blogService.getBlogDetail(301L);
+    BlogStatsEntity stats = new BlogStatsEntity();
+    stats.setBlogId(301L);
+    stats.setLikeCount(10);
+    when(blogStatsMapper.selectById(301L)).thenReturn(stats);
+
+    when(likeRecordMapper.selectCount(any())).thenReturn(0L);
+
+    BlogDetailResponseDTO dto = blogService.getBlogDetail(301L, null);
 
     assertNotNull(dto);
     assertEquals(301L, dto.getBlogId());

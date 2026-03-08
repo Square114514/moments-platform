@@ -46,15 +46,17 @@ CREATE TABLE IF NOT EXISTS `moments_app`.`user_stats` (
 ENGINE = InnoDB;
 
 -- -----------------------------------------------------
--- Table `moments_app`.`follow` (新增：单向关注关系)
+-- Table `moments_app`.`follow` (优化：加入状态管理)
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `moments_app`.`follow` (
   `follower_id` BIGINT UNSIGNED NOT NULL COMMENT '关注者ID',
   `following_id` BIGINT UNSIGNED NOT NULL COMMENT '被关注者ID',
-  `create_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '关注时间',
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '关注状态: 1-已关注, 0-已取消',
+  `create_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '首次关注时间',
+  `update_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最近操作时间',
   PRIMARY KEY (`follower_id`, `following_id`),
-  INDEX `idx_following` (`following_id` ASC))
-ENGINE = InnoDB;
+  INDEX `idx_following` (`following_id` ASC)
+) ENGINE = InnoDB COMMENT='用户关注关系表';
 
 -- -----------------------------------------------------
 -- Table `moments_app`.`blog`
@@ -83,14 +85,16 @@ CREATE TABLE IF NOT EXISTS `moments_app`.`blog_stats` (
 ENGINE = InnoDB;
 
 -- -----------------------------------------------------
--- Table `moments_app`.`like_record` (新增：点赞明细)
+-- Table `moments_app`.`like_record` (优化：加入状态管理)
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `moments_app`.`like_record` (
   `blog_id` BIGINT UNSIGNED NOT NULL COMMENT '动态id',
   `user_id` BIGINT UNSIGNED NOT NULL COMMENT '点赞用户id',
-  `create_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`blog_id`, `user_id`))
-ENGINE = InnoDB;
+  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '点赞状态: 1-有效, 0-已取消',
+  `create_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '首次点赞时间',
+  `update_time` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最近操作时间',
+  PRIMARY KEY (`blog_id`, `user_id`)
+) ENGINE = InnoDB COMMENT='动态点赞明细表';
 
 -- -----------------------------------------------------
 -- Table `moments_app`.`comment` (增强：回复他人功能)

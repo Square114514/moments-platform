@@ -90,6 +90,42 @@
               </text>
             </view>
           </view>
+
+          <view class="stats-row">
+            <view
+              class="stat-item"
+              @click="handleStatClick('blogs')"
+            >
+              <text class="stat-number">
+                {{ stats.blogCount || 0 }}
+              </text>
+              <text class="stat-label">
+                动态
+              </text>
+            </view>
+            <view
+              class="stat-item"
+              @click="handleStatClick('following')"
+            >
+              <text class="stat-number">
+                {{ stats.followCount || 0 }}
+              </text>
+              <text class="stat-label">
+                关注
+              </text>
+            </view>
+            <view
+              class="stat-item"
+              @click="handleStatClick('fans')"
+            >
+              <text class="stat-number">
+                {{ stats.fansCount || 0 }}
+              </text>
+              <text class="stat-label">
+                粉丝
+              </text>
+            </view>
+          </view>
         </view>
       </view>
       
@@ -387,6 +423,9 @@ const fetchMyBlogs = async () => {
         ...userRes.data,
       });
     }
+
+    // 统计数据依赖 userId，优先在更新用户信息后拉取
+    fetchUserStats();
 
     // 统计数据依赖 userId，优先在更新用户信息后拉取
     fetchUserStats();
@@ -796,6 +835,30 @@ defineExpose({ refresh });
   font-size: 14px;
   color: #ef4444;
   font-weight: 500;
+}
+
+.stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 24px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-number {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: #6b7280;
 }
 
 .stats-row {
