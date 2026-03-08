@@ -193,6 +193,8 @@ const fetchData = async () => {
           video: videoObj,
           commentCount: item.commentCount,
           publishTime: item.publishTime,
+          likeCount: item.likeCount || 0,
+          isLiked: item.isLiked || false,
         };
       });
       if ((respPage || page) * (respSize || size) >= (total || 0)) {

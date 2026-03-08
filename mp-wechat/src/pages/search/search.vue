@@ -21,7 +21,7 @@
           placeholder="搜索用户昵称或账号"
           confirm-type="search"
           @confirm="handleSearch"
-        />
+        >
       </view>
       <view
         class="search-button"

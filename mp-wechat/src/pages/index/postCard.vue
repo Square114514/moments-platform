@@ -76,9 +76,9 @@
     >
       <view class="post-like">
         <uni-icons
-          type="heart"
+          type="heart-filled"
           size="20"
-          color="#6b7280"
+          :color="props.data.isLiked ? '#EF4444' : '#999999'"
         />
         <text class="like-number">
           {{ props.data.likeCount||0 }}
