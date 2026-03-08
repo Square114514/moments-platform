@@ -32,7 +32,10 @@
               </text>
             </view>
 
-            <view class="btn-group">
+            <view
+              v-if="!isVisitorMode"
+              class="btn-group"
+            >
               <view
                 class="edit-btn"
                 @click="goToEditProfile"
@@ -267,6 +270,10 @@ import { goToUserProfile } from '@/utils/navigation.js';
 const userStore = useUserStore();
 const navStore = useNavStore();
 
+// 访客模式：当从他人头像进入时，展示“他人主页”
+const isVisitorMode = ref(false);
+const visitorProfile = ref(null);
+
 // 数据状态
 const blogs = ref([]);
 const loading = ref(false);
@@ -281,29 +288,35 @@ const stats = ref({
   fansCount: 0,
 });
 
-// 用户信息计算属性
+// 用户信息计算属性（兼容自己 & 他人主页）
 const avatarUrl = computed(() => {
+  if (isVisitorMode.value && visitorProfile.value?.avatar) {
+    return visitorProfile.value.avatar;
+  }
   return userStore.userInfo?.avatar || '/static/default-avatar.png';
 });
 
 const displayName = computed(() => {
+  if (isVisitorMode.value && visitorProfile.value?.nickname) {
+    return visitorProfile.value.nickname;
+  }
   return userStore.userInfo?.nickname || userStore.userInfo?.account || '未登录用户';
 });
 
 const userBio = computed(() => {
+  if (isVisitorMode.value && visitorProfile.value?.bio) {
+    return visitorProfile.value.bio;
+  }
   return userStore.userInfo?.bio || '';
 });
 
-/**
- * 点击个人页头像时的处理
- * 这里同样走全局的个人主页跳转，保持交互一致
- */
 const handleAvatarClick = () => {
+  // 再次点击头像时，回到「我的主页」模式
   goToUserProfile();
 };
 
-const fetchUserStats = async () => {
-  const userId = userStore.userInfo?.userId;
+const fetchUserStats = async (targetUserId) => {
+  const userId = targetUserId || userStore.userInfo?.userId;
   if (!userId) return;
   try {
     const res = await get('/api/user/statistics', {
@@ -344,6 +357,8 @@ const handleLogout = async () => {
     uni.removeStorageSync('token');
     if (userStore.setUserInfo) userStore.setUserInfo(null);
     if (userStore.setToken) userStore.setToken('');
+    // 退出登录时同步清理访客主页缓存
+    uni.removeStorageSync('visitedUserProfile');
     uni.showToast({ title: '已退出登录', icon: 'success' });
   } catch (err) {
     console.error('Logout error', err);
@@ -354,9 +369,9 @@ const handleLogout = async () => {
   }
 };
 
-// --- 获取动态列表 (OpenAPI V2) ---
+// --- 获取当前登录用户的动态列表 (OpenAPI V2) ---
 const fetchMyBlogs = async () => {
-  if(!userStore.token)return;
+  if (!userStore.token || isVisitorMode.value) return;
   loading.value = true;
   try {
     const [blogsRes, userRes] = await Promise.all([
@@ -372,6 +387,9 @@ const fetchMyBlogs = async () => {
         ...userRes.data,
       });
     }
+
+    // 统计数据依赖 userId，优先在更新用户信息后拉取
+    fetchUserStats();
 
     // 统计数据依赖 userId，优先在更新用户信息后拉取
     fetchUserStats();
@@ -404,6 +422,93 @@ const fetchMyBlogs = async () => {
     }
   } catch (err) {
     console.error('加载我的动态失败', err);
+    uni.showToast({ title: '加载失败', icon: 'none' });
+  } finally {
+    loading.value = false;
+  }
+};
+
+/**
+ * 访客模式：从公共看板 /api/v2/blogs 中筛选某个作者的动态
+ * 仅前端过滤，可能无法覆盖非常久远的历史动态
+ */
+const fetchVisitorBlogs = async () => {
+  const targetId = visitorProfile.value?.userId;
+  if (!targetId) return;
+
+  loading.value = true;
+  blogs.value = [];
+  allMediaItems.value = [];
+
+  const pageSize = 10;
+  const maxPage = 5;
+  let page = 1;
+  let hasMore = true;
+  const collected = [];
+
+  try {
+    while (hasMore && page <= maxPage) {
+      const res = await get('/api/v2/blogs', {
+        params: {
+          page,
+          size: pageSize,
+          sort: 'time',
+        },
+      });
+
+      if (!res || res.code !== 0 || !res.data) {
+        hasMore = false;
+        break;
+      }
+
+      const {
+        blogList: rawList = [],
+        page: respPage = page,
+        size: respSize = pageSize,
+        total = 0,
+      } = res.data;
+
+      if (!Array.isArray(rawList) || rawList.length === 0) {
+        hasMore = false;
+        break;
+      }
+
+      const matched = rawList.filter(
+        (item) =>
+          item &&
+          item.author &&
+          item.author.userId !== undefined &&
+          Number(item.author.userId) === Number(targetId),
+      );
+
+      matched.forEach((b) => {
+        const blog = {
+          blogId: b.blogId,
+          content: b.content,
+          mediaList: b.mediaList || [],
+          publishTime: b.publishTime,
+          commentCount: b.commentCount || 0,
+          likeCount: b.likeCount || 0,
+        };
+        collected.push(blog);
+      });
+
+      const loaded = (respPage || page) * (respSize || pageSize);
+      hasMore = loaded < (total || 0);
+      page = (respPage || page) + 1;
+    }
+
+    blogs.value = collected;
+
+    allMediaItems.value = [];
+    blogs.value.forEach((blog) => {
+      if (blog.mediaList && blog.mediaList.length > 0) {
+        const itemsWithId = blog.mediaList.map((m) => ({ ...m, blogId: blog.blogId }));
+        allMediaItems.value.push(...itemsWithId);
+      }
+    });
+  } catch (err) {
+    console.error('加载访客动态失败', err);
     uni.showToast({ title: '加载失败', icon: 'none' });
   } finally {
     loading.value = false;
@@ -468,7 +573,10 @@ const handleStatClick = (type) => {
     return;
   }
 
-  const userId = userStore.userInfo?.userId;
+  const baseUserId = isVisitorMode.value
+    ? visitorProfile.value?.userId
+    : userStore.userInfo?.userId;
+  const userId = baseUserId;
   if (!userId) {
     uni.showToast({
       title: '用户信息异常，请重新登录',
@@ -524,19 +632,56 @@ const goToEdit = (blogId) => {
   }, 100);
 };
 
+const initProfileMode = () => {
+  const stored = (() => {
+    try {
+      return uni.getStorageSync('visitedUserProfile');
+    } catch {
+      return null;
+    }
+  })();
+
+  const currId = userStore.userInfo?.userId;
+  if (stored && stored.userId && (!currId || Number(stored.userId) !== Number(currId))) {
+    isVisitorMode.value = true;
+    visitorProfile.value = stored;
+  } else {
+    isVisitorMode.value = false;
+    visitorProfile.value = null;
+  }
+};
+
 const refresh = () => {
-  fetchMyBlogs();
+  if (isVisitorMode.value) {
+    fetchUserStats(visitorProfile.value?.userId);
+    fetchVisitorBlogs();
+  } else {
+    fetchMyBlogs();
+    fetchUserStats();
+  }
 };
 
 onShow(() => {
-  fetchMyBlogs();
-  fetchUserStats();
+  initProfileMode();
+  if (isVisitorMode.value) {
+    fetchUserStats(visitorProfile.value?.userId);
+    fetchVisitorBlogs();
+  } else {
+    fetchMyBlogs();
+    fetchUserStats();
+  }
   navStore.setCurrentPage('/pages/profile/profile');
 });
 
 onMounted(() => {
-  fetchMyBlogs();
-  fetchUserStats();
+  initProfileMode();
+  if (isVisitorMode.value) {
+    fetchUserStats(visitorProfile.value?.userId);
+    fetchVisitorBlogs();
+  } else {
+    fetchMyBlogs();
+    fetchUserStats();
+  }
   navStore.setCurrentPage('/pages/profile/profile');
 });
 
@@ -654,6 +799,30 @@ defineExpose({ refresh });
   font-size: 14px;
   color: #ef4444;
   font-weight: 500;
+}
+
+.stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 24px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-number {
+  font-size: 16px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: #6b7280;
 }
 
 .stats-row {

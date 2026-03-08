@@ -378,12 +378,13 @@ function handleBack() {
   });
 }
 
-/**
- * 点击作者头像/昵称，跳转到个人主页
- * 目前仅跳转到自己的主页，后续可根据 postData.author.userId 做区分
- */
 const handleAuthorClick = () => {
-  goToUserProfile();
+  const author = postData.value && postData.value.author ? postData.value.author : {};
+  goToUserProfile({
+    userId: author.userId,
+    nickname: author.nickname,
+    avatar: author.avatar,
+  });
 };
 
 /**

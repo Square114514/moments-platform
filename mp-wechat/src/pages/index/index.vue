@@ -186,6 +186,8 @@ const fetchData = async () => {
 
         return {
           postId: item.blogId,
+          // 作者相关信息：用于后续跳转到对应个人主页
+          authorId: item.author?.userId,
           authorName: item.author?.nickname || '未知用户',
           avatarUrl: item.author?.avatar || '../../static/default-avatar.png',
           text: item.content,

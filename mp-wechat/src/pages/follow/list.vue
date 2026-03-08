@@ -71,6 +71,7 @@ import { onLoad } from '@dcloudio/uni-app';
 import NavBar from '@/components/NavBar.vue';
 import { get } from '@/utils/api-utils/request.js';
 import { useUserStore } from '@/store/user.js';
+import { goToUserProfile } from '@/utils/navigation.js';
 
 const userStore = useUserStore();
 
@@ -164,12 +165,9 @@ const handleReachBottom = () => {
   }
 };
 
-const handleUserClick = () => {
-  // 后端暂未提供访问他人主页的完整接口，这里先仅做占位
-  uni.showToast({
-    title: '暂未支持访问他人主页',
-    icon: 'none',
-  });
+const handleUserClick = (user) => {
+  if (!user) return;
+  goToUserProfile(user);
 };
 
 onLoad((options) => {
