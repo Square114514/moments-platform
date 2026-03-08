@@ -26,6 +26,12 @@ public class BlogDetailResponseDTO {
   /** 评论总数 */
   private Integer commentCount;
 
+  /** 点赞总数 */
+  private Integer likeCount;
+
+  /** 当前用户是否已点赞 */
+  private Boolean isLiked;
+
   /** 发布时间，字符串即可，前后端约定格式 */
   private String publishTime;
 }
