@@ -7,6 +7,7 @@ import cn.szu.app.mapper.*;
 import cn.szu.app.model.dto.blog.MyBlogResponseV2DTO;
 import cn.szu.app.model.entity.BlogEntity;
 import cn.szu.app.model.entity.BlogMediaEntity;
+import cn.szu.app.model.entity.BlogStatsEntity;
 import cn.szu.app.model.entity.MediaEntity;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ class GetApiMyBlogsV2Test {
   @Mock MediaMapper mediaMapper;
   @Mock BlogMediaMapper blogMediaMapper;
   @Mock UploadProperties uploadProperties;
+  @Mock BlogStatsMapper blogStatsMapper;
 
   @InjectMocks
   BlogServiceImpl blogService;
@@ -134,6 +136,14 @@ class GetApiMyBlogsV2Test {
 
     when(commentMapper.selectMaps(any())).thenReturn(List.of(row1, row2));
 
+    BlogStatsEntity stats1 = new BlogStatsEntity();
+    stats1.setBlogId(1L);
+    stats1.setLikeCount(7);
+    BlogStatsEntity stats2 = new BlogStatsEntity();
+    stats2.setBlogId(2L);
+    stats2.setLikeCount(3);
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(List.of(stats1, stats2));
+
     MyBlogResponseV2DTO resp = blogService.getMyBlogsV2(userId, page, size, "time");
 
     assertNotNull(resp);
@@ -198,6 +208,7 @@ class GetApiMyBlogsV2Test {
 
     when(blogMediaMapper.selectList(any())).thenReturn(Collections.emptyList());
     when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(Collections.emptyList());
 
     MyBlogResponseV2DTO resp = blogService.getMyBlogsV2(userId, page, size, "time");
 
@@ -352,6 +363,7 @@ class GetApiMyBlogsV2Test {
 
     when(blogMediaMapper.selectList(any())).thenReturn(Collections.emptyList());
     when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(Collections.emptyList());
 
     MyBlogResponseV2DTO resp = blogService.getMyBlogsV2(userId, page, size, "time");
 
@@ -389,6 +401,7 @@ class GetApiMyBlogsV2Test {
 
     when(blogMediaMapper.selectList(any())).thenReturn(Collections.emptyList());
     when(commentMapper.selectMaps(any())).thenReturn(Collections.emptyList());
+    when(blogStatsMapper.selectBatchIds(anyCollection())).thenReturn(Collections.emptyList());
 
     MyBlogResponseV2DTO resp = blogService.getMyBlogsV2(userId, page, size, "xxx");
 

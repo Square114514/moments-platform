@@ -24,6 +24,8 @@ public class BlogBoardResponseV2DTO {
     private AuthorInfoDTO author;
     private String content;
     private Integer commentCount;
+    private Integer likeCount;
+    private Boolean isLiked;
     private String publishTime;
     private List<MediaItem> mediaList;
   }
