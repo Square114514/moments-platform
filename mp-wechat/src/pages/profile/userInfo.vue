@@ -90,42 +90,6 @@
               </text>
             </view>
           </view>
-
-          <view class="stats-row">
-            <view
-              class="stat-item"
-              @click="handleStatClick('blogs')"
-            >
-              <text class="stat-number">
-                {{ stats.blogCount || 0 }}
-              </text>
-              <text class="stat-label">
-                动态
-              </text>
-            </view>
-            <view
-              class="stat-item"
-              @click="handleStatClick('following')"
-            >
-              <text class="stat-number">
-                {{ stats.followCount || 0 }}
-              </text>
-              <text class="stat-label">
-                关注
-              </text>
-            </view>
-            <view
-              class="stat-item"
-              @click="handleStatClick('fans')"
-            >
-              <text class="stat-number">
-                {{ stats.fansCount || 0 }}
-              </text>
-              <text class="stat-label">
-                粉丝
-              </text>
-            </view>
-          </view>
         </view>
       </view>
       
