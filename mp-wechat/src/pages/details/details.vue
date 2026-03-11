@@ -154,7 +154,7 @@ import { onShow, onHide } from '@dcloudio/uni-app';
 import commentItem from './commentItem.vue';
 import comment from './comment.vue';
 import NavBar from '@/components/NavBar.vue';
-import { del, get } from '../../utils/api-utils/request.js';
+import { del, get, post } from '../../utils/api-utils/request.js';
 import { useUserStore } from '../../store/user.js';
 import { useNavStore } from '@/store/nav.js';
 import { formatPublishTime } from '@/utils/formatTime.js';
@@ -248,7 +248,7 @@ const fetchDetail = async () => {
       }
       postData.value = Object.assign({}, data, { images, video });
       // 获取点赞状态
-      isLiked.value = data.liked || false;
+      isLiked.value = data.isLiked || false;
       likeCount.value = data.likeCount || 0;
     }
   } catch (error) {
@@ -463,16 +463,13 @@ const handleLike = async () => {
   
   isLiking.value = true;
   try {
-    const response = await uni.request({
-      url: 'https://m1.apifoxmock.com/m1/7464482-7199001-default/api/blog/like-operate',
-      method: 'POST',
-      data: {
-        blogId: currentBlogId.value,
-      },
+
+    const response = await post('api/blog/like-operate', {
+      blogId: currentBlogId.value,
     });
     if (response ) {
       isLiked.value = !isLiked.value;
-      likeCount.value = response.data.currentLikeCount;
+      likeCount.value = response.data.likeCount;
       const message = isLiked.value ? '点赞成功' : '取消点赞';
       uni.showToast({ title: message, icon: 'success', duration: 1000 });
     } else {
