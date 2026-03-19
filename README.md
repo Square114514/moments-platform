@@ -1,34 +1,83 @@
-# 框架说明
+# Moments Platform
 
-## 基本信息 & 文档说明
+## 项目概览
 
-本项目包含微信小程序与后台管理系统：
+本仓库包含三个子项目：
 
-- 管理后台：admin-web（Vue + Vite + Element Plus）
-- 后端服务：api-server（Spring Boot）
-- 微信小程序：mp-wechat（UniApp）
+- `admin-web/`：Vue 3 + Vite + Element Plus 管理后台
+- `api-server/`：Spring Boot 3.5 + MyBatis-Plus 后端服务
+- `mp-wechat/`：UniApp 微信小程序 / H5 客户端
 
-阅读各模块的 `README` 可快速完成搭建。根目录提供环境校验脚本，建议先执行：`npm run env:check`。更多环境约束见 `docs/ENV.md`。
+当前代码已覆盖的核心能力包括：
 
-相关说明文档如下：
+- 用户注册、登录、登出、资料更新
+- 动态发布、删除、V1/V2 列表与详情
+- 评论、子回复分页、点赞/取消点赞、点赞列表
+- 用户统计、用户搜索、关注/取关、粉丝/关注列表
+- 管理员登录、用户管理、动态审核与编辑
 
-- 管理后台环境配置快速开始：参阅 [admin-web/readme-frontend.md](./admin-web/readme-frontend.md)
-- 小程序环境配置快速开始：参阅 [mp-wechat/readme-uniapp.md](./mp-wechat/readme-uniapp.md)
-- 后端环境配置快速开始：参阅 [api-server/readme-backend.md](./api-server/readme-backend.md)
+## 快速开始
 
-- 环境约束说明：参阅 `docs/ENV.md`
-- 前端依赖与工具配置说明：参阅 `docs/dev-guidelines/前端依赖与工具配置说明.md`
-- 其他说明文档：参阅 `docs/`
+建议先在仓库根目录执行环境校验：
 
-## 注意
+```bash
+npm run env:check
+```
 
-请重点关注以下约定：
+然后分别启动三个子项目。
 
-- 代理与路由约定：管理后台通过 `/api` 代理到后端（详见 `admin-web/vite.config.js`），后端 Controller 路由避免使用 `/api` 前缀，防止与代理前缀重复。
-- 依赖管理与升级：
-  - 前端依赖由 `package.json` + `package-lock.json` 锁定，本地优先使用 `npm ci`，不要自行安装变更依赖；如需升级请在群内讨论或提交 Issue/PR 统一处理。
-  - 后端依赖由 Maven 与 `api-server/pom.xml` 管理，遵循 Java 17+、Maven 3.9+ 约束。
-- 提交规范：提交 PR 前请参阅 `docs/dev-guidelines/PR提交指南.md`。
-- 分支命名：避免以 `backup/` 开头，该模式会被保护规则匹配。
+### 后端
 
-> 注：最新说明以本文件与各模块下的 README 为准。
+```bash
+cd api-server
+mvn spring-boot:run
+```
+
+- 默认端口：`8080`
+- Swagger UI：`http://localhost:8080/docs`
+- OpenAPI JSON：`http://localhost:8080/api-docs`
+
+### 管理端
+
+```bash
+cd admin-web
+npm ci
+npm run dev
+```
+
+- 默认端口：`5173`
+- 开发代理：`/api`、`/docs`、`/api-docs` 转发到后端 `8080`
+
+### 小程序 / H5
+
+```bash
+cd mp-wechat
+npm ci
+npm run dev:h5
+```
+
+或：
+
+```bash
+cd mp-wechat
+npm ci
+npm run dev:wx
+```
+
+- H5 默认端口：`5174`
+- H5 开发代理：`/api`、`/docs`、`/api-docs` 转发到后端 `8080`
+
+## 文档索引
+
+- 管理端说明：`admin-web/readme-frontend.md`
+- 后端说明：`api-server/readme-backend.md`
+- 小程序说明：`mp-wechat/readme-uniapp.md`
+- API 总览：`docs/api/API.md`
+- 环境约束：`docs/ENV.md`
+- 开发规范：`docs/dev-guidelines/`
+
+## 当前约定
+
+- 管理端与小程序 H5 在开发态都通过 `/api` 访问后端。
+- 后端当前实际对外业务接口主要挂在 `/api/**`，健康检查挂在 `/health/**`。
+- 文档以各模块 README 与运行中的 SpringDoc 为准；接口细节优先以 Swagger/OpenAPI 实际输出为准。

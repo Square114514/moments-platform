@@ -1,42 +1,89 @@
-# 环境搭建 & 环境速览
+# admin-web 管理端说明
 
 ## 环境要求
 
-确保你的开发环境已经统一到：
+- Node.js `>=20.19 <21`
+- npm `>=10`
 
-- Node.js 20.19.0  
-- npm 10+
+版本约束以 `admin-web/package.json` 为准。
 
-若`Node`版本版本不匹配，建议使用`nvm`进行`Node`版本管理与安装
+## 安装与启动
 
-## 开发 & 环境搭建
-
-在`frontend/`目录下：
+在仓库根目录下：
 
 ```bash
-nvm use 20.19.0 # 若node版本匹配则忽略
+cd admin-web
 npm ci
 npm run dev
 ```
 
-## 快速运行
+默认访问地址：
 
-在环境搭建好后，切换到 `frontend/` 目录，使用如下命令运行：
+- 管理端：`http://localhost:5173`
+- 代理后的 Swagger UI：`http://localhost:5173/docs`
+- 代理后的 OpenAPI JSON：`http://localhost:5173/api-docs`
+
+## 常用命令
 
 ```bash
+npm run env:check
 npm run dev
+npm run build
+npm run lint
+npm run lint:fix
 ```
 
-## 跨域联调
+## 开发代理
 
-- 配置目录：`frontend/vite.config.js`
-- 说明：已将后端地址 `localhost:8080` 代理到 `/api`，所有请求请走 `/api`。
-  - 示例：`/api/health/ping` 会被代理为 `http//:localhost:8080/health/ping`。
-  - 示例：请求时，使用 `fetch('/api/health/ping').then(...)`。
+配置文件：
 
-## API 与 文档
+- `admin-web/vite.config.js`
 
-我们使用 `Springdoc` 管理`API`，若后端进程启动，访问：
+开发态会将以下路径转发到后端 `http://localhost:8080`：
 
-- `localhost:5173/docs`: 可视化`UI`界面
-- `localhost:5173/api-docs`: 返回`API`的`JSON`数据
+- `/api`
+- `/docs`
+- `/api-docs`
+- `/swagger-ui`
+
+因此前端请求统一应走相对路径，例如：
+
+```js
+get('/api/admin/users', { params: { page: 1, size: 10 } });
+```
+
+## 当前页面能力
+
+当前管理端已接入并可见的页面包括：
+
+- 登录页
+- 首页分析页
+- 首页工作台占位页
+- 用户管理
+- 动态管理
+
+其中：
+
+- 分析页当前仍是静态演示数据
+- 工作台当前仍是占位页
+- 动态管理已包含详情、删除、批量删除、编辑弹窗与保存请求
+
+## 路由结构
+
+```txt
+/login
+/
+└── /home
+    ├── /home/analysis
+    └── /home/workplace
+
+/authorization
+├── /authorization/user
+└── /authorization/blog
+```
+
+## 联调说明
+
+- 后端默认端口为 `8080`
+- 若后端未启动，管理端中的列表、登录、编辑等接口将无法工作
+- 当前管理端依赖后端的管理员接口与 SpringDoc 文档代理

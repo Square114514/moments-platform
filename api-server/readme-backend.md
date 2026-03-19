@@ -1,243 +1,152 @@
-# 环境搭建/说明 & 架构说明 & 依赖工具
+# api-server 后端说明
 
-## 环境搭建/说明
+## 环境要求
 
-### 环境要求
+- Java 17+
+- Maven 3.9+
+- MySQL 8.x
+- `ffmpeg` / `ffprobe` 可执行文件已加入系统 `PATH`，或按需改为绝对路径
 
-确保你的开发环境已经统一到：
+实际版本约束位于：
 
-- Java/JDK 17+
-- Maven 3.9及以上
+- `api-server/pom.xml`
+- `api-server/src/main/resources/application.yml`
 
-### 开发 & 环境搭建
+## 快速运行
 
-使用 `IDEA` 打开 `backend/`目录，`IDEA` 会为你生成合适的配置文件。
-
-### 版本限制
-
-- 配置目录：`backend/pom.xml`。
-- 说明：宽松版本管理，要求Java 17+, Maven 3.9+。
-
-### 快速运行
-
-`IEAD` 提供了运行的可视化操作，可直接直接点击三角形按钮运行。
-
-或者切换到 `backend/` 目录下，使用：
+在仓库根目录下：
 
 ```bash
+cd api-server
 mvn spring-boot:run
 ```
 
-### 跨域联调
+默认配置：
 
-为配合前端做跨域联调，`Controller` 映射避免使用前缀 `/api`。
+- 服务端口：`8080`
+- 数据库：`moments_app`
+- OpenAPI：`/api-docs`
+- Swagger UI：`/docs`
+- 上传目录：`./data/uploads`
+- 日志文件：`logs/app.log`
 
-示例代码：
+## 运行前准备
 
-```java
-@RestController
-@RequestMapping("/health") // 避免使用 "/api"
-public class HealthController {
-    // 连通 Ping 测试
-    @GetMapping("/ping") // 避免使用 "/api/ping"
-    public Map<String, String> ping() {
-        return Map.of("message", "pong");
-    }
-}
+### 数据库
+
+默认连接配置写在 `api-server/src/main/resources/application.yml`：
+
+- URL：`jdbc:mysql://localhost:3306/moments_app`
+- 用户名：`${DB_USERNAME:root}`
+- 密码：`${DB_PASSWORD:123456}`
+
+如需使用其他账号，推荐通过环境变量覆盖：
+
+```bash
+set DB_USERNAME=your_user
+set DB_PASSWORD=your_password
 ```
 
-### API 与 文档
+### 建表脚本
 
-我们使用 `Springdoc` 管理`API`，访问：
+当前仓库内的建表脚本位于：
 
-- `localhost:8080/docs`: 可视化`UI`界面
-- `localhost:8080/api-docs`: 返回`API`的`JSON`数据
+- `api-server/src/main/java/cn/szu/app/sql/createTables.sql`
 
-## 后端架构
+该脚本已包含当前实际使用的社交能力相关表：
 
-### 架构总览
+- `user_stats`
+- `follow`
+- `blog_stats`
+- `like_record`
 
-```txt
-cn.szu.app
-├── controller      # HTTP 接口层
-├── service         # 用例编排 & 事务边界
-│   └── impl
-├── mapper          # MP 的 Mapper 接口（继承 BaseMapper）
-├── model
-│   ├── entity      # 与表对应的实体
-│   ├── dto         # 对外的请求/响应数据模型
-│   └── convert     # 可选：对象转换（手写/MapStruct）
-├── common          # 异常、错误码、统一返回模型、分页模型、工具
-├── config          # MyBatis-Plus 配置（分页、逻辑删、自动填充等）
-└── Application     # 启动类
+### 媒体处理
 
+视频上传依赖 `ffmpeg` 与 `ffprobe`。默认配置如下：
+
+```yaml
+ffmpeg:
+  task-path: ffmpeg
+  probe-path: ffprobe
 ```
 
-### 层级说明
+如果命令不可直接调用，请改成绝对路径。
 
-#### Controller
+## 当前接口分组
 
-Controller应做：
+后端当前实际路由约定如下：
 
-- 路由定义、参数绑定、数据校验
-- 调用Service执行业务用例
-- 最终应统一返回模型封装
-- 通常情况，接收的请求体应是DTO而非Entity
+- 健康检查：`/health/**`
+- 用户认证：`/api/auth/**`
+- 用户信息与社交：`/api/user/**`
+- 动态与评论：`/api/**`
+- 管理端：`/api/admin/**`
+- 上传：`/api/upload/**`
 
-Controller不应：
+已经落地的主要接口能力包括：
 
-- 不做业务逻辑
-- 不访问数据库
-- 不管事务（失败回滚由 Service 负责）
+- 用户注册、登录、登出
+- 用户资料查询与更新
+- 用户统计、用户搜索、关注/取关、粉丝/关注列表
+- 动态列表、详情、发布、删除、V2 编辑
+- 评论列表、发表评论、回复分页、删除评论
+- 点赞/取消点赞、点赞用户列表
+- 管理员登录、用户管理、动态管理
 
-#### Service
-
-Service应做：
-
-- 安排业务流程（先做什么后做什么）
-- 定义事务边界（如果出错就回滚）
-- 做业务规则判断
-
-Service不应：
-
-- 直接返回数据库对象（不要暴露内部结构，应返回DTO）
-- 直接响应 HTTP（Controller 负责）
-- 拼写 SQL（Mapper 负责）
-
-#### Mapper
-
-- 调用数据库
-- 做简单查询、分页
-- 不参与业务逻辑
-- 不接触 Controller 或 HTTP 参数
-
-#### DTO
-
-该层定义模型，这些模型：
-
-- 表示外部请求的数据格式
-- 帮助 Controller 接收参数
-
-#### Convert
-
-负责对象之间的转化
-
-#### Common
-
-该层定义通用工具、返回模型：
-
-- 定义通用响应体
-- 定义异常、错误码、工具类
-
-#### Application
-
-启动类，整个程序入口
-
-## 依赖 & 工具
-
-### Spring Boot Web (`spring-boot-starter-web`)
-
-提供内嵌 Web 容器与 MVC 能力，支持 RESTful 接口、JSON 序列化等。
-
-### Springdoc OpenAPI (`springdoc-openapi-starter-webmvc-ui`)
-
-自动生成 API 文档，可直接通过浏览器访问：
+接口详情请直接查看运行中的 SpringDoc：
 
 - Swagger UI: [http://localhost:8080/docs](http://localhost:8080/docs)
 - OpenAPI JSON: [http://localhost:8080/api-docs](http://localhost:8080/api-docs)
 
-**最小样例：**
+## 项目结构
 
-```java
-// 只需在 Controller 上使用标准注解即可被自动识别
-@RestController
-@RequestMapping("/api")
-public class ExampleController {
-  @GetMapping("/hello")
-  public Map<String, String> hello() {
-    return Map.of("message", "Hi from OpenAPI!");
-  }
-}
+```txt
+cn.szu.app
+├── BackendApplication
+├── common
+│   ├── auth
+│   ├── enums
+│   ├── exception
+│   ├── interceptor
+│   └── utils
+├── config
+├── controller
+├── handler
+├── mapper
+├── model
+│   ├── converter
+│   ├── dto
+│   └── entity
+├── service
+│   ├── admin
+│   ├── auth
+│   ├── blog
+│   ├── comment
+│   ├── ffmpeg
+│   ├── upload
+│   └── user
+└── sql
 ```
 
-### MyBatis-Plus（Starter、JSQLParser、拦截器）
+## 开发联调
 
-简化 CRUD、分页与乐观锁实现。
+- 管理端开发服务运行在 `5173`，会把 `/api`、`/docs`、`/api-docs` 代理到本服务。
+- 小程序 H5 开发服务运行在 `5174`，同样会把 `/api`、`/docs`、`/api-docs` 代理到本服务。
+- 当前实际代码已经直接使用 `/api` 作为业务接口前缀；不要再沿用“后端避免使用 `/api` 前缀”的旧说明。
 
-**最小样例：**
+## 常用命令
 
-```java
-// 实体类
-@Data
-@TableName("user")
-public class User {
-  @TableId(type = IdType.AUTO)
-  private Long id;
-  private String name;
-}
-
-// Mapper 接口
-@Mapper
-public interface UserMapper extends BaseMapper<User> {}
-
-// 分页查询
-Page<User> page = new Page<>(1, 10);
-Page<User> result = userMapper.selectPage(page, null);
+```bash
+mvn spring-boot:run
+mvn test
 ```
 
-**分页插件配置：**
+## 主要依赖
 
-```java
-@Configuration
-public class MybatisPlusConfig {
-  @Bean
-  public MybatisPlusInterceptor interceptor() {
-    MybatisPlusInterceptor i = new MybatisPlusInterceptor();
-    i.addInnerInterceptor(new PaginationInnerInterceptor());
-    return i;
-  }
-}
-```
-
-### Lombok (`lombok`)
-
-简化样板代码（自动生成 getter/setter、构造函数、toString 等）。
-
-> 注意：IDE 需安装 Lombok 插件并启用注解处理。
-
-**最小样例：**
-
-```java
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
-public class Book {
-  private String title;
-  private String author;
-}
-```
-
-### MySQL Connector/J (`mysql-connector-j`)
-
-JDBC 驱动，用于连接 MySQL 数据库。
-
-## Jakarta Validation（随 Spring Boot Web 提供）
-
-用于 DTO 参数校验（`@Valid`、`@NotBlank`、`@Size` 等）。
-
-**最小样例：**
-
-```java
-@Data
-public class UserDTO {
-  @NotBlank @Size(min = 2, max = 20)
-  private String nickname;
-}
-
-@PostMapping("/user")
-public ApiResponse<?> create(@Valid @RequestBody UserDTO dto) {
-  return ApiResponse.ok("Valid nickname: " + dto.getNickname());
-}
-```
-
-当参数无效时，Spring 会自动返回 400 错误。
+- `spring-boot-starter-web`
+- `springdoc-openapi-starter-webmvc-ui`
+- `mybatis-plus-spring-boot3-starter`
+- `mybatis-plus-jsqlparser`
+- `mysql-connector-j`
+- `spring-security-crypto`
+- `lombok`
