@@ -1,3 +1,4 @@
+import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import AutoImport from 'unplugin-auto-import/vite';
@@ -6,17 +7,20 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers';
 
 // https://vite.dev/config/
 export default defineConfig({
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
   plugins: [
     vue(),
     AutoImport({
-      // 自动导入 Element Plus 的按需 API（ElMessage/ElMessageBox 等）
       resolvers: [ElementPlusResolver()],
-      dts: false, // 不生成 auto-imports.d.ts
+      dts: 'auto-imports.d.ts',
     }),
     Components({
-      // 自动按需注册 <el-*> 组件 + 引入对应样式
       resolvers: [ElementPlusResolver({ importStyle: 'css' })],
-      dts: false, // 不生成 components.d.ts
+      dts: 'components.d.ts',
     }),
   ],
   server: {
@@ -28,25 +32,24 @@ export default defineConfig({
     // - /api-docs会被 /api 匹配，因此需要将具体的放在前，模糊的放在后
     proxy: {
       // springdoc 文档相关
-      '/api-docs': { // JSON
-        target: 'http://localhost:8080', 
-        changeOrigin: true, 
+      '/api-docs': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
       },
       '/swagger-ui': {
-        target: 'http://localhost:8080', 
-        changeOrigin: true, 
-      },
-      '/docs': { // UI
         target: 'http://localhost:8080',
-        changeOrigin: true, 
+        changeOrigin: true,
+      },
+      '/docs': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
       },
 
       // 将 /api 代理到 http://localhost:8080
       '/api': {
-        target: 'http://localhost:8080', // 后端地址
-        changeOrigin: true, // 允许跨域
-        //rewrite: (path) => path.replace(/^\/api/, ''), // 去掉 /api 前缀
-      },      
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
     },
   },
 });

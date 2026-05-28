@@ -47,3 +47,7 @@ lerna-debug.log*
 # Others
 # ============================
 api-server/data
+/admin-web/docs
+
+# Vite 临时缓存文件
+**/vite.config.js.timestamp-*.mjs
