@@ -238,7 +238,7 @@
           <el-input
             v-model="editForm.content"
             type="textarea"
-            rows="6"
+            :rows="6"
             placeholder="请输入动态内容"
           />
         </el-form-item>
@@ -267,54 +267,53 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { Search, Refresh } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { get, del, post, patch } from '../../../utils/api-utils/request'; // 假设你的 get 工具路径
 import 'element-plus/es/components/message-box/style/css';
-import BlogDetail from './BlogDetail.vue'; 
-import { useUserStore } from '../../../store/modules/user';
+import BlogDetail from './BlogDetail.vue';
+import { useUserStore } from '@/store/modules/user';
 import { useRouter } from 'vue-router';
+import {
+  batchDeleteAdminBlogs,
+  deleteAdminBlog,
+  editAdminBlog,
+  fetchAdminBlogList,
+} from '@/api/admin/blog';
+import { API_CODE, isApiSuccess } from '@/types/api/common';
+import type { AdminBlogListItem } from '@/types/api/admin-blog';
 
 const userStore = useUserStore();
 const router = useRouter();
-const detailVisible = ref(false); // 控制弹窗显示
-const currentBlogId = ref(null);    // 存放当前选中的行数据
+const detailVisible = ref<boolean>(false);
+const currentBlogId = ref<number | null>(null);
 
-// 编辑弹窗相关状态
-const editVisible = ref(false); // 控制编辑弹窗显示
-const editLoading = ref(false); // 编辑时的加载状态
+const editVisible = ref(false);
+const editLoading = ref(false);
 const editForm = reactive({
-  blogId: null,
+  blogId: null as number | null,
   content: '',
-  status: 1, // 1: PUBLISHED, 0: DISABLED
+  status: 1,
 });
 
-
-
-// --- 状态定义 ---
 const loading = ref(false);
 const currentPage = ref(1);
 const pageSize = ref(15);
 const total = ref(0);
-const multipleSelection = ref([]);
-const tableData = ref([]);
+const multipleSelection = ref<AdminBlogListItem[]>([]);
+const tableData = ref<AdminBlogListItem[]>([]);
 
-// 查询参数
 const queryParams = reactive({
-  publisher: '', // 对应 API publisherKeyword
-  status: '',    // 对应 API status
-  dateRange: [], // 临时存放日期范围
+  publisher: '',
+  status: '',
+  dateRange: [] as string[],
 });
 
-// --- API 交互逻辑 ---
-
-// 获取表格数据
 const fetchTableData = async () => {
   loading.value = true;
   try {
-    const params = {
+    const res = await fetchAdminBlogList({
       page: currentPage.value,
       size: pageSize.value,
       publisherKeyword: queryParams.publisher || undefined,
@@ -322,55 +321,42 @@ const fetchTableData = async () => {
       startTime: queryParams.dateRange?.[0] || undefined,
       endTime: queryParams.dateRange?.[1] || undefined,
       sort: 'time',
-    };
-    const res = await get('/api/admin/blogs', { params });
-    if (res && res.data && res.data.code === 0) {
-      const resultData = res.data.data;
-      if (resultData) {
-        tableData.value = resultData.blogList || [];
-        
-        if (resultData.total !== undefined) total.value = Number(resultData.total);
-      }
-    }else if(res.data.code === 1002){
-      userStore.logout();
+    });
+
+    if (isApiSuccess(res)) {
+      tableData.value = res.data.blogList || [];
+      total.value = Number(res.data.total ?? 0);
+    } else if (res.code === API_CODE.UNAUTHORIZED) {
+      userStore.handleUnauthorized();
       router.push('/login');
     } else {
-      ElMessage.error(res?.data?.msg || '获取数据失败');
+      ElMessage.error(res.msg || '获取数据失败');
     }
   } catch (error) {
     console.error('Fetch Error:', error);
     ElMessage.error('网络异常，请稍后重试');
-    userStore.logout();
+    userStore.handleUnauthorized();
     router.push('/login');
   } finally {
     loading.value = false;
   }
 };
-// --- 状态映射 ---
-const STATUS_MAP = {
-  1: 'PUBLISHED',
-  0: 'DISABLED',
-};
 
-const STATUS_LABEL_MAP = {
+const STATUS_LABEL_MAP: Record<string, string> = {
   PUBLISHED: '已发布',
   DISABLED: '禁用',
   DELETED: '已删除',
 };
 
-const STRING_TO_INT_STATUS = {
+const STRING_TO_INT_STATUS: Record<string, number> = {
   PUBLISHED: 1,
   DISABLED: 0,
 };
 
-// --- 工具函数 ---
+const getStatusLabel = (status: string) => STATUS_LABEL_MAP[status] || status;
 
-const getStatusLabel = (status) => {
-  return STATUS_LABEL_MAP[status] || status;
-};
-
-const getStatusType = (status) => {
-  const map = {
+const getStatusType = (status: string): 'success' | 'warning' | 'info' | 'danger' => {
+  const map: Record<string, 'success' | 'warning' | 'info' | 'danger'> = {
     PUBLISHED: 'success',
     DISABLED: 'warning',
     DELETED: 'danger',
@@ -378,10 +364,12 @@ const getStatusType = (status) => {
   return map[status] || 'info';
 };
 
-// --- 事件处理 ---
+const handleBatchDisable = () => {
+  ElMessage.info('批量禁用功能暂未开放');
+};
 
 const handleSearch = () => {
-  currentPage.value = 1; // 搜索时重置回第一页
+  currentPage.value = 1;
   fetchTableData();
 };
 
@@ -392,14 +380,11 @@ const handleReset = () => {
   handleSearch();
 };
 
-const handleSelectionChange = (val) => {
+const handleSelectionChange = (val: AdminBlogListItem[]) => {
   multipleSelection.value = val;
 };
 
-// 分页页码改变
-const handleCurrentChange = (val) => {
-  // 注意：v-model:current-page 此时已经自动更新了 currentPage.value
-  // 所以这里不需要再手动赋值，直接查数据即可
+const handleCurrentChange = () => {
   fetchTableData();
 };
 
@@ -415,19 +400,18 @@ const handleBatchDelete = () => {
   ).then(async () => {
     try {
       loading.value = true;
-      const ids = selection.map(item => item.blogId);
-      
-      const res = await post('/api/admin/blogs/batch-delete', { blogIds: ids });
+      const ids = selection.map((item) => item.blogId);
 
-      if (res?.data?.code === 0) {
-        ElMessage.success(`删除成功，共删除 ${res.data.data?.deletedCount || 0} 条`);
-        // 如果删光了当前页，跳回上一页
+      const res = await batchDeleteAdminBlogs({ blogIds: ids });
+
+      if (isApiSuccess(res)) {
+        ElMessage.success(`删除成功，共删除 ${res.data.deletedCount || 0} 条`);
         if (tableData.value.length === count && currentPage.value > 1) {
           currentPage.value--;
         }
         fetchTableData();
       } else {
-        ElMessage.error(res?.data?.msg || '删除失败');
+        ElMessage.error(res.msg || '删除失败');
       }
     } catch (error) {
       console.error(error);
@@ -437,139 +421,64 @@ const handleBatchDelete = () => {
   });
 };
 
-// 批量禁用动态
-// const handleBatchDisable = () => {
-//   const count = multipleSelection.value.length;
-//   if (count === 0) return;
-
-//   ElMessageBox.confirm(
-//     `确认要禁用选中的 ${count} 条动态吗？这将导致这些动态在前台不可见。`,
-//     '系统提示',
-//     {
-//       confirmButtonText: '确定禁用',
-//       cancelButtonText: '取消',
-//       type: 'warning',
-//     },
-//   ).then(async () => {
-//     try {
-//       loading.value = true;
-      
-//       // 1. 提取所有选中的 ID
-//       const ids = multipleSelection.value.map(item => item.blogId);
-
-//       // --- 核心逻辑分支 ---
-      
-//       // 方案 A：如果后端有批量接口 (推荐)
-//       // const res = await post('/api/admin/blogs/batch-disable', { ids });
-
-//       // 方案 B：如果没有批量接口，只能循环调用单条更新接口 (临时方案)
-//       // 这里假设你有一个更新状态的接口，或者复用编辑接口
-//       // 下面是一个模拟请求，你需要换成真实的 API 调用
-//       /* const promises = ids.map(id => 
-//         // 假设有一个 put 接口更新状态
-//         put(`/api/admin/blogs/${id}`, { status: 'DISABLED' }) 
-//       );
-//       await Promise.all(promises);
-//       */
-
-//       // 模拟成功 (你对接接口后删掉这行)
-//       console.log('模拟禁用 ID:', ids); 
-//       await new Promise(r => setTimeout(r, 500)); 
-
-//       // 2. 提示成功
-//       ElMessage.success(`已成功禁用 ${count} 条动态`);
-
-//       // 3. 刷新表格
-//       fetchTableData();
-      
-//       // 4. 清空选中状态 (可选)
-//       // multipleTableRef.value?.clearSelection();
-
-//     } catch (error) {
-//       console.error(error);
-//       ElMessage.error('批量操作失败');
-//     } finally {
-//       loading.value = false;
-//     }
-//   }).catch(() => {
-//     // 用户点击取消
-//     console.log('取消批量禁用');
-//   });
-// };
-
-const handleEdit = (row) => {
-  // 加载编辑数据
+const handleEdit = (row: AdminBlogListItem) => {
   editForm.blogId = row.blogId;
-  editForm.content = row.content || '';
-  // 将字符串状态转换为整数
+  editForm.content = row.contentPreview || '';
   editForm.status = STRING_TO_INT_STATUS[row.status] ?? 0;
-  // 打开编辑弹窗
   editVisible.value = true;
 };
 
-const handleDetail = (row) => {
-  currentBlogId.value = row.blogId; // 只传 ID
-  detailVisible.value = true;       // 打开弹窗
+const handleDetail = (row: AdminBlogListItem) => {
+  currentBlogId.value = row.blogId;
+  detailVisible.value = true;
 };
 
-// 删除单条动态
-const handleDelete = (row) => {
+const handleDelete = (row: AdminBlogListItem) => {
   ElMessageBox.confirm(
     `确认删除发布者 "${row.publisher?.nickname || '未知'}" 的这条动态吗?`,
     '警告',
-    { 
-      type: 'warning', 
-      confirmButtonText: '确定删除', 
-      cancelButtonText: '取消', 
+    {
+      type: 'warning',
+      confirmButtonText: '确定删除',
+      cancelButtonText: '取消',
     },
   ).then(async () => {
     try {
-      // 1. 调用删除接口
-      // 注意：根据你的 OpenAPI，路径是 /api/admin/blogs/{blogId}
-      const res = await del(`/api/admin/blogs/${row.blogId}`);
-      // 2. 判断结果
-      // 根据你之前的代码习惯，res.data 才是后端返回的真实 JSON
-      if (res && res.data && res.data.code === 0) {
+      const res = await deleteAdminBlog(row.blogId);
+      if (isApiSuccess(res)) {
         ElMessage.success('删除成功');
-        
-        // 3. 刷新表格
-        // 如果当前页只有这一条数据，且不是第一页，删除后应该自动跳回前一页
         if (tableData.value.length === 1 && currentPage.value > 1) {
           currentPage.value--;
         }
         fetchTableData();
       } else {
-        ElMessage.error(res?.data?.msg || '删除失败');
+        ElMessage.error(res.msg || '删除失败');
       }
     } catch (error) {
       console.error('Delete Error:', error);
-      // request.js 通常会处理网络错误弹窗，这里也可以补一个
     }
-  }).catch(() => {
-  });
+  }).catch(() => {});
 };
 
-// 保存编辑
 const handleSaveEdit = async () => {
-  if (!editForm.content.trim()) {
+  if (!editForm.content.trim() || editForm.blogId == null) {
     ElMessage.warning('内容不能为空');
     return;
   }
 
   try {
     editLoading.value = true;
-    const res = await patch(`/api/admin/blogs/${editForm.blogId}`, {
+    const res = await editAdminBlog(editForm.blogId, {
       content: editForm.content,
       status: editForm.status,
     });
 
-    if (res && res.data && res.data.code === 0) {
+    if (isApiSuccess(res)) {
       ElMessage.success('编辑成功');
       editVisible.value = false;
-      // 刷新表格数据
       fetchTableData();
     } else {
-      ElMessage.error(res?.data?.msg || '编辑失败');
+      ElMessage.error(res.msg || '编辑失败');
     }
   } catch (error) {
     console.error('Edit Error:', error);
@@ -579,16 +488,13 @@ const handleSaveEdit = async () => {
   }
 };
 
-// 关闭编辑弹窗
 const handleCloseEditDialog = () => {
   editVisible.value = false;
-  // 重置表单
   editForm.blogId = null;
   editForm.content = '';
   editForm.status = 1;
 };
 
-// --- 生命周期 ---
 onMounted(() => {
   fetchTableData();
 });

@@ -50,50 +50,47 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue';
 import { ElMessage } from 'element-plus';
-// 注意：请根据你的实际目录结构调整这个引用路径
-import { get } from '../../../utils/api-utils/request'; 
+import { fetchAdminUserDetail } from '@/api/admin/user';
+import { isApiSuccess } from '@/types/api/common';
+import type { AdminUserDetail } from '@/types/api/admin-user';
 
-// --- Props & Emits ---
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  userId: {
-    type: [Number, String],
-    default: null,
-  },
+interface UserDetailProps {
+  modelValue?: boolean;
+  userId?: number | string | null;
+}
+
+const props = withDefaults(defineProps<UserDetailProps>(), {
+  modelValue: false,
+  userId: null,
 });
 
-const emit = defineEmits(['update:modelValue']);
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean];
+}>();
 
-// --- 状态管理 ---
 const loading = ref(false);
-const userInfo = ref({});
+const userInfo = ref<Partial<AdminUserDetail>>({});
 
-// 双向绑定 visible (v-model)
 const visible = computed({
   get: () => props.modelValue,
   set: (val) => emit('update:modelValue', val),
 });
 
-// --- API 请求 ---
 const fetchDetail = async () => {
   if (!props.userId) return;
-  
+
   loading.value = true;
-  userInfo.value = {}; // 清空旧数据
+  userInfo.value = {};
 
   try {
-    // 根据 OpenAPI: GET /api/admin/users/{userId}
-    const res = await get(`/api/admin/users/${props.userId}`);
-    if (res.data && res.data.code === 0) {
-      userInfo.value = res.data.data;
+    const res = await fetchAdminUserDetail(props.userId);
+    if (isApiSuccess(res)) {
+      userInfo.value = res.data;
     } else {
-      ElMessage.error(res.data?.msg || '获取详情失败');
+      ElMessage.error(res.msg || '获取详情失败');
     }
   } catch (error) {
     console.error(error);

@@ -80,10 +80,10 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { User, Lock } from '@element-plus/icons-vue';
-import { useUserStore } from '../../store/modules/user';
+import { useUserStore } from '@/store/modules/user';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 
@@ -124,7 +124,7 @@ const handleLogin = async () => {
 
   // 2. 调用 Pinia Action 进行登录
   isLoading.value = true;
-  
+
   try {
     const result = await userStore.login({
       account: account.value,
@@ -135,10 +135,10 @@ const handleLogin = async () => {
       ElMessage.success('登录成功');
       router.push('/home/analysis');
     } else {
-      errorMessage.value = result.msg;
+      errorMessage.value = result.msg || '登录失败';
       passwordError.value = true;
     }
-  } catch (err) {
+  } catch {
     errorMessage.value = '系统异常，请联系管理员';
   } finally {
     isLoading.value = false;

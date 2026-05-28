@@ -23,26 +23,22 @@
     </div>
   </div>
 </template>
-<script setup>
+
+<script setup lang="ts">
 import { ref } from 'vue';
-/**
- * @typedef {Object} DataCardProps
- * @property {string} title - 卡片标题
- * @property {string|number} value - 卡片数值
- * @property {string} icon - 图标名称
- * @property {string} color - 图标颜色
- */
-/** 
- * @type {DataCardProps}
- */
-const props = defineProps({
-  title: { type: String, required: true },
-  value: { type: [String, Number], required: true },
-  icon: { type: String, required: true },
-  color: { type: String, required: true },
-});
-const iconComponent=ref(props.icon);
+
+interface DataCardProps {
+  title: string;
+  value: string | number;
+  icon: string;
+  color: string;
+}
+
+const props = defineProps<DataCardProps>();
+
+const iconComponent = ref<string>(props.icon);
 </script>
+
 <style scoped>
 .data-card {
     width: 100%;

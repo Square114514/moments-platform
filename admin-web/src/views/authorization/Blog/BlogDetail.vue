@@ -18,11 +18,11 @@
         <div class="user-info">
           <el-avatar 
             :size="50" 
-            :src="detailData.publisher?.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" 
+            :src="'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" 
           />
           <div class="user-meta">
             <div class="nickname">
-              {{ detailData.publisher?.nickName || detailData.publisher?.nickname || '未知用户' }}
+              {{ detailData.publisher?.nickname || '未知用户' }}
             </div>
             <div class="account">
               账号: {{ detailData.publisher?.account }}
@@ -98,50 +98,46 @@
   </el-dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Pointer, ChatDotRound } from '@element-plus/icons-vue';
-import { get } from '../../../utils/api-utils/request'; // 你的 request 工具路径
 import { ElMessage } from 'element-plus';
+import { fetchAdminBlogDetail } from '@/api/admin/blog';
+import { isApiSuccess } from '@/types/api/common';
+import type { AdminBlogDetail, AdminBlogMedia } from '@/types/api/admin-blog';
 
-// --- Props 定义 ---
-const props = defineProps({
-  visible: {
-    type: Boolean,
-    default: false,
-  },
-  blogId: {
-    type: [Number, String],
-    default: null,
-  },
+interface BlogDetailProps {
+  visible?: boolean;
+  blogId?: number | string | null;
+}
+
+const props = withDefaults(defineProps<BlogDetailProps>(), {
+  visible: false,
+  blogId: null,
 });
 
-// --- Emits 定义 ---
-const emit = defineEmits(['update:visible']);
+const emit = defineEmits<{
+  'update:visible': [value: boolean];
+}>();
 
-// --- 内部状态 ---
 const loading = ref(false);
-const detailData = ref(null);
+const detailData = ref<AdminBlogDetail | null>(null);
 
-// --- Computed: 双向绑定 visible ---
 const dialogVisible = computed({
   get: () => props.visible,
   set: (val) => emit('update:visible', val),
 });
 
-// --- Watch: 监听弹窗打开 ---
 watch(
   () => props.visible,
   (newVal) => {
     if (newVal) {
       if (props.blogId) {
-        // 只有打开且有 ID 时才请求
         fetchDetail(props.blogId);
       } else {
         console.warn('BlogDetail: 打开了弹窗但没有收到 blogId');
       }
     } else {
-      // 关闭时清空数据，防止下次打开闪烁旧数据
       setTimeout(() => {
         detailData.value = null;
       }, 300);
@@ -149,24 +145,17 @@ watch(
   },
 );
 
-// --- API 请求 ---
-const fetchDetail = async (id) => {
+const fetchDetail = async (id: number | string) => {
   loading.value = true;
   try {
-    const res = await get(`/api/admin/blogs/${id}`);
-    
-    // 兼容性解包逻辑：无论拦截器是否返回 data，都能取到正确那一层
-    // res?.code 存在说明拦截器解包了；否则取 res?.data?.code
-    const resData = res?.code !== undefined ? res : (res?.data || {});
-
-    if (resData.code === 0) {
-      detailData.value = resData.data;
+    const res = await fetchAdminBlogDetail(id);
+    if (isApiSuccess(res)) {
+      detailData.value = res.data;
     } else {
-      ElMessage.error(resData.msg || '获取详情失败');
+      ElMessage.error(res.msg || '获取详情失败');
     }
   } catch (err) {
     console.error('详情获取异常:', err);
-    // 网络错误通常由 request.js 统一处理，这里可不再弹窗
   } finally {
     loading.value = false;
   }
@@ -176,29 +165,33 @@ const handleClose = () => {
   dialogVisible.value = false;
 };
 
-// --- 工具函数 ---
-
-// 提取所有图片链接用于大图预览
-const getAllImages = (list) => {
+const getAllImages = (list?: AdminBlogMedia[]) => {
   if (!list) return [];
   return list
-    .filter(m => m.mediaType === 'image')
-    .map(m => m.url);
+    .filter((m) => m.mediaType === 'image')
+    .map((m) => m.url);
 };
 
-// 获取当前图片索引
-const getImgIndex = (list, currentUrl) => {
+const getImgIndex = (list: AdminBlogMedia[] | undefined, currentUrl: string) => {
   const imgs = getAllImages(list);
-  return imgs.findIndex(url => url === currentUrl);
+  return imgs.findIndex((url) => url === currentUrl);
 };
 
-const getStatusLabel = (status) => {
-  const map = { PUBLISHED: '已发布', DISABLED: '禁用', DELETED: '已删除' };
+const getStatusLabel = (status: string) => {
+  const map: Record<string, string> = {
+    PUBLISHED: '已发布',
+    DISABLED: '禁用',
+    DELETED: '已删除',
+  };
   return map[status] || status;
 };
 
-const getStatusType = (status) => {
-  const map = { PUBLISHED: 'success', DISABLED: 'warning', DELETED: 'danger' };
+const getStatusType = (status: string): 'success' | 'warning' | 'info' | 'danger' => {
+  const map: Record<string, 'success' | 'warning' | 'info' | 'danger'> = {
+    PUBLISHED: 'success',
+    DISABLED: 'warning',
+    DELETED: 'danger',
+  };
   return map[status] || 'info';
 };
 </script>

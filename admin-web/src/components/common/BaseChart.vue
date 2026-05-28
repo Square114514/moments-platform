@@ -11,33 +11,33 @@
     class="chart"
   />
 </template>
-<script setup>
-import { defineProps, ref, onMounted } from 'vue';
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
 import * as echarts from 'echarts';
-/**
- * @type {Object} chartOption
- * @description 图表配置项
- * @required true
- */
-/**
- * @type {chartOption}
- */
-const props = defineProps({
-  option: {
-    type: Object,
-    required: true,
-  },
-});
-const chartRef = ref(null);
-let chart = null;
+import type { EChartsOption } from 'echarts';
+
+interface BaseChartProps {
+  option: EChartsOption;
+}
+
+const props = defineProps<BaseChartProps>();
+
+const chartRef = ref<HTMLDivElement | null>(null);
+
+let chart: echarts.ECharts | null = null;
+
 onMounted(() => {
+  if (!chartRef.value) return;
+
   chart = echarts.init(chartRef.value);
   chart.setOption(props.option);
+
   window.addEventListener('resize', () => {
-    chart.resize();
+    chart?.resize();
   });
 });
 </script>
+
 <style scoped>
 .chart{
   height: 100%;

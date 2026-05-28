@@ -160,15 +160,21 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { Search, Refresh } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { get, patch, post } from '../../../utils/api-utils/request';
-import UserDetail from './UserDetail.vue'; 
-import { useUserStore } from '../../../store/modules/user';
+import UserDetail from './UserDetail.vue';
+import { useUserStore } from '@/store/modules/user';
 import { useRouter } from 'vue-router';
-// --- 状态定义 ---
+import {
+  batchUpdateAdminUserStatus,
+  fetchAdminUserList,
+  updateAdminUserStatus,
+} from '@/api/admin/user';
+import { API_CODE, isApiSuccess } from '@/types/api/common';
+import type { AdminUserListItem } from '@/types/api/admin-user';
+
 const router = useRouter();
 const userStore = useUserStore();
 const loading = ref(false);
@@ -177,60 +183,51 @@ const searchKeyword = ref('');
 const currentPage = ref(1);
 const pageSize = ref(15);
 const total = ref(0);
-const tableData = ref([]);
-const multipleSelection = ref([]);
+const tableData = ref<AdminUserListItem[]>([]);
+const multipleSelection = ref<AdminUserListItem[]>([]);
 
 const detailVisible = ref(false);
-const currentUserId = ref(null);
+const currentUserId = ref<number | null>(null);
 
-// 1. 控制“批量封禁”按钮：未选择 OR 选中的包含已封禁用户 -> 禁用
 const isBatchBanDisabled = computed(() => {
   if (multipleSelection.value.length === 0) return true;
-  // 只要有一个用户已经是封禁状态(isDisabled === true)，就禁用按钮
-  return multipleSelection.value.some(row => row.isDisabled === true);
+  return multipleSelection.value.some((row) => row.isDisabled === true);
 });
 
-// 2. 控制“批量解封”按钮：未选择 OR 选中的包含正常用户 -> 禁用
 const isBatchUnbanDisabled = computed(() => {
   if (multipleSelection.value.length === 0) return true;
-  // 只要有一个用户已经是正常状态(isDisabled === false)，就禁用按钮
-  return multipleSelection.value.some(row => row.isDisabled === false);
+  return multipleSelection.value.some((row) => row.isDisabled === false);
 });
 
-
-// --- API 请求方法 ---
 const fetchUserList = async () => {
   loading.value = true;
   try {
-    const res = await get('/api/admin/users', {
-      params: {
-        page: currentPage.value,
-        size: pageSize.value,
-        keyword: searchKeyword.value || undefined,
-        sort: 'time',
-      },
+    const res = await fetchAdminUserList({
+      page: currentPage.value,
+      size: pageSize.value,
+      keyword: searchKeyword.value || undefined,
+      sort: 'time',
     });
-    if (res.data.code === 0) {
-      const data = res.data.data;
-      tableData.value = data.userList;
-      total.value = data.total;
-    } else if(res.data.code === 1002){
-      userStore.logout();
+
+    if (isApiSuccess(res)) {
+      tableData.value = res.data.userList;
+      total.value = res.data.total;
+    } else if (res.code === API_CODE.UNAUTHORIZED) {
+      userStore.handleUnauthorized();
       router.push('/login');
     } else {
-      ElMessage.error(res.data.msg || '获取用户列表失败');
+      ElMessage.error(res.msg || '获取用户列表失败');
     }
   } catch (error) {
     console.error(error);
     ElMessage.error('网络请求异常');
-    userStore.logout();
+    userStore.handleUnauthorized();
     router.push('/login');
   } finally {
     loading.value = false;
   }
 };
 
-// --- 事件处理 ---
 onMounted(() => {
   fetchUserList();
 });
@@ -248,30 +245,29 @@ const handleReset = () => {
   ElMessage.success('重置成功');
 };
 
-const handlePageChange = (page) => {
+const handlePageChange = (page: number) => {
   currentPage.value = page;
   fetchUserList();
 };
 
-const handleSizeChange = (size) => {
+const handleSizeChange = (size: number) => {
   pageSize.value = size;
   currentPage.value = 1;
   fetchUserList();
 };
 
-const handleSelectionChange = (val) => {
+const handleSelectionChange = (val: AdminUserListItem[]) => {
   multipleSelection.value = val;
 };
 
-
-const handleBatchStatus = (targetIsDisabled) => {
-  const ids = multipleSelection.value.map(item => item.userId);
+const handleBatchStatus = (targetIsDisabled: boolean) => {
+  const ids = multipleSelection.value.map((item) => item.userId);
   const actionText = targetIsDisabled ? '封禁' : '解封';
   const confirmType = targetIsDisabled ? 'warning' : 'info';
 
   ElMessageBox.confirm(
-    `确定要批量${actionText}选中的 ${ids.length} 个用户吗?`, 
-    '批量操作确认', 
+    `确定要批量${actionText}选中的 ${ids.length} 个用户吗?`,
+    '批量操作确认',
     {
       confirmButtonText: `确定${actionText}`,
       cancelButtonText: '取消',
@@ -280,16 +276,16 @@ const handleBatchStatus = (targetIsDisabled) => {
   ).then(async () => {
     batchLoading.value = true;
     try {
-      const res = await post('/api/admin/users/batch-status', {
+      const res = await batchUpdateAdminUserStatus({
         userIds: ids,
         isDisabled: targetIsDisabled,
       });
 
-      if (res.data && res.data.code === 0) {
+      if (isApiSuccess(res)) {
         ElMessage.success(`批量${actionText}成功`);
-        fetchUserList(); 
+        fetchUserList();
       } else {
-        ElMessage.error(res.data?.msg || '操作失败');
+        ElMessage.error(res.msg || '操作失败');
       }
     } catch (error) {
       console.error(error);
@@ -300,19 +296,19 @@ const handleBatchStatus = (targetIsDisabled) => {
   }).catch(() => {});
 };
 
-const handleDetail = (row) => {
+const handleDetail = (row: AdminUserListItem) => {
   currentUserId.value = row.userId;
   detailVisible.value = true;
 };
 
-const handleBan = (row) => {
-  const targetStatus = !row.isDisabled; 
+const handleBan = (row: AdminUserListItem) => {
+  const targetStatus = !row.isDisabled;
   const actionText = targetStatus ? '封禁' : '解封';
-  const confirmType = targetStatus ? 'warning' : 'info'; 
+  const confirmType = targetStatus ? 'warning' : 'info';
 
   ElMessageBox.confirm(
-    `确定要${actionText}用户 "${row.nickname}" 吗?`, 
-    '状态管理', 
+    `确定要${actionText}用户 "${row.nickname}" 吗?`,
+    '状态管理',
     {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
@@ -320,14 +316,15 @@ const handleBan = (row) => {
     },
   ).then(async () => {
     try {
-      const res = await patch(`/api/admin/users/${row.userId}/status`, {
-        isDisabled: targetStatus, 
+      const res = await updateAdminUserStatus(row.userId, {
+        isDisabled: targetStatus,
       });
-      if (res.data && res.data.code === 0) {
+
+      if (isApiSuccess(res)) {
         ElMessage.success(`${actionText}成功`);
         fetchUserList();
       } else {
-        ElMessage.error(res.data?.msg || '操作失败');
+        ElMessage.error(res.msg || '操作失败');
       }
     } catch (error) {
       console.error(error);

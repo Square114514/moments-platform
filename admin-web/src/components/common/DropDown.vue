@@ -56,69 +56,84 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { inject, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-// 引入箭头图标
 import { ArrowRight } from '@element-plus/icons-vue';
+import { isExpandSideBarKey } from '@/types/injection-keys';
+
+/** 子菜单项，与 SideBar 中 :sub-nav 传入结构一致 */
+export interface SubNavItem {
+  subNavName: string;
+  routeName: string;
+}
+
+interface DropDownProps {
+  subNav?: SubNavItem[] | null;
+  nav: string;
+  iconType: string;
+}
+
+const props = withDefaults(defineProps<DropDownProps>(), {
+  subNav: null,
+});
 
 const route = useRoute();
 
-const props = defineProps({
-  subNav: { type: Array, default: null }, 
-  nav: { type: String, required: true }, 
-  iconType: { type: String, required: true },
-});
-
-const iconComponent = ref(props.iconType);
+const iconComponent = ref<string>(props.iconType);
 const expanded = ref(false);
+const highlight = ref(false);
+const isShow = ref(true);
 
-function expandSubNav(){
-  // 只有侧边栏展开时，点击才能折叠/展开
+const isExpandSideBar = inject(isExpandSideBarKey);
+if (!isExpandSideBar) {
+  throw new Error('DropDown 需要在提供 isExpandSideBar 的组件树下使用');
+}
+
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+function expandSubNav() {
   if (isExpandSideBar.value) {
     expanded.value = !expanded.value;
   }
 }
 
-let isExpandSideBar = inject('isExpandSideBar');
-let highlight = ref(false);
-
-function checkNavHighlight(){
-  if(!isExpandSideBar.value)
-    highlight.value = props.subNav?.some(sub => sub.routeName === route.name);
-  else
+function checkNavHighlight() {
+  if (!isExpandSideBar.value) {
+    highlight.value = props.subNav?.some(
+      (sub) => sub.routeName === route.name,
+    ) ?? false;
+  } else {
     highlight.value = false;
-}
-
-watch(()=>route.name, () => checkNavHighlight(), { immediate: true });
-watch(isExpandSideBar, (val) => {
-  checkNavHighlight();
-  // 侧边栏折叠时，强制收起子菜单
-  if (!val) expanded.value = false;
-}, { immediate: true });
-
-let isShow = ref(true);
-let timer = null;
-
-function showSubNav(){
-  if(!isExpandSideBar.value){
-    if(timer) clearTimeout(timer);
-    timer = setTimeout(() => {
-      isShow.value = true;
-    }, 100); 
   }
 }
 
-function hideSubNav(){
-  if(!isExpandSideBar.value){
-    if(timer) clearTimeout(timer); 
+watch(() => route.name, () => checkNavHighlight(), { immediate: true });
+
+watch(isExpandSideBar, (val) => {
+  checkNavHighlight();
+  if (!val) expanded.value = false;
+}, { immediate: true });
+
+function showSubNav() {
+  if (!isExpandSideBar.value) {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      isShow.value = true;
+    }, 100);
+  }
+}
+
+function hideSubNav() {
+  if (!isExpandSideBar.value) {
+    if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       isShow.value = false;
     }, 100);
   }
 }
 
-watch(isExpandSideBar, ()=>{
+watch(isExpandSideBar, () => {
   isShow.value = !!isExpandSideBar.value;
 });
 </script>

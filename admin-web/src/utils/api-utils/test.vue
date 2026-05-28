@@ -1,10 +1,11 @@
-<script setup>
-import request from './request';
+<script setup lang="ts">
+import request from '@/utils/api-utils/request';
+import { isApiSuccess } from '@/types/api/common';
 
 async function testPing() {
   try {
-    const res = await request.get('/health/ping');//使用示例
-    console.log('Ping Result:', res);
+    const res = await request.get<{ message: string }>('/health/ping');
+    console.log('Ping Result:', isApiSuccess(res) ? res.data : res);
   } catch (err) {
     console.error('Ping Error:', err);
   }
@@ -12,8 +13,8 @@ async function testPing() {
 
 async function testEcho() {
   try {
-    const res = await request.post('/health/echo', { text:'hello fronted' });//使用示例
-    console.log('Echo Result:', res);
+    const res = await request.post<{ text: string }>('/health/echo', { text: 'hello fronted' });
+    console.log('Echo Result:', isApiSuccess(res) ? res.data : res);
   } catch (err) {
     console.error('Echo Error:', err);
   }
@@ -29,7 +30,7 @@ async function testEcho() {
       Test Echo
     </button>
   </div>
-</template>1
+</template>
 
 <style scoped>
 button {
